@@ -8,7 +8,7 @@
   <!-- Open Graph para cartão bonito ao compartilhar no WhatsApp -->
   <meta property="og:title" content="Leilão de Natal 2026 — Abner & Lucélia" />
   <meta property="og:description" content="Confira os presentes misteriosos, dê seus palpites e prepare suas notas!" />
-  <meta property="og:image" content="capa.jpg" />
+  <meta property="og:image" content="capa1.jpg" />
   <meta property="og:type" content="website" />
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -21,13 +21,14 @@
     body {
       font-family: 'Inter', sans-serif;
       background-color: #2b0608;
-      background-image: radial-gradient(circle at top, #590d12 0%, #240406 70%);
+      background-image: radial-gradient(circle at top, #5e0e14 0%, #240406 72%);
       color: #fdf8f5;
       min-height: 100vh;
+      overflow-x: hidden;
     }
     .font-serif-gold {
       font-family: 'Playfair Display', serif;
-      background: linear-gradient(180deg, #fff3c4 0%, #e5b94c 50%, #b8860b 100%);
+      background: linear-gradient(180deg, #fff5cc 0%, #e5b94c 50%, #b8860b 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -35,13 +36,32 @@
       border: 1px solid rgba(229, 185, 76, 0.35);
     }
     .gold-btn {
-      background: linear-gradient(135deg, #e5b94c 0%, #b8860b 100%);
+      background: linear-gradient(135deg, #ecc358 0%, #b8860b 100%);
       color: #240406;
       font-weight: 700;
+      position: relative;
+      overflow: hidden;
     }
     .gold-btn:hover {
       filter: brightness(1.08);
     }
+    /* Brilho metálico sutil nos botões dourados e selos */
+    .shimmer-effect::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-25deg);
+      animation: goldShimmer 4.5s infinite;
+    }
+    @keyframes goldShimmer {
+      0%, 65% { left: -120%; }
+      100% { left: 160%; }
+    }
+
     .card-bg {
       background: rgba(58, 10, 14, 0.85);
       backdrop-filter: blur(8px);
@@ -60,12 +80,68 @@
     .highlight-card {
       animation: pulseHighlight 1.2s ease-in-out 2;
     }
+
+    /* Efeito Ken Burns (Zoom cinematográfico suave na capa) */
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      50% { transform: scale(1.08) translate3d(-1%, -1%, 0); }
+      100% { transform: scale(1) translate3d(0, 0, 0); }
+    }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 1.2s ease-in-out;
+      animation: kenBurnsSlow 18s ease-in-out infinite;
+    }
+    .hero-slide.active {
+      opacity: 1;
+    }
+
+    /* Partículas douradas flutuando suavemente no fundo */
+    .sparkles-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .sparkle {
+      position: absolute;
+      bottom: -12px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #fff6cf 0%, #e5b94c 60%, transparent 100%);
+      opacity: 0;
+      animation: floatSparkle linear infinite;
+    }
+    @keyframes floatSparkle {
+      0% {
+        transform: translateY(0) scale(0.6);
+        opacity: 0;
+      }
+      20% {
+        opacity: 0.65;
+      }
+      80% {
+        opacity: 0.45;
+      }
+      100% {
+        transform: translateY(-105vh) scale(1.15);
+        opacity: 0;
+      }
+    }
   </style>
 </head>
-<body class="pb-16">
+<body class="pb-16 relative">
+
+  <!-- Partículas douradas flutuando no fundo -->
+  <div id="sparklesLayer" class="sparkles-bg" aria-hidden="true"></div>
 
   <!-- Barra Superior -->
-  <header class="sticky top-0 z-30 bg-[#1f0305]/95 border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between">
+  <header class="sticky top-0 z-30 bg-[#1f0305]/95 backdrop-blur-md border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <span class="text-xl">🔨</span>
       <span class="font-serif-gold font-bold text-lg tracking-wide">Leilão de Natal 2026</span>
@@ -76,20 +152,66 @@
   </header>
 
   <!-- Aviso caso o Firebase ainda não tenha sido configurado -->
-  <div id="configWarning" class="hidden bg-amber-900/90 border-b border-amber-400/50 text-amber-100 text-xs text-center px-4 py-2">
+  <div id="configWarning" class="hidden relative z-10 bg-amber-900/90 border-b border-amber-400/50 text-amber-100 text-xs text-center px-4 py-2">
     ⚠️ <strong>Modo Local:</strong> Cole sua configuração do Firebase no arquivo <code>index.html</code> para sincronizar entre todos os celulares.
   </div>
 
-  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-5">
+  <main class="relative z-10 max-w-2xl mx-auto px-4 pt-5 space-y-5">
 
-    <!-- Banner Principal -->
+    <!-- BANNER PRINCIPAL COM CARROSSEL + ZOOM SUAVE + FUSÃO EM DEGRADÊ -->
     <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
-      <img src="capa.jpg" alt="Leilão de Natal 2026" onerror="this.style.display='none'" class="w-full max-h-80 object-cover" />
-      <div class="p-5 text-center space-y-2">
-        <p class="text-xs uppercase tracking-[0.25em] text-[#e5b94c]">Edição Especial em Família</p>
-        <h1 class="font-serif-gold text-3xl sm:text-4xl font-bold">Leilão de Natal 2026</h1>
-        <p class="text-sm text-amber-100/80">Abner & Lucélia • Prepare seus palpites e guarde bem suas notas!</p>
+      <div id="heroCarousel" class="relative w-full h-56 sm:h-72 overflow-hidden bg-[#2b0608] select-none">
+        <img src="capa1.jpg" alt="Leilão de Natal 2026 - Capa 1" onerror="handleSlideError(this, 0)" class="hero-slide active" />
+        <img src="capa2.jpg" alt="Leilão de Natal 2026 - Capa 2" onerror="handleSlideError(this, 1)" class="hero-slide" />
+        <img src="capa3.jpg" alt="Leilão de Natal 2026 - Capa 3" onerror="handleSlideError(this, 2)" class="hero-slide" />
+
+        <!-- Degradê na base para fundir perfeitamente com o cartão -->
+        <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#38080b] via-[#38080b]/70 to-transparent pointer-events-none"></div>
+
+        <!-- Bolinhas indicadoras do carrossel -->
+        <div id="heroDots" class="absolute bottom-2.5 inset-x-0 flex justify-center gap-1.5 z-10">
+          <button type="button" onclick="goToSlide(0)" aria-label="Slide 1" class="hero-dot w-5 h-1.5 rounded-full bg-[#e5b94c] transition-all"></button>
+          <button type="button" onclick="goToSlide(1)" aria-label="Slide 2" class="hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all"></button>
+          <button type="button" onclick="goToSlide(2)" aria-label="Slide 3" class="hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all"></button>
+        </div>
       </div>
+
+      <div class="px-5 pt-2 pb-5 text-center space-y-1.5 bg-gradient-to-b from-[#38080b] to-[#290507]">
+        <p class="text-[11px] uppercase tracking-[0.25em] text-[#e5b94c] font-semibold">Edição Especial em Família</p>
+        <h1 class="font-serif-gold text-3xl sm:text-4xl font-bold drop-shadow">Leilão de Natal 2026</h1>
+        <p class="text-xs sm:text-sm text-amber-100/85">Abner & Lucélia • Prepare seus palpites e guarde bem suas notas!</p>
+      </div>
+    </section>
+
+    <!-- CONTAGEM REGRESSIVA (Exibida quando ativada pela Leiloeira) -->
+    <section id="countdownSection" class="hidden card-bg rounded-2xl p-4 gold-border shadow-lg text-center space-y-2.5">
+      <p id="countdownHeader" class="text-[11px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">⏳ Contagem Regressiva para Bater o Martelo</p>
+
+      <div id="countdownGrid" class="grid grid-cols-4 gap-2 max-w-md mx-auto">
+        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
+          <p id="cdDays" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
+          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Dias</p>
+        </div>
+        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
+          <p id="cdHours" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
+          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Horas</p>
+        </div>
+        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
+          <p id="cdMinutes" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
+          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Min</p>
+        </div>
+        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
+          <p id="cdSeconds" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
+          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Seg</p>
+        </div>
+      </div>
+
+      <div id="countdownLiveMsg" class="hidden py-1">
+        <p class="font-serif-gold text-xl sm:text-2xl font-bold">🔨 Chegou a hora! Prepare suas notas!</p>
+        <p class="text-xs text-amber-100/80 mt-0.5">O leilão vai começar — boa sorte nos lances!</p>
+      </div>
+
+      <p id="countdownDateLabel" class="text-[11px] text-amber-200/65"></p>
     </section>
 
     <!-- Banner de Prestação de Contas (Aparece somente após a Lucélia encerrar) -->
@@ -130,8 +252,23 @@
         </button>
       </div>
 
+      <!-- Configurar Data e Hora da Contagem Regressiva -->
+      <div class="space-y-2.5 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">⏳ Relógio do Leilão</span>
+          <label class="flex items-center gap-2 text-xs text-amber-100 cursor-pointer">
+            <input id="countdownEnabledInput" type="checkbox" onchange="saveCountdownSettings()" class="accent-[#e5b94c] w-4 h-4">
+            <span>Mostrar contagem regressiva no site</span>
+          </label>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label for="auctionDateTimeInput" class="text-xs text-amber-200/80 shrink-0">Data e hora da festa:</label>
+          <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="flex-1 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
+        </div>
+      </div>
+
       <!-- Resumo Financeiro Real -->
-      <div class="space-y-3">
+      <div class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
           <div class="flex items-center gap-2 text-xs">
@@ -234,7 +371,7 @@
           </div>
 
           <div class="flex gap-2">
-            <button id="lotSubmitBtn" type="submit" class="flex-1 gold-btn py-2.5 rounded-xl text-sm shadow-lg">
+            <button id="lotSubmitBtn" type="submit" class="flex-1 gold-btn shimmer-effect py-2.5 rounded-xl text-sm shadow-lg">
               🔐 Salvar Presente Criptografado
             </button>
           </div>
@@ -253,7 +390,7 @@
           🎉 Encerrar Brincadeira e Revelar Prestação de Contas
         </button>
 
-        <button type="button" onclick="generateAccountabilityPDF()" class="w-full py-3 px-4 rounded-xl gold-btn text-sm shadow-lg transition flex items-center justify-center gap-2">
+        <button type="button" onclick="generateAccountabilityPDF()" class="w-full py-3 px-4 rounded-xl gold-btn shimmer-effect text-sm shadow-lg transition flex items-center justify-center gap-2">
           📄 Baixar Boletim em PDF (WhatsApp)
         </button>
 
@@ -298,7 +435,7 @@
 
     <!-- Navegação por Abas -->
     <nav class="grid grid-cols-3 gap-2 bg-black/30 p-1.5 rounded-xl border border-white/10">
-      <button onclick="switchTab('lots')" id="tab-lots" class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn transition">
+      <button onclick="switchTab('lots')" id="tab-lots" class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn shimmer-effect transition">
         🎁 Presentes (<span id="countLots">0</span>)
       </button>
       <button onclick="switchTab('participants')" id="tab-participants" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
@@ -420,7 +557,73 @@
     }
 
     // =========================================================================
-    // 2. CRIPTOGRAFIA REAL NO NAVEGADOR (Web Crypto API - AES-GCM)
+    // 2. PARTÍCULAS DOURADAS & CARROSSEL DA CAPA
+    // =========================================================================
+    (function initSparkles() {
+      const layer = document.getElementById("sparklesLayer");
+      if (!layer) return;
+      for (let i = 0; i < 18; i++) {
+        const dot = document.createElement("span");
+        dot.className = "sparkle";
+        const size = (Math.random() * 3.5 + 2).toFixed(1);
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+        dot.style.animationDuration = `${(Math.random() * 10 + 10).toFixed(1)}s`;
+        dot.style.animationDelay = `${(Math.random() * 12).toFixed(1)}s`;
+        layer.appendChild(dot);
+      }
+    })();
+
+    let currentSlide = 0;
+    let slideTimer = null;
+
+    window.handleSlideError = function(img, idx) {
+      // Fallback caso alguma das capas novas ainda não tenha sido subida no GitHub
+      if (!img.dataset.fallbackUsed) {
+        img.dataset.fallbackUsed = "1";
+        img.src = "capa.jpg";
+      }
+    };
+
+    window.goToSlide = function(idx) {
+      const slides = document.querySelectorAll(".hero-slide");
+      const dots = document.querySelectorAll(".hero-dot");
+      if (!slides.length) return;
+      currentSlide = (idx + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle("active", i === currentSlide));
+      dots.forEach((d, i) => {
+        d.className = i === currentSlide
+          ? "hero-dot w-5 h-1.5 rounded-full bg-[#e5b94c] transition-all"
+          : "hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all";
+      });
+      resetSlideTimer();
+    };
+
+    function resetSlideTimer() {
+      if (slideTimer) clearInterval(slideTimer);
+      slideTimer = setInterval(() => {
+        window.goToSlide(currentSlide + 1);
+      }, 5000);
+    }
+
+    // Suporte para arrastar com o dedo no carrossel do celular
+    (function initHeroSwipe() {
+      const el = document.getElementById("heroCarousel");
+      if (!el) return;
+      let startX = 0;
+      el.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener("touchend", e => {
+        const diff = e.changedTouches[0].clientX - startX;
+        if (Math.abs(diff) > 40) {
+          window.goToSlide(diff < 0 ? currentSlide + 1 : currentSlide - 1);
+        }
+      }, { passive: true });
+      resetSlideTimer();
+    })();
+
+    // =========================================================================
+    // 3. CRIPTOGRAFIA REAL NO NAVEGADOR (Web Crypto API - AES-GCM)
     // =========================================================================
     const SALT = new TextEncoder().encode("LeilaoNatal2026_AbnerLucelia_Prod");
 
@@ -458,7 +661,7 @@
     }
 
     // =========================================================================
-    // 3. ESTADO E SINCRONIZAÇÃO EM TEMPO REAL
+    // 4. ESTADO E SINCRONIZAÇÃO EM TEMPO REAL
     // =========================================================================
     const LOCAL_FALLBACK_KEY = "leilao_natal_2026_prod_fallback";
     const USER_STORAGE_KEY = "leilao_current_user_v1";
@@ -467,6 +670,8 @@
       passwordCanary: null,
       revealed: false,
       financialSummary: null,
+      countdownEnabled: true,
+      auctionDateTime: "2026-12-24T22:00",
       participants: [],
       lots: []
     };
@@ -538,7 +743,65 @@
     }
 
     // =========================================================================
-    // 4. AUTENTICAÇÃO DA LEILOEIRA
+    // 5. RELÓGIO REGRESSIVO DO LEILÃO
+    // =========================================================================
+    function updateCountdownDisplay() {
+      const sec = document.getElementById("countdownSection");
+      if (!sec) return;
+
+      if (state.revealed || !state.countdownEnabled || !state.auctionDateTime) {
+        sec.classList.add("hidden");
+        return;
+      }
+
+      const target = new Date(state.auctionDateTime);
+      if (isNaN(target.getTime())) {
+        sec.classList.add("hidden");
+        return;
+      }
+
+      sec.classList.remove("hidden");
+      const now = Date.now();
+      const diff = target.getTime() - now;
+
+      const dateLabel = target.toLocaleDateString("pt-BR", {
+        weekday: "long", day: "2-digit", month: "long"
+      }) + " às " + target.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("countdownDateLabel").textContent = `📅 Previsto para ${dateLabel}`;
+
+      if (diff <= 0) {
+        document.getElementById("countdownHeader").classList.add("hidden");
+        document.getElementById("countdownGrid").classList.add("hidden");
+        document.getElementById("countdownLiveMsg").classList.remove("hidden");
+      } else {
+        document.getElementById("countdownHeader").classList.remove("hidden");
+        document.getElementById("countdownGrid").classList.remove("hidden");
+        document.getElementById("countdownLiveMsg").classList.add("hidden");
+
+        const totalSec = Math.floor(diff / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        document.getElementById("cdDays").textContent = String(days).padStart(2, "0");
+        document.getElementById("cdHours").textContent = String(hours).padStart(2, "0");
+        document.getElementById("cdMinutes").textContent = String(mins).padStart(2, "0");
+        document.getElementById("cdSeconds").textContent = String(secs).padStart(2, "0");
+      }
+    }
+    setInterval(updateCountdownDisplay, 1000);
+
+    window.saveCountdownSettings = async function() {
+      if (!adminPassword) return;
+      state.countdownEnabled = document.getElementById("countdownEnabledInput").checked;
+      state.auctionDateTime = document.getElementById("auctionDateTimeInput").value || "2026-12-24T22:00";
+      updateCountdownDisplay();
+      await saveState();
+    };
+
+    // =========================================================================
+    // 6. AUTENTICAÇÃO DA LEILOEIRA
     // =========================================================================
     window.openAdminModal = function() {
       if (adminPassword) {
@@ -623,7 +886,7 @@
     };
 
     // =========================================================================
-    // 5. AÇÕES DA LEILOEIRA & GERADOR DE PDF PARA WHATSAPP
+    // 7. AÇÕES DA LEILOEIRA & GERADOR DE PDF PARA WHATSAPP
     // =========================================================================
     window.autoSelectTier = function(val) {
       const price = parseFloat(val);
@@ -826,7 +1089,6 @@
 
       const balance = collected - totalSpent;
 
-      // Calcula destaques divertidos da família
       let mostCoveted = null;
       let biggestTrap = null;
       const guessCountsByAuthor = {};
@@ -859,7 +1121,6 @@
         }
       });
 
-      // --- CABEÇALHO FESTIVO BORDÔ & DOURADO ---
       doc.setFillColor(43, 6, 8);
       doc.rect(0, 0, pageWidth, 40, "F");
 
@@ -881,7 +1142,6 @@
       doc.setFontSize(10);
       doc.text("Abner & Lucelia  |  Resumo Transparente da Brincadeira", pageWidth / 2, 30, { align: "center" });
 
-      // --- BLOCO 1: RESUMO DO CAIXA (3 CARTÕES) ---
       let y = 47;
       doc.setTextColor(43, 6, 8);
       doc.setFont("helvetica", "bold");
@@ -933,7 +1193,6 @@
 
       y += 26;
 
-      // --- BLOCO 2: DESTAQUES & CURIOSIDADES DA GALERA ---
       doc.setFillColor(252, 248, 242);
       doc.setDrawColor(229, 185, 76);
       doc.setLineWidth(0.4);
@@ -964,7 +1223,6 @@
 
       y += 34;
 
-      // --- BLOCO 3: TABELA DE PRESENTES REVELADOS ---
       doc.setTextColor(43, 6, 8);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
@@ -1012,7 +1270,6 @@
         margin: { left: 14, right: 14 }
       });
 
-      // Rodapé em todas as páginas
       const pageCount = doc.internal.getNumberOfPages();
       for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
@@ -1031,7 +1288,7 @@
     };
 
     // =========================================================================
-    // 6. CRACHÁ FIXO, INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
+    // 8. CRACHÁ FIXO, INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
     // =========================================================================
     function syncIdentityUI(participants) {
       const pickerEl = document.getElementById("identityPicker");
@@ -1162,7 +1419,7 @@
     };
 
     // =========================================================================
-    // 7. RENDERIZAÇÃO DA INTERFACE
+    // 9. RENDERIZAÇÃO DA INTERFACE
     // =========================================================================
     function fmtBRL(v) {
       return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -1179,7 +1436,7 @@
         document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById("tab-" + t);
         btn.className = (t === tab)
-          ? "py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn transition"
+          ? "py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn shimmer-effect transition"
           : "py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition";
       });
     };
@@ -1219,6 +1476,7 @@
       const lots = state.lots || [];
 
       syncIdentityUI(participants);
+      updateCountdownDisplay();
 
       const paidCount = participants.filter(p => p.paid).length;
       document.getElementById("countLots").textContent = lots.length;
@@ -1238,6 +1496,9 @@
       }
 
       if (adminPassword) {
+        document.getElementById("countdownEnabledInput").checked = state.countdownEnabled !== false;
+        document.getElementById("auctionDateTimeInput").value = state.auctionDateTime || "2026-12-24T22:00";
+
         document.getElementById("feeInput").value = state.fee;
         const cash = paidCount * state.fee;
         const projected = participants.length * state.fee;
@@ -1392,7 +1653,7 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 class="font-serif-gold text-lg sm:text-xl font-bold">${escapeHTML(lot.code)}</h3>
-                  ${isNew ? `<span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#e5b94c] text-[#240406] font-extrabold">Novo</span>` : ""}
+                  ${isNew ? `<span class="relative overflow-hidden shimmer-effect text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#e5b94c] text-[#240406] font-extrabold">Novo</span>` : ""}
                 </div>
                 ${clues.length > 0 ? `
                   <div class="flex flex-wrap gap-1.5 mt-1">
