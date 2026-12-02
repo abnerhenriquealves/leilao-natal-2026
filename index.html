@@ -42,6 +42,21 @@
       background: rgba(58, 10, 14, 0.85);
       backdrop-filter: blur(8px);
     }
+    /* Esconde barra de rolagem horizontal nos filtros mantendo o deslize */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseHighlight {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 185, 76, 0); }
+      50% { box-shadow: 0 0 0 4px rgba(229, 185, 76, 0.65); }
+    }
+    .highlight-card {
+      animation: pulseHighlight 1.2s ease-in-out 2;
+    }
   </style>
 </head>
 <body class="pb-16">
@@ -62,7 +77,7 @@
     ⚠️ <strong>Modo Local:</strong> Cole sua configuração do Firebase no arquivo <code>index.html</code> para sincronizar entre todos os celulares.
   </div>
 
-  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-6">
+  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-5">
 
     <!-- Banner Principal -->
     <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
@@ -249,6 +264,15 @@
       </select>
     </section>
 
+    <!-- Atalho "Última Resenha" (Aparece automaticamente quando há palpites) -->
+    <button id="latestActivityBanner" onclick="jumpToLatestGuess()" class="hidden w-full text-left card-bg hover:bg-[#4a0e13] transition rounded-xl px-4 py-2.5 gold-border flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] uppercase tracking-wider text-[#e5b94c] font-bold">💬 Última resenha no mural</p>
+        <p id="latestActivityText" class="text-xs text-amber-100 truncate"></p>
+      </div>
+      <span class="text-xs text-[#f5d77f] font-semibold shrink-0">Ver →</span>
+    </button>
+
     <!-- Navegação por Abas -->
     <nav class="grid grid-cols-3 gap-2 bg-black/30 p-1.5 rounded-xl border border-white/10">
       <button onclick="switchTab('lots')" id="tab-lots" class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn transition">
@@ -263,8 +287,36 @@
     </nav>
 
     <!-- ABA 1: VITRINE DE PRESENTES -->
-    <section id="view-lots" class="space-y-4">
-      <div id="lotsContainer" class="space-y-4">
+    <section id="view-lots" class="space-y-3">
+      <!-- Barra de Busca + Filtros Inteligentes -->
+      <div class="space-y-2.5">
+        <div class="relative">
+          <input id="searchInput" type="search" oninput="setSearchQuery(this.value)" placeholder="🔍 Buscar presente por número, dica ou pista..." class="w-full bg-black/40 border border-[#e5b94c]/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-amber-200/45 focus:outline-none focus:border-[#e5b94c]" />
+        </div>
+
+        <div id="filterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setFilterMode('recent')" data-filter="recent" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
+            🆕 Mais Recentes
+          </button>
+          <button onclick="setFilterMode('coveted')" data-filter="coveted" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+            🔥 Mais Cobiçados
+          </button>
+          <button onclick="setFilterMode('discussed')" data-filter="discussed" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+            💬 Últimos Comentados
+          </button>
+          <button onclick="setFilterMode('traps')" data-filter="traps" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+            💣 Radar de Cilada
+          </button>
+          <button onclick="setFilterMode('favorites')" data-filter="favorites" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+            👀 Meus Favoritos
+          </button>
+          <button onclick="setFilterMode('forgotten')" data-filter="forgotten" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+            👻 Esquecidos
+          </button>
+        </div>
+      </div>
+
+      <div id="lotsContainer" class="space-y-3">
         <p class="text-center text-sm text-amber-200/60 py-8">Carregando presentes...</p>
       </div>
     </section>
@@ -401,6 +453,10 @@
     let decryptedCache = {};
     let editingLotId = null;
     let currentUser = localStorage.getItem("leilao_current_user") || "";
+    let filterMode = "recent";
+    let searchQuery = "";
+    let expandedComments = {}; // { lotId: true }
+    let latestGuessLotId = null;
 
     async function saveState() {
       if (isFirebaseConfigured && auctionDocRef) {
@@ -643,10 +699,13 @@
         }
         cancelEditLot();
       } else {
-        const id = "l_" + Date.now();
+        const now = Date.now();
+        const id = "l_" + now;
         decryptedCache[id] = secretObj;
         state.lots.push({
           id, code, tier, clues, hint, encryptedPayload,
+          createdAt: now,
+          lastActivityAt: now,
           revealedData: state.revealed ? secretObj : null,
           interested: [], votes: {}, guesses: []
         });
@@ -695,12 +754,50 @@
     };
 
     // =========================================================================
-    // 6. INTERAÇÕES DA FAMÍLIA
+    // 6. INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
     // =========================================================================
     window.setCurrentUser = function(name) {
       currentUser = name;
       localStorage.setItem("leilao_current_user", name);
       renderLots();
+    };
+
+    window.setFilterMode = function(mode) {
+      filterMode = mode;
+      document.querySelectorAll(".filter-pill").forEach(btn => {
+        const isActive = btn.dataset.filter === mode;
+        btn.className = isActive
+          ? "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition"
+          : "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition";
+      });
+      renderLots();
+    };
+
+    window.setSearchQuery = function(q) {
+      searchQuery = (q || "").trim().toLowerCase();
+      renderLots();
+    };
+
+    window.toggleComments = function(lotId) {
+      expandedComments[lotId] = !expandedComments[lotId];
+      renderLots();
+    };
+
+    window.jumpToLatestGuess = function() {
+      if (!latestGuessLotId) return;
+      switchTab("lots");
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      setFilterMode("discussed");
+      expandedComments[latestGuessLotId] = true;
+      renderLots();
+      setTimeout(() => {
+        const el = document.getElementById("card_" + latestGuessLotId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("highlight-card");
+        }
+      }, 100);
     };
 
     window.toggleInterest = async function(lotId) {
@@ -740,7 +837,10 @@
       if (!text) return;
       const lot = state.lots.find(l => l.id === lotId);
       if (!lot.guesses) lot.guesses = [];
-      lot.guesses.push({ author: currentUser, text });
+      const now = Date.now();
+      lot.guesses.push({ author: currentUser, text, at: now });
+      lot.lastActivityAt = now;
+      expandedComments[lotId] = true;
       input.value = "";
       await saveState();
     };
@@ -768,6 +868,36 @@
       });
     };
 
+    function getLotTimestamp(lot, fallbackIndex) {
+      if (lot.createdAt) return lot.createdAt;
+      const num = parseInt(String(lot.id || "").replace(/\D/g, ""), 10);
+      return isNaN(num) ? fallbackIndex : num;
+    }
+
+    function updateLatestActivityBanner(lots) {
+      let latest = null;
+      lots.forEach((lot, idx) => {
+        const guesses = lot.guesses || [];
+        if (guesses.length === 0) return;
+        const lastG = guesses[guesses.length - 1];
+        const ts = lastG.at || lot.lastActivityAt || (idx + 1);
+        if (!latest || ts >= latest.ts) {
+          latest = { ts, lotId: lot.id, code: lot.code, author: lastG.author, text: lastG.text };
+        }
+      });
+
+      const banner = document.getElementById("latestActivityBanner");
+      if (latest) {
+        latestGuessLotId = latest.lotId;
+        document.getElementById("latestActivityText").innerHTML =
+          `<strong>${escapeHTML(latest.author)}</strong> em <strong>${escapeHTML(latest.code)}</strong>: "${escapeHTML(latest.text)}"`;
+        banner.classList.remove("hidden");
+      } else {
+        latestGuessLotId = null;
+        banner.classList.add("hidden");
+      }
+    }
+
     function renderAll() {
       const participants = state.participants || [];
       const lots = state.lots || [];
@@ -780,6 +910,8 @@
       document.getElementById("countLots").textContent = lots.length;
       document.getElementById("countPaid").textContent = `${paidCount}/${participants.length}`;
       document.getElementById("participantsBadge").textContent = `${paidCount} confirmados`;
+
+      updateLatestActivityBanner(lots);
 
       const revBanner = document.getElementById("revealedBanner");
       if (state.revealed && state.financialSummary) {
@@ -818,7 +950,7 @@
           : `<p class="text-xs text-amber-200/50 col-span-2">Nenhum participante cadastrado ainda.</p>`;
 
         document.getElementById("admLotsList").innerHTML = lots.length
-          ? lots.map(l => {
+          ? [...lots].reverse().map(l => {
               const dec = decryptedCache[l.id] || { realName: "Erro ao abrir", realPrice: 0 };
               return `
                 <div class="flex items-center justify-between gap-2 bg-black/40 px-3 py-2.5 rounded-xl border border-emerald-500/30 text-xs">
@@ -841,111 +973,4 @@
           : "🎉 Encerrar Brincadeira e Revelar Prestação de Contas";
       }
 
-      document.getElementById("publicParticipantsList").innerHTML = participants.length
-        ? participants.map(p => `
-            <div class="py-2.5 flex items-center justify-between text-sm">
-              <span class="font-medium">${escapeHTML(p.name)}</span>
-              <span class="text-xs px-2.5 py-1 rounded-full ${p.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-amber-200/60'}">
-                ${p.paid ? '✅ Confirmado' : '⏳ Aguardando'}
-              </span>
-            </div>
-          `).join("")
-        : `<p class="text-xs text-amber-200/60 py-4 text-center">A leiloeira ainda está montando a lista de participantes.</p>`;
-
-      renderLots();
-    }
-
-    function renderLots() {
-      const container = document.getElementById("lotsContainer");
-      const lots = state.lots || [];
-      if (lots.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-amber-200/60 py-8">Nenhum presente cadastrado ainda. Aguarde a leiloeira preparar as caixas!</p>`;
-        return;
-      }
-
-      container.innerHTML = lots.map(lot => {
-        const interested = lot.interested || [];
-        const votes = lot.votes || {};
-        const guesses = lot.guesses || [];
-        const clues = lot.clues || [];
-
-        const isInterested = currentUser && interested.includes(currentUser);
-        const myVote = currentUser ? votes[currentUser] : null;
-        const treasures = Object.values(votes).filter(v => v === "treasure").length;
-        const traps = Object.values(votes).filter(v => v === "trap").length;
-
-        const revealedBox = (state.revealed && lot.revealedData) ? `
-          <div class="bg-emerald-950/80 border border-emerald-400/60 rounded-xl p-3.5 space-y-1">
-            <p class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">🎉 Conteúdo Revelado</p>
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-base font-bold text-white">${escapeHTML(lot.revealedData.realName)}</p>
-              <span class="text-base font-bold text-emerald-300 shrink-0">${fmtBRL(lot.revealedData.realPrice)}</span>
-            </div>
-          </div>
-        ` : "";
-
-        return `
-          <article class="card-bg rounded-2xl p-5 gold-border shadow-lg space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="font-serif-gold text-xl font-bold">${escapeHTML(lot.code)}</h3>
-                <div class="flex flex-wrap gap-1.5 mt-1.5">
-                  ${clues.map(c => `<span class="text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-amber-100">${escapeHTML(c)}</span>`).join("")}
-                </div>
-              </div>
-              <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-[#e5b94c]/20 text-[#f5d77f] border border-[#e5b94c]/40">
-                ${state.revealed && lot.revealedData ? fmtBRL(lot.revealedData.realPrice) : escapeHTML(lot.tier)}
-              </span>
-            </div>
-
-            ${revealedBox}
-
-            ${lot.hint ? `
-              <div class="bg-black/30 border-l-2 border-[#e5b94c] px-3 py-2 rounded-r-lg">
-                <p class="text-xs text-amber-100/90 italic">"${escapeHTML(lot.hint)}"</p>
-              </div>
-            ` : ""}
-
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button onclick="toggleInterest('${lot.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${isInterested ? 'bg-orange-500/30 border-orange-400 text-orange-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                🔥 Tô de Olho (${interested.length})
-              </button>
-
-              <button onclick="voteRadar('${lot.id}', 'treasure')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'treasure' ? 'bg-cyan-500/30 border-cyan-400 text-cyan-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                💎 Tesouro (${treasures})
-              </button>
-
-              <button onclick="voteRadar('${lot.id}', 'trap')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'trap' ? 'bg-rose-500/30 border-rose-400 text-rose-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                💣 Cilada (${traps})
-              </button>
-            </div>
-
-            ${interested.length > 0 ? `
-              <p class="text-[11px] text-orange-300/90">👀 De olho neste presente: <strong>${interested.map(escapeHTML).join(", ")}</strong></p>
-            ` : ""}
-
-            <div class="border-t border-white/10 pt-3 space-y-2">
-              <p class="text-xs font-semibold text-[#e5b94c]">💬 Mural de Palpites (${guesses.length})</p>
-              <div class="space-y-1.5 max-h-32 overflow-y-auto">
-                ${guesses.map(g => `
-                  <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg">
-                    <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
-                  </div>
-                `).join("")}
-              </div>
-              ${!state.revealed ? `
-                <form onsubmit="addGuess(event, '${lot.id}')" class="flex gap-2 pt-1">
-                  <input id="guessInput_${lot.id}" type="text" placeholder="O que você acha que tem aqui?" class="flex-1 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
-                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30">Chutar</button>
-                </form>
-              ` : ""}
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    startSync();
-  </script>
-</body>
-</html>
+      document.get
