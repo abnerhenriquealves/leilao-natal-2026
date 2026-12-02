@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leilão de Natal 2026 — Abner & Lucélia</title>
+
+  <!-- Open Graph para cartão bonito ao compartilhar no WhatsApp -->
+  <meta property="og:title" content="Leilão de Natal 2026 — Abner & Lucélia" />
+  <meta property="og:description" content="Confira os lotes misteriosos, dê seus palpites e prepare suas notas!" />
+  <meta property="og:image" content="capa.jpg" />
+  <meta property="og:type" content="website" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #2b0608;
+      background-image: radial-gradient(circle at top, #590d12 0%, #240406 70%);
+      color: #fdf8f5;
+      min-height: 100vh;
+    }
+    .font-serif-gold {
+      font-family: 'Playfair Display', serif;
+      background: linear-gradient(180deg, #fff3c4 0%, #e5b94c 50%, #b8860b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-border {
+      border: 1px solid rgba(229, 185, 76, 0.35);
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #e5b94c 0%, #b8860b 100%);
+      color: #240406;
+      font-weight: 700;
+    }
+    .gold-btn:hover {
+      filter: brightness(1.08);
+    }
+    .card-bg {
+      background: rgba(58, 10, 14, 0.85);
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="pb-16">
+
+  <!-- Barra Superior -->
+  <header class="sticky top-0 z-30 bg-[#1f0305]/95 border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="text-xl">🔨</span>
+      <span class="font-serif-gold font-bold text-lg tracking-wide">Leilão de Natal 2026</span>
+    </div>
+    <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition">
+      🔒 Área da Leiloeira
+    </button>
+  </header>
+
+  <!-- Aviso caso o Firebase ainda não tenha sido configurado -->
+  <div id="configWarning" class="hidden bg-amber-900/90 border-b border-amber-400/50 text-amber-100 text-xs text-center px-4 py-2">
+    ⚠️ <strong>Modo Local:</strong> Cole sua configuração do Firebase no arquivo <code>index.html</code> para sincronizar entre todos os celulares.
+  </div>
+
+  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- Banner Principal -->
+    <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
+      <img src="capa.jpg" alt="Leilão de Natal 2026" onerror="this.style.display='none'" class="w-full max-h-80 object-cover" />
+      <div class="p-5 text-center space-y-2">
+        <p class="text-xs uppercase tracking-[0.25em] text-[#e5b94c]">Edição Especial em Família</p>
+        <h1 class="font-serif-gold text-3xl sm:text-4xl font-bold">Leilão de Natal 2026</h1>
+        <p class="text-sm text-amber-100/80">Abner & Lucélia • Prepare seus palpites e guarde bem suas notas!</p>
+      </div>
+    </section>
+
+    <!-- Banner de Prestação de Contas (Aparece somente após a Lucélia encerrar) -->
+    <section id="revealedBanner" class="hidden rounded-2xl p-5 gold-border bg-gradient-to-br from-[#4a1216] to-[#260507] shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3">
+        <div>
+          <span class="text-xs uppercase tracking-wider text-[#e5b94c] font-semibold">Leilão Encerrado</span>
+          <h2 class="font-serif-gold text-2xl font-bold">Prestação de Contas Oficial</h2>
+        </div>
+        <span class="text-3xl">📜</span>
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-black/30 rounded-xl p-3">
+          <p class="text-[11px] text-amber-200/70">Arrecadado</p>
+          <p id="revCollected" class="text-base sm:text-lg font-bold text-emerald-400">R$ 0,00</p>
+        </div>
+        <div class="bg-black/30 rounded-xl p-3">
+          <p class="text-[11px] text-amber-200/70">Total Gasto</p>
+          <p id="revSpent" class="text-base sm:text-lg font-bold text-amber-300">R$ 0,00</p>
+        </div>
+        <div class="bg-black/30 rounded-xl p-3">
+          <p class="text-[11px] text-amber-200/70">Saldo Final</p>
+          <p id="revBalance" class="text-base sm:text-lg font-bold text-white">R$ 0,00</p>
+        </div>
+      </div>
+      <p class="text-xs text-amber-100/80 text-center">Todos os lotes abaixo foram destravados pela leiloeira com os valores reais pagos.</p>
+    </section>
+
+    <!-- PAINEL DA LEILOEIRA (Visível apenas quando desbloqueado com senha) -->
+    <section id="adminPanel" class="hidden rounded-2xl p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-6">
+      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3">
+        <div>
+          <h2 class="font-serif-gold text-xl font-bold">👑 Painel da Leiloeira (Lucélia)</h2>
+          <p class="text-xs text-amber-200/70">Os nomes e preços reais ficam criptografados até o encerramento.</p>
+        </div>
+        <button onclick="lockAdmin()" class="text-xs bg-red-950 border border-red-700 px-3 py-1.5 rounded-lg text-red-200 hover:bg-red-900">
+          Bloquear Tela
+        </button>
+      </div>
+
+      <!-- Resumo Financeiro Real -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
+          <div class="flex items-center gap-2 text-xs">
+            <label for="feeInput" class="text-amber-200/80">Taxa por pessoa (R$):</label>
+            <input id="feeInput" type="number" step="1" onchange="updateFee(this.value)" class="w-20 bg-black/40 border border-[#e5b94c]/40 rounded px-2 py-1 text-right text-white font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+            <p class="text-[11px] text-amber-200/70">Em Caixa (Pagos)</p>
+            <p id="admCash" class="text-sm font-bold text-emerald-400">R$ 0,00</p>
+          </div>
+          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+            <p class="text-[11px] text-amber-200/70">Projetado Total</p>
+            <p id="admProjected" class="text-sm font-bold text-amber-200">R$ 0,00</p>
+          </div>
+          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+            <p class="text-[11px] text-amber-200/70">Já Gasto</p>
+            <p id="admSpent" class="text-sm font-bold text-rose-400">R$ 0,00</p>
+          </div>
+          <div class="bg-black/40 p-2.5 rounded-xl border border-[#e5b94c]/40">
+            <p class="text-[11px] text-[#e5b94c]">Disponível Hoje</p>
+            <p id="admAvailable" class="text-sm font-bold text-white">R$ 0,00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gerenciar Participantes -->
+      <div class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
+        <h3 class="text-sm font-bold text-[#f5d77f]">👥 Gerenciar Participantes & Taxas</h3>
+        <form onsubmit="addParticipant(event)" class="flex gap-2">
+          <input id="newPartName" type="text" placeholder="Nome do participante..." required class="flex-1 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
+          <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm">+ Adicionar</button>
+        </form>
+        <div id="admParticipantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Cadastrar Novo Lote / Compra -->
+      <div class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
+        <h3 class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra (Lote Secreto)</h3>
+        <form onsubmit="addLot(event)" class="space-y-3 bg-black/30 p-4 rounded-xl border border-white/10">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Apelido Público da Caixa</label>
+              <input id="lotCode" type="text" placeholder="Ex: Lote #01 - Caixa Dourada" required class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">🔒 Descrição Real (Só você vê)</label>
+              <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">🔒 Valor Real Pago (R$)</label>
+              <input id="lotRealPrice" type="number" step="0.01" placeholder="Ex: 89.90" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Faixa de Valor Pública (Vitrine)</label>
+              <select id="lotTier" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white">
+                <option value="$">$ — Lembrancinha (até R$ 35)</option>
+                <option value="$$" selected>$$ — Intermediário (R$ 36 a R$ 75)</option>
+                <option value="$$$">$$$ — Caprichado (acima de R$ 75)</option>
+                <option value="❓ Mistério Total">❓ Mistério Total (Ocultar faixa)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-amber-200/80 mb-1">Pistas Físicas (Opcional)</label>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" value="📦 Caixa Grande" class="clue-cb"> 📦 Caixa Grande
+              </label>
+              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" value="🤏 Pacote Pequeno" class="clue-cb"> 🤏 Pacote Pequeno
+              </label>
+              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" value="🧱 Pesado" class="clue-cb"> 🧱 Pesado
+              </label>
+              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" value="🪶 Leve" class="clue-cb"> 🪶 Leve
+              </label>
+              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                <input type="checkbox" value="🔊 Faz barulho" class="clue-cb"> 🔊 Faz barulho
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
+            <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+
+          <button type="submit" class="w-full gold-btn py-2.5 rounded-xl text-sm shadow-lg">
+            🔐 Salvar Lote Criptografado
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Lotes Descriptografados para a Leiloeira -->
+      <div class="space-y-2 border-t border-[#e5b94c]/20 pt-4">
+        <h3 class="text-sm font-bold text-[#f5d77f]">📋 Seus Lotes Cadastrados (Visão Exclusiva)</h3>
+        <div id="admLotsList" class="space-y-2"></div>
+      </div>
+
+      <!-- Comando Final: Prestação de Contas -->
+      <div class="border-t border-[#e5b94c]/30 pt-4 space-y-2">
+        <button id="btnRevealAll" onclick="toggleRevealAuction()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+          🎉 Encerrar Brincadeira e Revelar Prestação de Contas
+        </button>
+        <p class="text-[11px] text-center text-amber-200/60">Use apenas no final da festa! Isso libera os nomes e preços reais para todos.</p>
+      </div>
+    </section>
+
+    <!-- Seletor de Identidade do Participante (Sem senha) -->
+    <section id="identityBar" class="card-bg rounded-2xl p-4 gold-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-[#e5b94c] font-semibold">👋 Quem está acessando?</p>
+        <p class="text-[11px] text-amber-100/70">Selecione seu nome para marcar favoritos e dar palpites.</p>
+      </div>
+      <select id="currentUserSelect" onchange="setCurrentUser(this.value)" class="bg-[#1f0305] border border-[#e5b94c]/50 rounded-xl px-3 py-2 text-sm text-white font-medium">
+        <option value="">-- Escolha seu nome --</option>
+      </select>
+    </section>
+
+    <!-- Navegação por Abas -->
+    <nav class="grid grid-cols-3 gap-2 bg-black/30 p-1.5 rounded-xl border border-white/10">
+      <button onclick="switchTab('lots')" id="tab-lots" class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn transition">
+        🎁 Lotes (<span id="countLots">0</span>)
+      </button>
+      <button onclick="switchTab('participants')" id="tab-participants" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
+        👥 Inscritos (<span id="countPaid">0</span>)
+      </button>
+      <button onclick="switchTab('rules')" id="tab-rules" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
+        📜 Regras
+      </button>
+    </nav>
+
+    <!-- ABA 1: VITRINE DE LOTES -->
+    <section id="view-lots" class="space-y-4">
+      <div id="lotsContainer" class="space-y-4">
+        <p class="text-center text-sm text-amber-200/60 py-8">Carregando lotes...</p>
+      </div>
+    </section>
+
+    <!-- ABA 2: PARTICIPANTES -->
+    <section id="view-participants" class="hidden space-y-3">
+      <div class="card-bg rounded-2xl p-4 gold-border space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif-gold text-xl font-bold">Lista de Participantes</h2>
+          <span id="participantsBadge" class="text-xs bg-[#e5b94c]/20 text-[#f5d77f] px-2.5 py-1 rounded-full font-semibold"></span>
+        </div>
+        <p class="text-xs text-amber-100/75">Quem já pagou a inscrição tem direito ao maço de notas na noite do leilão!</p>
+        <div id="publicParticipantsList" class="divide-y divide-white/10"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: REGRAS DA BRINCADEIRA -->
+    <section id="view-rules" class="hidden">
+      <div class="card-bg rounded-2xl p-5 gold-border space-y-4 text-sm text-amber-100/90 leading-relaxed">
+        <h2 class="font-serif-gold text-xl font-bold">Como funciona o Leilão</h2>
+        <ul class="space-y-2.5 list-disc pl-5">
+          <li><strong>Inscrição:</strong> Cada participante paga a taxa única à leiloeira (Lucélia). Todo o dinheiro arrecadado é convertido na compra dos prêmios misteriosos.</li>
+          <li><strong>Aquecimento:</strong> Antes da festa, acompanhe os lotes aqui no site, marque até <strong>3 caixas</strong> no botão <em>"🔥 Tô de Olho"</em> e deixe seus palpites.</li>
+          <li><strong>Na Noite do Leilão:</strong> Cada participante confirmado recebe um maço igual de <strong>dinheirinho de brincadeira</strong>. Os lances são ao vivo no grito!</li>
+          <li><strong>Prestação de Contas:</strong> Ao final da brincadeira, a leiloeira destrava o site revelando o que havia em cada lote e os valores reais pagos.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal de Senha da Leiloeira (Suporta 1º cadastro ou login) -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#2b0608] border border-[#e5b94c] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <span class="text-3xl">🔐</span>
+        <h3 id="modalTitle" class="font-serif-gold text-xl font-bold">Acesso Exclusivo da Leiloeira</h3>
+        <p id="modalDesc" class="text-xs text-amber-200/75">Digite a senha para descriptografar os prêmios e gerenciar o caixa.</p>
+      </div>
+      <form onsubmit="handleAdminAuth(event)" class="space-y-3">
+        <input id="adminPassInput" type="password" placeholder="Senha da leiloeira..." required class="w-full bg-black/50 border border-[#e5b94c]/50 rounded-xl px-4 py-2.5 text-center text-white" />
+        <input id="adminPassConfirm" type="password" placeholder="Confirme sua senha..." class="hidden w-full bg-black/50 border border-[#e5b94c]/50 rounded-xl px-4 py-2.5 text-center text-white" />
+        <p id="passError" class="hidden text-xs text-rose-400 text-center"></p>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl border border-white/20 text-xs font-semibold text-amber-100">Cancelar</button>
+          <button type="submit" id="modalSubmitBtn" class="flex-1 py-2.5 rounded-xl gold-btn text-xs">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Modular v10) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. COLE AQUI A CONFIGURAÇÃO DO SEU PROJETO FIREBASE
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCIaciPOv2PQRsfzHA7B5nsEhW3R7i-p2U",
+      authDomain: "leilao-natal-2026.firebaseapp.com",
+      projectId: "leilao-natal-2026",
+      storageBucket: "leilao-natal-2026.firebasestorage.app",
+      messagingSenderId: "600599199729",
+      appId: "1:600599199729:web:1cd50e5b40a5b3e7c30e50"
+    };
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("COLE_SUA");
+    let db = null;
+    let auctionDocRef = null;
+
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      auctionDocRef = doc(db, "eventos", "leilao_natal_2026");
+    } else {
+      document.getElementById("configWarning").classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 2. CRIPTOGRAFIA REAL NO NAVEGADOR (Web Crypto API - AES-GCM)
+    // =========================================================================
+    const SALT = new TextEncoder().encode("LeilaoNatal2026_AbnerLucelia_Prod");
+
+    async function deriveKey(password) {
+      const baseKey = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: SALT, iterations: 100000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptSecret(plainText, password) {
+      const key = await deriveKey(password);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(plainText);
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+      const combined = new Uint8Array(iv.length + cipher.byteLength);
+      combined.set(iv);
+      combined.set(new Uint8Array(cipher), iv.length);
+      return btoa(String.fromCharCode(...combined));
+    }
+
+    async function decryptSecret(cipherBase64, password) {
+      const key = await deriveKey(password);
+      const combined = Uint8Array.from(atob(cipherBase64), c => c.charCodeAt(0));
+      const iv = combined.slice(0, 12);
+      const data = combined.slice(12);
+      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+      return new TextDecoder().decode(decrypted);
+    }
+
+    // =========================================================================
+    // 3. ESTADO E SINCRONIZAÇÃO EM TEMPO REAL
+    // =========================================================================
+    const LOCAL_FALLBACK_KEY = "leilao_natal_2026_prod_fallback";
+    const defaultState = {
+      fee: 50,
+      passwordCanary: null, // Token criptografado para validar a senha da leiloeira
+      revealed: false,
+      financialSummary: null,
+      participants: [],
+      lots: []
+    };
+
+    let state = structuredClone(defaultState);
+    let adminPassword = null;
+    let decryptedCache = {};
+    let currentUser = localStorage.getItem("leilao_current_user") || "";
+
+    async function saveState() {
+      if (isFirebaseConfigured && auctionDocRef) {
+        try {
+          await setDoc(auctionDocRef, state);
+        } catch (err) {
+          console.error("Erro ao salvar no Firestore:", err);
+          alert("Erro de conexão ao salvar. Verifique sua internet.");
+        }
+      } else {
+        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
+        renderAll();
+      }
+    }
+
+    function startSync() {
+      if (isFirebaseConfigured && auctionDocRef) {
+        onSnapshot(auctionDocRef, async (snap) => {
+          if (snap.exists()) {
+            state = { ...structuredClone(defaultState), ...snap.data() };
+          } else {
+            state = structuredClone(defaultState);
+            await setDoc(auctionDocRef, state);
+          }
+          // Se a leiloeira estiver logada, re-descriptografa qualquer lote novo
+          if (adminPassword) {
+            await refreshDecryptedCache(adminPassword);
+          }
+          renderAll();
+        }, (err) => {
+          console.error("Erro no listener do Firestore:", err);
+        });
+      } else {
+        const saved = localStorage.getItem(LOCAL_FALLBACK_KEY);
+        if (saved) {
+          state = { ...structuredClone(defaultState), ...JSON.parse(saved) };
+        }
+        renderAll();
+      }
+    }
+
+    async function refreshDecryptedCache(pass) {
+      const temp = {};
+      for (const lot of (state.lots || [])) {
+        const jsonStr = await decryptSecret(lot.encryptedPayload, pass);
+        temp[lot.id] = JSON.parse(jsonStr);
+      }
+      decryptedCache = temp;
+    }
+
+    // =========================================================================
+    // 4. AUTENTICAÇÃO DA LEILOEIRA (PRIMEIRO USO OU LOGIN)
+    // =========================================================================
+    window.openAdminModal = function() {
+      if (adminPassword) {
+        document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const errEl = document.getElementById("passError");
+      const passInput = document.getElementById("adminPassInput");
+      const confirmInput = document.getElementById("adminPassConfirm");
+      errEl.classList.add("hidden");
+      passInput.value = "";
+      confirmInput.value = "";
+
+      const isFirstSetup = !state.passwordCanary;
+      if (isFirstSetup) {
+        document.getElementById("modalTitle").textContent = "Criar Senha da Leiloeira";
+        document.getElementById("modalDesc").textContent = "Primeiro acesso! Escolha uma senha secreta só sua para proteger os prêmios.";
+        confirmInput.classList.remove("hidden");
+        confirmInput.required = true;
+        document.getElementById("modalSubmitBtn").textContent = "Salvar Senha";
+      } else {
+        document.getElementById("modalTitle").textContent = "Acesso Exclusivo da Leiloeira";
+        document.getElementById("modalDesc").textContent = "Digite sua senha para descriptografar os prêmios e gerenciar o caixa.";
+        confirmInput.classList.add("hidden");
+        confirmInput.required = false;
+        document.getElementById("modalSubmitBtn").textContent = "Entrar";
+      }
+
+      document.getElementById("adminModal").classList.remove("hidden");
+      setTimeout(() => passInput.focus(), 100);
+    };
+
+    window.closeAdminModal = function() {
+      document.getElementById("adminModal").classList.add("hidden");
+    };
+
+    window.handleAdminAuth = async function(e) {
+      e.preventDefault();
+      const pass = document.getElementById("adminPassInput").value;
+      const confirmPass = document.getElementById("adminPassConfirm").value;
+      const errEl = document.getElementById("passError");
+
+      try {
+        if (!state.passwordCanary) {
+          if (pass.length < 4) {
+            errEl.textContent = "Escolha uma senha com pelo menos 4 caracteres.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          if (pass !== confirmPass) {
+            errEl.textContent = "As duas senhas não conferem.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          state.passwordCanary = await encryptSecret("LEILOEIRA_OK_2026", pass);
+          adminPassword = pass;
+          decryptedCache = {};
+          await saveState();
+        } else {
+          const check = await decryptSecret(state.passwordCanary, pass);
+          if (check !== "LEILOEIRA_OK_2026") throw new Error("Senha inválida");
+          await refreshDecryptedCache(pass);
+          adminPassword = pass;
+        }
+
+        closeAdminModal();
+        document.getElementById("adminPanel").classList.remove("hidden");
+        document.getElementById("btnAdminToggle").textContent = "👑 Modo Leiloeira Ativo";
+        renderAll();
+      } catch (err) {
+        errEl.textContent = "Senha incorreta. Tente novamente.";
+        errEl.classList.remove("hidden");
+      }
+    };
+
+    window.lockAdmin = function() {
+      adminPassword = null;
+      decryptedCache = {};
+      document.getElementById("adminPanel").classList.add("hidden");
+      document.getElementById("btnAdminToggle").textContent = "🔒 Área da Leiloeira";
+    };
+
+    // =========================================================================
+    // 5. AÇÕES DA LEILOEIRA
+    // =========================================================================
+    window.updateFee = async function(val) {
+      state.fee = Math.max(0, parseFloat(val) || 0);
+      await saveState();
+    };
+
+    window.addParticipant = async function(e) {
+      e.preventDefault();
+      const input = document.getElementById("newPartName");
+      const name = input.value.trim();
+      if (!name) return;
+      state.participants.push({ id: "p_" + Date.now(), name, paid: false });
+      input.value = "";
+      await saveState();
+    };
+
+    window.togglePaid = async function(id) {
+      const p = state.participants.find(x => x.id === id);
+      if (p) {
+        p.paid = !p.paid;
+        await saveState();
+      }
+    };
+
+    window.removeParticipant = async function(id) {
+      if (!confirm("Remover este participante?")) return;
+      state.participants = state.participants.filter(x => x.id !== id);
+      await saveState();
+    };
+
+    window.addLot = async function(e) {
+      e.preventDefault();
+      if (!adminPassword) return;
+      const code = document.getElementById("lotCode").value.trim();
+      const realName = document.getElementById("lotRealName").value.trim();
+      const realPrice = parseFloat(document.getElementById("lotRealPrice").value) || 0;
+      const tier = document.getElementById("lotTier").value;
+      const hint = document.getElementById("lotHint").value.trim();
+      const clues = Array.from(document.querySelectorAll(".clue-cb:checked")).map(cb => cb.value);
+
+      const id = "l_" + Date.now();
+      const secretObj = { realName, realPrice };
+      const encryptedPayload = await encryptSecret(JSON.stringify(secretObj), adminPassword);
+
+      decryptedCache[id] = secretObj;
+      state.lots.push({
+        id, code, tier, clues, hint, encryptedPayload,
+        revealedData: state.revealed ? secretObj : null,
+        interested: [], votes: {}, guesses: []
+      });
+
+      e.target.reset();
+      await saveState();
+    };
+
+    window.removeLot = async function(id) {
+      if (!confirm("Excluir este lote?")) return;
+      state.lots = state.lots.filter(x => x.id !== id);
+      delete decryptedCache[id];
+      await saveState();
+    };
+
+    window.toggleRevealAuction = async function() {
+      if (!adminPassword) return;
+      if (!state.revealed) {
+        const ok = confirm("Tem certeza que deseja encerrar a brincadeira e revelar TODOS os produtos e preços reais para a família?");
+        if (!ok) return;
+
+        let totalSpent = 0;
+        state.lots.forEach(lot => {
+          const data = decryptedCache[lot.id];
+          lot.revealedData = data || null;
+          if (data) totalSpent += data.realPrice;
+        });
+
+        const paidCount = state.participants.filter(p => p.paid).length;
+        const collected = paidCount * state.fee;
+
+        state.revealed = true;
+        state.financialSummary = {
+          collected,
+          spent: totalSpent,
+          balance: collected - totalSpent
+        };
+      } else {
+        state.revealed = false;
+        state.financialSummary = null;
+        state.lots.forEach(lot => lot.revealedData = null);
+      }
+      await saveState();
+    };
+
+    // =========================================================================
+    // 6. INTERAÇÕES DA FAMÍLIA
+    // =========================================================================
+    window.setCurrentUser = function(name) {
+      currentUser = name;
+      localStorage.setItem("leilao_current_user", name);
+      renderLots();
+    };
+
+    window.toggleInterest = async function(lotId) {
+      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para marcar seus favoritos!");
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot.interested) lot.interested = [];
+      const idx = lot.interested.indexOf(currentUser);
+      if (idx >= 0) {
+        lot.interested.splice(idx, 1);
+      } else {
+        const totalMyInterests = state.lots.filter(l => (l.interested || []).includes(currentUser)).length;
+        if (totalMyInterests >= 3) {
+          return alert("Você já marcou 3 lotes em 'Tô de Olho'! Desmarque um para escolher outro.");
+        }
+        lot.interested.push(currentUser);
+      }
+      await saveState();
+    };
+
+    window.voteRadar = async function(lotId, type) {
+      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para votar!");
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot.votes) lot.votes = {};
+      if (lot.votes[currentUser] === type) {
+        delete lot.votes[currentUser];
+      } else {
+        lot.votes[currentUser] = type;
+      }
+      await saveState();
+    };
+
+    window.addGuess = async function(e, lotId) {
+      e.preventDefault();
+      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para dar um palpite!");
+      const input = document.getElementById("guessInput_" + lotId);
+      const text = input.value.trim();
+      if (!text) return;
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot.guesses) lot.guesses = [];
+      lot.guesses.push({ author: currentUser, text });
+      input.value = "";
+      await saveState();
+    };
+
+    // =========================================================================
+    // 7. RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function fmtBRL(v) {
+      return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function escapeHTML(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.switchTab = function(tab) {
+      ["lots", "participants", "rules"].forEach(t => {
+        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById("tab-" + t);
+        btn.className = (t === tab)
+          ? "py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn transition"
+          : "py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition";
+      });
+    };
+
+    function renderAll() {
+      const participants = state.participants || [];
+      const lots = state.lots || [];
+
+      const sel = document.getElementById("currentUserSelect");
+      sel.innerHTML = `<option value="">-- Escolha seu nome --</option>` +
+        participants.map(p => `<option value="${escapeHTML(p.name)}" ${p.name === currentUser ? "selected" : ""}>${escapeHTML(p.name)}</option>`).join("");
+
+      const paidCount = participants.filter(p => p.paid).length;
+      document.getElementById("countLots").textContent = lots.length;
+      document.getElementById("countPaid").textContent = `${paidCount}/${participants.length}`;
+      document.getElementById("participantsBadge").textContent = `${paidCount} confirmados`;
+
+      const revBanner = document.getElementById("revealedBanner");
+      if (state.revealed && state.financialSummary) {
+        revBanner.classList.remove("hidden");
+        document.getElementById("revCollected").textContent = fmtBRL(state.financialSummary.collected);
+        document.getElementById("revSpent").textContent = fmtBRL(state.financialSummary.spent);
+        document.getElementById("revBalance").textContent = fmtBRL(state.financialSummary.balance);
+      } else {
+        revBanner.classList.add("hidden");
+      }
+
+      if (adminPassword) {
+        document.getElementById("feeInput").value = state.fee;
+        const cash = paidCount * state.fee;
+        const projected = participants.length * state.fee;
+        const spent = Object.values(decryptedCache).reduce((acc, item) => acc + (item.realPrice || 0), 0);
+        const available = cash - spent;
+
+        document.getElementById("admCash").textContent = fmtBRL(cash);
+        document.getElementById("admProjected").textContent = fmtBRL(projected);
+        document.getElementById("admSpent").textContent = fmtBRL(spent);
+        document.getElementById("admAvailable").textContent = fmtBRL(available);
+
+        document.getElementById("admParticipantsList").innerHTML = participants.length
+          ? participants.map(p => `
+              <div class="flex items-center justify-between bg-black/40 px-3 py-2 rounded-lg border border-white/10 text-xs">
+                <span class="font-medium">${escapeHTML(p.name)}</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="togglePaid('${p.id}')" class="px-2 py-1 rounded font-semibold ${p.paid ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-amber-600/20 text-amber-300 border border-amber-500/40'}">
+                    ${p.paid ? '✅ Pago' : '⏳ Pendente'}
+                  </button>
+                  <button onclick="removeParticipant('${p.id}')" class="text-rose-400 hover:text-rose-300 px-1">✕</button>
+                </div>
+              </div>
+            `).join("")
+          : `<p class="text-xs text-amber-200/50 col-span-2">Nenhum participante cadastrado ainda.</p>`;
+
+        document.getElementById("admLotsList").innerHTML = lots.length
+          ? lots.map(l => {
+              const dec = decryptedCache[l.id] || { realName: "Erro ao abrir", realPrice: 0 };
+              return `
+                <div class="flex items-center justify-between bg-black/40 px-3 py-2.5 rounded-xl border border-emerald-500/30 text-xs">
+                  <div>
+                    <p class="font-bold text-[#f5d77f]">${escapeHTML(l.code)}</p>
+                    <p class="text-emerald-300 font-semibold">🔓 ${escapeHTML(dec.realName)} — ${fmtBRL(dec.realPrice)}</p>
+                  </div>
+                  <button onclick="removeLot('${l.id}')" class="text-rose-400 hover:text-rose-300 px-2 py-1">Excluir</button>
+                </div>
+              `;
+            }).join("")
+          : `<p class="text-xs text-amber-200/50">Nenhum lote cadastrado ainda.</p>`;
+
+        const btnRev = document.getElementById("btnRevealAll");
+        btnRev.textContent = state.revealed
+          ? "🔒 Ocultar Novamente (Voltar ao Modo Misterioso)"
+          : "🎉 Encerrar Brincadeira e Revelar Prestação de Contas";
+      }
+
+      document.getElementById("publicParticipantsList").innerHTML = participants.length
+        ? participants.map(p => `
+            <div class="py-2.5 flex items-center justify-between text-sm">
+              <span class="font-medium">${escapeHTML(p.name)}</span>
+              <span class="text-xs px-2.5 py-1 rounded-full ${p.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-amber-200/60'}">
+                ${p.paid ? '✅ Confirmado' : '⏳ Aguardando'}
+              </span>
+            </div>
+          `).join("")
+        : `<p class="text-xs text-amber-200/60 py-4 text-center">A leiloeira ainda está montando a lista de participantes.</p>`;
+
+      renderLots();
+    }
+
+    function renderLots() {
+      const container = document.getElementById("lotsContainer");
+      const lots = state.lots || [];
+      if (lots.length === 0) {
+        container.innerHTML = `<p class="text-center text-sm text-amber-200/60 py-8">Nenhum lote cadastrado ainda. Aguarde a leiloeira preparar as caixas!</p>`;
+        return;
+      }
+
+      container.innerHTML = lots.map(lot => {
+        const interested = lot.interested || [];
+        const votes = lot.votes || {};
+        const guesses = lot.guesses || [];
+        const clues = lot.clues || [];
+
+        const isInterested = currentUser && interested.includes(currentUser);
+        const myVote = currentUser ? votes[currentUser] : null;
+        const treasures = Object.values(votes).filter(v => v === "treasure").length;
+        const traps = Object.values(votes).filter(v => v === "trap").length;
+
+        const revealedBox = (state.revealed && lot.revealedData) ? `
+          <div class="bg-emerald-950/80 border border-emerald-400/60 rounded-xl p-3.5 space-y-1">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">🎉 Conteúdo Revelado</p>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-base font-bold text-white">${escapeHTML(lot.revealedData.realName)}</p>
+              <span class="text-base font-bold text-emerald-300 shrink-0">${fmtBRL(lot.revealedData.realPrice)}</span>
+            </div>
+          </div>
+        ` : "";
+
+        return `
+          <article class="card-bg rounded-2xl p-5 gold-border shadow-lg space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-serif-gold text-xl font-bold">${escapeHTML(lot.code)}</h3>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                  ${clues.map(c => `<span class="text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-amber-100">${escapeHTML(c)}</span>`).join("")}
+                </div>
+              </div>
+              <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-[#e5b94c]/20 text-[#f5d77f] border border-[#e5b94c]/40">
+                ${state.revealed && lot.revealedData ? fmtBRL(lot.revealedData.realPrice) : escapeHTML(lot.tier)}
+              </span>
+            </div>
+
+            ${revealedBox}
+
+            ${lot.hint ? `
+              <div class="bg-black/30 border-l-2 border-[#e5b94c] px-3 py-2 rounded-r-lg">
+                <p class="text-xs text-amber-100/90 italic">"${escapeHTML(lot.hint)}"</p>
+              </div>
+            ` : ""}
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="toggleInterest('${lot.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${isInterested ? 'bg-orange-500/30 border-orange-400 text-orange-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
+                🔥 Tô de Olho (${interested.length})
+              </button>
+
+              <button onclick="voteRadar('${lot.id}', 'treasure')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'treasure' ? 'bg-cyan-500/30 border-cyan-400 text-cyan-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
+                💎 Tesouro (${treasures})
+              </button>
+
+              <button onclick="voteRadar('${lot.id}', 'trap')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'trap' ? 'bg-rose-500/30 border-rose-400 text-rose-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
+                💣 Cilada (${traps})
+              </button>
+            </div>
+
+            ${interested.length > 0 ? `
+              <p class="text-[11px] text-orange-300/90">👀 De olho neste lote: <strong>${interested.map(escapeHTML).join(", ")}</strong></p>
+            ` : ""}
+
+            <div class="border-t border-white/10 pt-3 space-y-2">
+              <p class="text-xs font-semibold text-[#e5b94c]">💬 Mural de Palpites (${guesses.length})</p>
+              <div class="space-y-1.5 max-h-32 overflow-y-auto">
+                ${guesses.map(g => `
+                  <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg">
+                    <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
+                  </div>
+                `).join("")}
+              </div>
+              ${!state.revealed ? `
+                <form onsubmit="addGuess(event, '${lot.id}')" class="flex gap-2 pt-1">
+                  <input id="guessInput_${lot.id}" type="text" placeholder="O que você acha que tem aqui?" class="flex-1 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30">Chutar</button>
+                </form>
+              ` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    startSync();
+  </script>
+</body>
+</html>
