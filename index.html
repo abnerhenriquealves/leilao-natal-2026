@@ -42,7 +42,6 @@
       background: rgba(58, 10, 14, 0.85);
       backdrop-filter: blur(8px);
     }
-    /* Esconde barra de rolagem horizontal nos filtros mantendo o deslize */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -253,18 +252,35 @@
       </div>
     </section>
 
-    <!-- Seletor de Identidade do Participante (Sem senha) -->
-    <section id="identityBar" class="card-bg rounded-2xl p-4 gold-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <p class="text-xs text-[#e5b94c] font-semibold">👋 Quem está acessando?</p>
-        <p class="text-[11px] text-amber-100/70">Selecione seu nome para marcar favoritos e dar palpites.</p>
+    <!-- CRACHÁ FIXO / SELETOR DE IDENTIDADE DO PARTICIPANTE -->
+    <section id="identityBar" class="card-bg rounded-2xl p-4 gold-border">
+      <!-- Estado 1: Quando ainda não escolheu (ou clicou em Trocar) -->
+      <div id="identityPicker" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-[#e5b94c] font-semibold">👋 Quem está acessando?</p>
+          <p class="text-[11px] text-amber-100/70">Escolha seu nome uma única vez — ele ficará salvo neste celular.</p>
+        </div>
+        <select id="currentUserSelect" onchange="setCurrentUser(this.value)" class="bg-[#1f0305] border border-[#e5b94c]/50 rounded-xl px-3 py-2 text-sm text-white font-medium">
+          <option value="">-- Escolha seu nome --</option>
+        </select>
       </div>
-      <select id="currentUserSelect" onchange="setCurrentUser(this.value)" class="bg-[#1f0305] border border-[#e5b94c]/50 rounded-xl px-3 py-2 text-sm text-white font-medium">
-        <option value="">-- Escolha seu nome --</option>
-      </select>
+
+      <!-- Estado 2: Crachá Fixo após escolher -->
+      <div id="identityBadge" class="hidden flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 flex items-center justify-center text-base shrink-0">🎄</span>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-white truncate">Olá, <span id="badgeUserName" class="text-[#f5d77f]"></span>!</p>
+            <p class="text-[11px] text-amber-100/70">Identificação salva neste aparelho</p>
+          </div>
+        </div>
+        <button type="button" onclick="changeCurrentUser()" class="shrink-0 text-xs px-3 py-1.5 rounded-xl bg-black/40 border border-[#e5b94c]/40 text-[#f5d77f] hover:bg-[#e5b94c]/15 transition font-semibold">
+          🔄 Trocar
+        </button>
+      </div>
     </section>
 
-    <!-- Atalho "Última Resenha" (Aparece automaticamente quando há palpites) -->
+    <!-- Atalho "Última Resenha" -->
     <button id="latestActivityBanner" onclick="jumpToLatestGuess()" class="hidden w-full text-left card-bg hover:bg-[#4a0e13] transition rounded-xl px-4 py-2.5 gold-border flex items-center justify-between gap-2">
       <div class="min-w-0">
         <p class="text-[10px] uppercase tracking-wider text-[#e5b94c] font-bold">💬 Última resenha no mural</p>
@@ -288,7 +304,6 @@
 
     <!-- ABA 1: VITRINE DE PRESENTES -->
     <section id="view-lots" class="space-y-3">
-      <!-- Barra de Busca + Filtros Inteligentes -->
       <div class="space-y-2.5">
         <div class="relative">
           <input id="searchInput" type="search" oninput="setSearchQuery(this.value)" placeholder="🔍 Buscar presente por número, dica ou pista..." class="w-full bg-black/40 border border-[#e5b94c]/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-amber-200/45 focus:outline-none focus:border-[#e5b94c]" />
@@ -339,7 +354,7 @@
         <h2 class="font-serif-gold text-xl font-bold">Como funciona o Leilão</h2>
         <ul class="space-y-2.5 list-disc pl-5">
           <li><strong>Inscrição:</strong> Cada participante paga a taxa única à leiloeira (Lucélia). Todo o dinheiro arrecadado é convertido na compra dos presentes misteriosos.</li>
-          <li><strong>Aquecimento:</strong> Antes da festa, acompanhe os presentes aqui no site, marque até <strong>3 caixas</strong> no botão <em>"🔥 Tô de Olho"</em> e deixe seus palpites.</li>
+          <li><strong>Aquecimento:</strong> Antes da festa, acompanhe os presentes aqui no site, marque até <strong>3 caixas</strong> no botão <em>"🔥 De Olho"</em> e deixe seus palpites.</li>
           <li><strong>Na Noite do Leilão:</strong> Cada participante confirmado recebe um maço igual de <strong>dinheirinho de brincadeira</strong>. Os lances são ao vivo no grito!</li>
           <li><strong>Prestação de Contas:</strong> Ao final da brincadeira, a leiloeira destrava o site revelando o que havia em cada presente e os valores reais pagos.</li>
         </ul>
@@ -348,7 +363,7 @@
 
   </main>
 
-  <!-- Modal de Senha da Leiloeira (Suporta 1º cadastro ou login) -->
+  <!-- Modal de Senha da Leiloeira -->
   <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#2b0608] border border-[#e5b94c] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
       <div class="text-center space-y-1">
@@ -439,6 +454,7 @@
     // 3. ESTADO E SINCRONIZAÇÃO EM TEMPO REAL
     // =========================================================================
     const LOCAL_FALLBACK_KEY = "leilao_natal_2026_prod_fallback";
+    const USER_STORAGE_KEY = "leilao_current_user_v1";
     const defaultState = {
       fee: 50,
       passwordCanary: null,
@@ -452,11 +468,20 @@
     let adminPassword = null;
     let decryptedCache = {};
     let editingLotId = null;
-    let currentUser = localStorage.getItem("leilao_current_user") || "";
+    let isChangingUser = false;
     let filterMode = "recent";
     let searchQuery = "";
-    let expandedComments = {}; // { lotId: true }
+    let expandedComments = {};
     let latestGuessLotId = null;
+
+    // Lê nome salvo na memória ou parâmetro ?eu=Nome na URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlUserParam = (urlParams.get("eu") || "").trim();
+    let currentUser = localStorage.getItem(USER_STORAGE_KEY) || localStorage.getItem("leilao_current_user") || "";
+    if (urlUserParam) {
+      currentUser = urlUserParam;
+      localStorage.setItem(USER_STORAGE_KEY, currentUser);
+    }
 
     async function saveState() {
       if (isFirebaseConfigured && auctionDocRef) {
@@ -507,7 +532,7 @@
     }
 
     // =========================================================================
-    // 4. AUTENTICAÇÃO DA LEILOEIRA (PRIMEIRO USO OU LOGIN)
+    // 4. AUTENTICAÇÃO DA LEILOEIRA
     // =========================================================================
     window.openAdminModal = function() {
       if (adminPassword) {
@@ -592,7 +617,7 @@
     };
 
     // =========================================================================
-    // 5. AÇÕES DA LEILOEIRA (INCLUINDO EDIÇÃO E FAIXA AUTOMÁTICA)
+    // 5. AÇÕES DA LEILOEIRA
     // =========================================================================
     window.autoSelectTier = function(val) {
       const price = parseFloat(val);
@@ -754,12 +779,52 @@
     };
 
     // =========================================================================
-    // 6. INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
+    // 6. CRACHÁ FIXO, INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
     // =========================================================================
+    function syncIdentityUI(participants) {
+      const pickerEl = document.getElementById("identityPicker");
+      const badgeEl = document.getElementById("identityBadge");
+      const sel = document.getElementById("currentUserSelect");
+
+      // Normaliza caso tenha vindo via ?eu=nome com diferença de maiúsculas/minúsculas
+      if (currentUser && participants.length > 0) {
+        const exact = participants.find(p => p.name.toLowerCase() === currentUser.toLowerCase());
+        if (exact && exact.name !== currentUser) {
+          currentUser = exact.name;
+          localStorage.setItem(USER_STORAGE_KEY, currentUser);
+        }
+      }
+
+      sel.innerHTML = `<option value="">-- Escolha seu nome --</option>` +
+        participants.map(p => `<option value="${escapeHTML(p.name)}" ${p.name === currentUser ? "selected" : ""}>${escapeHTML(p.name)}</option>`).join("");
+
+      if (currentUser && !isChangingUser) {
+        document.getElementById("badgeUserName").textContent = currentUser;
+        pickerEl.classList.add("hidden");
+        badgeEl.classList.remove("hidden");
+      } else {
+        badgeEl.classList.add("hidden");
+        pickerEl.classList.remove("hidden");
+      }
+    }
+
     window.setCurrentUser = function(name) {
       currentUser = name;
-      localStorage.setItem("leilao_current_user", name);
+      isChangingUser = false;
+      if (name) {
+        localStorage.setItem(USER_STORAGE_KEY, name);
+      } else {
+        localStorage.removeItem(USER_STORAGE_KEY);
+      }
+      syncIdentityUI(state.participants || []);
       renderLots();
+    };
+
+    window.changeCurrentUser = function() {
+      isChangingUser = true;
+      syncIdentityUI(state.participants || []);
+      const sel = document.getElementById("currentUserSelect");
+      if (sel) sel.focus();
     };
 
     window.setFilterMode = function(mode) {
@@ -810,7 +875,7 @@
       } else {
         const totalMyInterests = state.lots.filter(l => (l.interested || []).includes(currentUser)).length;
         if (totalMyInterests >= 3) {
-          return alert("Você já marcou 3 presentes em 'Tô de Olho'! Desmarque um para escolher outro.");
+          return alert("Você já marcou 3 presentes em 'De Olho'! Desmarque um para escolher outro.");
         }
         lot.interested.push(currentUser);
       }
@@ -902,9 +967,7 @@
       const participants = state.participants || [];
       const lots = state.lots || [];
 
-      const sel = document.getElementById("currentUserSelect");
-      sel.innerHTML = `<option value="">-- Escolha seu nome --</option>` +
-        participants.map(p => `<option value="${escapeHTML(p.name)}" ${p.name === currentUser ? "selected" : ""}>${escapeHTML(p.name)}</option>`).join("");
+      syncIdentityUI(participants);
 
       const paidCount = participants.filter(p => p.paid).length;
       document.getElementById("countLots").textContent = lots.length;
@@ -995,7 +1058,6 @@
         return;
       }
 
-      // Identifica os 3 mais recentes para exibir a etiqueta "NOVO"
       const newestIds = new Set(
         [...rawLots]
           .map((l, idx) => ({ id: l.id, ts: getLotTimestamp(l, idx) }))
@@ -1004,7 +1066,6 @@
           .map(x => x.id)
       );
 
-      // Enriquece e aplica busca textual
       let list = rawLots.map((lot, idx) => {
         const interested = lot.interested || [];
         const votes = lot.votes || {};
@@ -1029,7 +1090,6 @@
         });
       }
 
-      // Aplica filtro e ordenação
       if (filterMode === "favorites") {
         if (!currentUser) {
           container.innerHTML = `<p class="text-center text-xs text-amber-200/75 py-8">Selecione seu nome lá em cima para ver seus presentes favoritos!</p>`;
@@ -1045,7 +1105,6 @@
       } else if (filterMode === "traps") {
         list.sort((a, b) => (b.traps - a.traps) || (b.ts - a.ts));
       } else {
-        // Padrão: Mais recentes no topo
         list.sort((a, b) => b.ts - a.ts);
       }
 
@@ -1103,7 +1162,6 @@
               </div>
             ` : ""}
 
-            <!-- Barra compacta de ações -->
             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
               <button onclick="toggleInterest('${lot.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${isInterested ? 'bg-orange-500/30 border-orange-400 text-orange-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
                 🔥 De Olho (${interested.length})
@@ -1128,7 +1186,6 @@
 
             ${lastGuessPreview}
 
-            <!-- Mural de Palpites (Retrátil para economizar espaço na tela) -->
             ${isCommentsOpen ? `
               <div class="border-t border-white/10 pt-2.5 space-y-2">
                 <div class="space-y-1.5 max-h-36 overflow-y-auto">
