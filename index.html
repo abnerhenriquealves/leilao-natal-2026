@@ -17,7 +17,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203" />
+  <link rel="stylesheet" href="styles.css?v=20261204" />
 </head>
 <body class="pb-20 relative">
 
@@ -25,14 +25,20 @@
   <div id="sparklesLayer" class="sparkles-bg" aria-hidden="true"></div>
 
   <!-- Barra Superior -->
-  <header class="sticky top-0 z-30 bg-[#1f0305]/95 backdrop-blur-md border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2">
+  <header class="sticky top-0 z-30 bg-[#1f0305]/95 backdrop-blur-md border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
       <span class="text-xl">🔨</span>
-      <span class="font-serif-gold font-bold text-lg tracking-wide">Leilão de Natal 2026</span>
+      <span class="font-serif-gold font-bold text-base sm:text-lg tracking-wide truncate">Leilão de Natal 2026</span>
     </div>
-    <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition">
-      🔒 Área da Leiloeira
-    </button>
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btnMuteToggle" type="button" onclick="handleToggleMute()" title="Ativar ou silenciar efeitos sonoros"
+        class="w-8 h-8 rounded-full border border-[#e5b94c]/40 bg-black/40 text-sm flex items-center justify-center hover:bg-[#e5b94c]/15 transition">
+        🔊
+      </button>
+      <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition">
+        🔒 Área da Leiloeira
+      </button>
+    </div>
   </header>
 
   <!-- Aviso caso o Firebase não esteja configurado -->
@@ -42,12 +48,19 @@
 
   <main class="relative z-10 max-w-2xl mx-auto px-4 pt-5 space-y-5">
 
-    <!-- BANNER PRINCIPAL COM CARROSSEL + ZOOM SUAVE + FUSÃO EM DEGRADÊ -->
+    <!-- BANNER PRINCIPAL COM CARROSSEL + ZOOM SUAVE + BOTÃO JINGLE -->
     <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
       <div id="heroCarousel" class="relative w-full h-56 sm:h-72 overflow-hidden bg-[#2b0608] select-none">
         <img src="capa1.jpg" alt="Leilão de Natal 2026 - Capa 1" onerror="handleSlideError(this)" class="hero-slide active" />
         <img src="capa2.jpg" alt="Leilão de Natal 2026 - Capa 2" onerror="handleSlideError(this)" class="hero-slide" />
         <img src="capa3.jpg" alt="Leilão de Natal 2026 - Capa 3" onerror="handleSlideError(this)" class="hero-slide" />
+
+        <!-- Botão discreto para ouvir o Jingle do Leilão -->
+        <button type="button" onclick="triggerJingleManual()"
+          class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full bg-[#1f0305]/85 backdrop-blur-md border border-[#e5b94c]/60 text-[#f5d77f] text-[11px] font-bold shadow-lg hover:bg-[#38080b] transition flex items-center gap-1.5">
+          <span>🎺</span>
+          <span>Ouvir Jingle</span>
+        </button>
 
         <!-- Degradê na base para fundir com o cartão -->
         <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#38080b] via-[#38080b]/70 to-transparent pointer-events-none"></div>
@@ -156,7 +169,6 @@
 
       <!-- SUB-ABA 1: CAIXA & FESTA -->
       <div id="admView-caixa" class="space-y-4">
-        <!-- Configurar Relógio -->
         <div class="space-y-2.5 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">⏳ Relógio do Leilão</span>
@@ -171,7 +183,6 @@
           </div>
         </div>
 
-        <!-- Resumo Financeiro Real -->
         <div class="space-y-3 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
@@ -200,7 +211,6 @@
           </div>
         </div>
 
-        <!-- Prestação de Contas & PDF -->
         <div class="space-y-2.5 pt-1">
           <button id="btnRevealAll" onclick="toggleRevealAuction()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
             🎉 Encerrar Brincadeira e Revelar Prestação de Contas
@@ -215,14 +225,12 @@
 
       <!-- SUB-ABA 2: PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO -->
       <div id="admView-participantes" class="hidden space-y-4">
-        <!-- Termômetro de Equilíbrio Público x Presentes -->
         <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/30 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">⚖️ Termômetro de Equilíbrio do Público</h3>
             <span id="balanceBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100">Calculando...</span>
           </div>
 
-          <!-- Barra 1: Proporção do Público -->
           <div class="space-y-1">
             <div class="flex justify-between text-[11px] text-amber-100/85">
               <span id="pubGenderSummary">Público: 0 Mulheres • 0 Homens</span>
@@ -234,7 +242,6 @@
             </div>
           </div>
 
-          <!-- Barra 2: Distribuição dos Presentes Comprados -->
           <div class="space-y-1">
             <div class="flex justify-between text-[11px] text-amber-100/85 flex-wrap gap-1">
               <span id="giftDistSummary">Presentes: 0 Menina • 0 Menino • 0 Unissex • 0 Divertidos</span>
@@ -248,18 +255,15 @@
             </div>
           </div>
 
-          <!-- Sugestão Automática de Compra -->
           <div id="balanceAdviceBox" class="bg-black/40 border-l-2 border-[#e5b94c] px-3 py-2 rounded-r-lg text-xs text-amber-100/90">
             Cadastre o perfil dos participantes e os presentes para receber recomendações de equilíbrio.
           </div>
         </div>
 
-        <!-- Alerta de Participantes Antigos sem Sexo -->
         <div id="unsetGenderAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
           ⚠️ <strong id="unsetGenderCount">0</strong> participante(s) ainda estão sem sexo definido. Toque no botão <span class="px-1.5 py-0.5 rounded bg-white/10 font-semibold">⚪ Definir</span> ao lado do nome para ajustar.
         </div>
 
-        <!-- Cadastro de Participantes -->
         <div class="space-y-2.5">
           <h3 class="text-sm font-bold text-[#f5d77f]">👥 Cadastrar & Gerenciar Inscritos</h3>
           <form onsubmit="addParticipant(event)" class="flex flex-col sm:flex-row gap-2">
@@ -279,8 +283,6 @@
 
       <!-- SUB-ABA 3: CADERNO DE IDEIAS & ENQUETE CAMUFLADA -->
       <div id="admView-ideias" class="hidden space-y-5">
-
-        <!-- 3A. Enquete Camuflada (1 ativa por vez) -->
         <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/35 space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
@@ -290,7 +292,6 @@
             <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold">Nenhuma ativa</span>
           </div>
 
-          <!-- Placar da Enquete Ativa (Quando existir) -->
           <div id="activePollAdminBox" class="hidden space-y-3 bg-black/45 p-3.5 rounded-xl border border-emerald-500/40">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -302,11 +303,9 @@
                 Encerrar Enquete
               </button>
             </div>
-
             <div id="admPollResultsList" class="space-y-2"></div>
           </div>
 
-          <!-- Criador de Nova Enquete -->
           <div id="createPollAdminBox" class="space-y-3">
             <div>
               <label class="block text-xs text-amber-200/80 mb-1">Pergunta divertida da enquete (aparece para a família)</label>
@@ -338,7 +337,6 @@
           </div>
         </div>
 
-        <!-- 3B. Gerenciar Categorias do Caderno -->
         <div class="bg-black/30 p-3.5 rounded-xl border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">🏷️ Categorias de Ideias</h3>
@@ -353,7 +351,6 @@
           </form>
         </div>
 
-        <!-- 3C. Anotar Nova Ideia no Caderno Secreto -->
         <div class="bg-black/30 p-4 rounded-xl border border-[#e5b94c]/25 space-y-3">
           <div class="flex items-center justify-between">
             <h3 id="ideaFormTitle" class="text-sm font-bold text-[#f5d77f]">💡 Anotar Ideia de Presente (Secreto)</h3>
@@ -374,7 +371,6 @@
           </form>
         </div>
 
-        <!-- Lista do Caderno de Ideias -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-sm font-bold text-[#f5d77f]">📒 Meu Caderno de Ideias</h3>
@@ -388,7 +384,6 @@
 
       <!-- SUB-ABA 4: PRESENTES COMPRADOS -->
       <div id="admView-presentes" class="hidden space-y-4">
-        <!-- Alerta de Presentes Antigos sem Categoria -->
         <div id="unsetLotCatAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
           ⚠️ <strong id="unsetLotCatCount">0</strong> presente(s) antigo(s) ainda estão sem categoria de público. Use o seletor rápido na lista abaixo para equilibrar o termômetro!
         </div>
@@ -507,6 +502,14 @@
       </div>
     </section>
 
+    <!-- PÓDIO TOP 3: TERMÔMETRO DA DISPUTA -->
+    <section id="podiumSection" class="hidden card-bg rounded-2xl p-4 gold-border space-y-2.5">
+      <div class="flex items-center justify-between">
+        <p class="text-[11px] uppercase tracking-[0.18em] text-[#e5b94c] font-bold">🏆 Termômetro da Disputa (Top 3 Mais Cobiçados)</p>
+      </div>
+      <div id="podiumGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+    </section>
+
     <!-- Atalho "Última Resenha" -->
     <button id="latestActivityBanner" onclick="jumpToLatestGuess()" class="hidden w-full text-left card-bg hover:bg-[#4a0e13] transition rounded-xl px-4 py-2.5 gold-border flex items-center justify-between gap-2">
       <div class="min-w-0">
@@ -536,18 +539,15 @@
           <input id="searchInput" type="search" oninput="setSearchQuery(this.value)" placeholder="🔍 Buscar presente por número, dica ou pista..." class="w-full bg-black/40 border border-[#e5b94c]/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-amber-200/45 focus:outline-none focus:border-[#e5b94c]" />
         </div>
 
-        <!-- OPÇÃO B: Barra de Filtros em 1 Linha com Degradê, Setas e Rolagem no PC/Celular -->
+        <!-- Barra de Filtros em 1 Linha com Degradê, Setas e Rolagem no PC/Celular -->
         <div class="relative group">
-          <!-- Seta Esquerda -->
           <button type="button" id="filterArrowLeft" onclick="scrollFilters(-190)" aria-label="Rolar filtros para esquerda"
             class="hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
             ‹
           </button>
 
-          <!-- Degradê de corte Esquerdo -->
           <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-r from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
 
-          <!-- Lista Horizontal Rolável -->
           <div id="filterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 px-0.5 scroll-smooth select-none cursor-grab active:cursor-grabbing">
             <button onclick="setFilterMode('recent')" data-filter="recent" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
               🆕 Mais Recentes
@@ -569,10 +569,8 @@
             </button>
           </div>
 
-          <!-- Degradê de corte Direito -->
           <div id="filterFadeRight" class="hidden pointer-events-none absolute right-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-l from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
 
-          <!-- Seta Direita -->
           <button type="button" id="filterArrowRight" onclick="scrollFilters(190)" aria-label="Rolar filtros para direita"
             class="hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
             ›
@@ -610,7 +608,46 @@
       </div>
     </section>
 
+    <!-- =================================================================== -->
+    <!-- GALERIA RECORDAÇÕES: TÚNEL DO TEMPO DO LEILÃO PASSADO               -->
+    <!-- =================================================================== -->
+    <section id="memoriesSection" class="card-bg rounded-2xl p-4 gold-border shadow-xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">📸 Túnel do Tempo</p>
+          <h2 class="font-serif-gold text-xl font-bold">Recordações do Leilão Passado</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="scrollMemories(-260)" aria-label="Foto anterior"
+            class="w-7 h-7 rounded-full bg-black/50 border border-[#e5b94c]/40 text-[#f5d77f] flex items-center justify-center text-sm font-bold hover:bg-[#e5b94c]/20 transition">
+            ‹
+          </button>
+          <button type="button" onclick="scrollMemories(260)" aria-label="Próxima foto"
+            class="w-7 h-7 rounded-full bg-black/50 border border-[#e5b94c]/40 text-[#f5d77f] flex items-center justify-center text-sm font-bold hover:bg-[#e5b94c]/20 transition">
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div id="memoriesCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 scroll-smooth snap-x snap-mandatory"></div>
+    </section>
+
   </main>
+
+  <!-- MODAL LIGHTBOX PARA AMPLIAR FOTOS DAS RECORDAÇÕES -->
+  <div id="memoryLightbox" onclick="closeMemoryLightbox(event)" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="relative max-w-lg w-full bg-[#240406] border border-[#e5b94c]/60 rounded-2xl overflow-hidden shadow-2xl">
+      <button type="button" onclick="closeMemoryLightbox()" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/70 border border-white/20 text-white text-sm font-bold hover:bg-black">
+        ✕
+      </button>
+      <img id="lightboxImg" src="" alt="Recordação ampliada" class="w-full max-h-[70vh] object-contain bg-black" />
+      <div class="p-4 flex items-center justify-between gap-3 bg-[#1f0305]">
+        <button type="button" onclick="stepLightbox(-1)" class="px-3 py-1.5 rounded-lg bg-white/10 text-[#f5d77f] text-xs font-bold hover:bg-white/20">‹ Anterior</button>
+        <p id="lightboxCaption" class="text-xs sm:text-sm text-amber-100 text-center font-medium"></p>
+        <button type="button" onclick="stepLightbox(1)" class="px-3 py-1.5 rounded-lg bg-white/10 text-[#f5d77f] text-xs font-bold hover:bg-white/20">Próxima ›</button>
+      </div>
+    </div>
+  </div>
 
   <!-- PÍLULA FLUTUANTE NO CANTO (Quando há enquete ativa e o modal foi minimizado) -->
   <button id="floatingPollPill" type="button" onclick="openPollModal(true)"
@@ -619,7 +656,7 @@
     <span id="floatingPollPillText">Enquete Ativa • Vote!</span>
   </button>
 
-  <!-- JANELA FLUTUANTE DA ENQUETE (Abre automaticamente ao entrar se houver enquete ativa) -->
+  <!-- JANELA FLUTUANTE DA ENQUETE -->
   <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#2b0608] border-2 border-[#e5b94c] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-2 border-b border-[#e5b94c]/30 pb-3">
@@ -630,14 +667,13 @@
         <button type="button" onclick="closePollModal()" class="text-amber-200/70 hover:text-white text-lg px-1.5">✕</button>
       </div>
 
-      <!-- Seletor rápido de identidade caso ainda não tenha escolhido no aparelho -->
       <div id="pollUserQuickPick" class="hidden bg-black/40 p-3 rounded-xl border border-[#e5b94c]/40 space-y-1.5">
         <label class="block text-xs text-[#f5d77f] font-semibold">👋 Primeiro, selecione seu nome:</label>
         <select id="pollModalUserSelect" onchange="setCurrentUser(this.value)" class="w-full bg-[#1f0305] border border-[#e5b94c]/50 rounded-lg px-3 py-2 text-xs sm:text-sm text-white"></select>
       </div>
 
       <p class="text-xs text-amber-100/80">
-        Marque <strong>quantas opções você quiser</strong> (múltipla escolha livre) !
+        Marque <strong>quantas opções você quiser</strong> (múltipla escolha livre).
       </p>
 
       <form onsubmit="submitPollVote(event)" class="space-y-3">
@@ -676,6 +712,6 @@
   </div>
 
   <!-- Ponto de entrada modular -->
-  <script type="module" src="app.js?v=20261203"></script>
+  <script type="module" src="app.js?v=20261204"></script>
 </body>
 </html>

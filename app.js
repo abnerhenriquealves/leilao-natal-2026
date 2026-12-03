@@ -1,9 +1,21 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { generateAccountabilityPDF } from "./pdf-report.js?v=20261203";
+import {
+  playJingle,
+  playCoinSound,
+  playTreasureSound,
+  playTrapSound,
+  playGavelSound,
+  playFanfareSound,
+  playPopSound,
+  toggleMute,
+  isAudioMuted,
+  launchConfetti
+} from "./sounds.js?v=20261204";
 
 // =========================================================================
-// 1. CONFIGURAÇÃO DO FIREBASE
+// 1. CONFIGURAÇÃO DO FIREBASE & FOTOS DA GALERIA RECORDAÇÕES
 // =========================================================================
 const firebaseConfig = {
   apiKey: "AIzaSyCIaciPOv2PQRsfzHA7B5nsEhW3R7i-p2U",
@@ -13,6 +25,16 @@ const firebaseConfig = {
   messagingSenderId: "600599199729",
   appId: "1:600599199729:web:1cd50e5b40a5b3e7c30e50"
 };
+
+// Edite aqui os nomes dos arquivos das fotos da família e suas legendas:
+const MEMORIES_GALLERY = [
+  { src: "recordacao1.jpg", caption: "🔥 Disputa acirrada pelos lances!" },
+  { src: "recordacao2.jpg", caption: "🔨 A leiloeira comandando o martelo" },
+  { src: "recordacao3.jpg", caption: "🎁 A hora mais esperada: abrindo as caixas!" },
+  { src: "recordacao4.jpg", caption: "😂 Risada garantida em família" },
+  { src: "recordacao5.jpg", caption: "💸 Contando as notas antes do próximo lote" },
+  { src: "recordacao6.jpg", caption: "🎄 Natal inesquecível juntos!" }
+];
 
 const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("COLE_SUA");
 let db = null;
@@ -27,8 +49,41 @@ if (isFirebaseConfigured) {
 }
 
 // =========================================================================
-// 2. PARTÍCULAS DOURADAS, CARROSSEL & BARRA DE FILTROS (OPÇÃO B)
+// 2. ÁUDIO DE ABERTURA, PARTÍCULAS, CARROSSEL, GALERIA & BARRA DE FILTROS
 // =========================================================================
+function syncMuteButtonUI() {
+  const btn = document.getElementById("btnMuteToggle");
+  if (!btn) return;
+  const muted = isAudioMuted();
+  btn.textContent = muted ? "🔇" : "🔊";
+  btn.title = muted ? "Som silenciado (clique para ativar)" : "Som ativado (clique para silenciar)";
+}
+syncMuteButtonUI();
+
+window.handleToggleMute = function() {
+  toggleMute();
+  syncMuteButtonUI();
+};
+
+window.triggerJingleManual = function() {
+  playJingle(true);
+  syncMuteButtonUI();
+};
+
+// Toca o jingle uma vez na primeira interação da pessoa com a página
+(function initFirstTapJingle() {
+  const triggerOnce = () => {
+    window.removeEventListener("pointerdown", triggerOnce);
+    window.removeEventListener("keydown", triggerOnce);
+    if (!sessionStorage.getItem("leilao_jingle_played")) {
+      sessionStorage.setItem("leilao_jingle_played", "1");
+      playJingle(false);
+    }
+  };
+  window.addEventListener("pointerdown", triggerOnce, { passive: true });
+  window.addEventListener("keydown", triggerOnce, { passive: true });
+})();
+
 (function initSparkles() {
   const layer = document.getElementById("sparklesLayer");
   if (!layer) return;
@@ -88,7 +143,70 @@ function resetSlideTimer() {
   resetSlideTimer();
 })();
 
-// Controles da Barra de Filtros (Opção B: 1 linha com setas, degradê, roda do mouse e arraste)
+// Galeria Recordações + Lightbox
+let loadedMemories = [];
+let currentLightboxIdx = 0;
+
+function initMemoriesGallery() {
+  const container = document.getElementById("memoriesCarousel");
+  if (!container) return;
+
+  loadedMemories = [...MEMORIES_GALLERY];
+  container.innerHTML = loadedMemories.map((item, idx) => `
+    <div onclick="openMemoryLightbox(${idx})"
+      class="memory-card shrink-0 w-56 sm:w-64 snap-start rounded-xl overflow-hidden bg-black/45 border border-[#e5b94c]/30 cursor-pointer group">
+      <div class="w-full h-36 sm:h-40 overflow-hidden bg-[#1f0305]">
+        <img src="${item.src}" alt="${escapeHTML(item.caption)}" onerror="handleMemoryImgError(this, '${item.src}')"
+          class="w-full h-full object-cover" />
+      </div>
+      <div class="p-2.5">
+        <p class="text-[11px] text-amber-100/90 font-medium line-clamp-2">${escapeHTML(item.caption)}</p>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.handleMemoryImgError = function(img, src) {
+  const card = img.closest(".memory-card");
+  if (card) card.remove();
+  loadedMemories = loadedMemories.filter(m => m.src !== src);
+
+  const container = document.getElementById("memoriesCarousel");
+  if (container && container.children.length === 0) {
+    container.innerHTML = `
+      <div class="w-full bg-black/35 border border-dashed border-[#e5b94c]/35 rounded-xl p-4 text-center text-xs text-amber-200/75 space-y-1">
+        <p class="font-semibold text-[#f5d77f]">📸 Álbum aguardando as fotos da família!</p>
+        <p>Suba as fotos <code>recordacao1.jpg</code>, <code>recordacao2.jpg</code>... na pasta principal do site para elas aparecerem automaticamente aqui.</p>
+      </div>
+    `;
+  }
+};
+
+window.scrollMemories = function(delta) {
+  const el = document.getElementById("memoriesCarousel");
+  if (el) el.scrollBy({ left: delta, behavior: "smooth" });
+};
+
+window.openMemoryLightbox = function(idx) {
+  if (!loadedMemories.length) return;
+  currentLightboxIdx = (idx + loadedMemories.length) % loadedMemories.length;
+  const item = loadedMemories[currentLightboxIdx];
+  document.getElementById("lightboxImg").src = item.src;
+  document.getElementById("lightboxCaption").textContent = item.caption;
+  document.getElementById("memoryLightbox").classList.remove("hidden");
+};
+
+window.stepLightbox = function(delta) {
+  window.openMemoryLightbox(currentLightboxIdx + delta);
+};
+
+window.closeMemoryLightbox = function() {
+  document.getElementById("memoryLightbox").classList.add("hidden");
+};
+
+initMemoriesGallery();
+
+// Controles da Barra de Filtros (1 linha com setas, degradê, roda do mouse e arraste)
 function updateFilterScrollUI() {
   const bar = document.getElementById("filterBar");
   const arrowL = document.getElementById("filterArrowLeft");
@@ -119,7 +237,6 @@ window.scrollFilters = function(delta) {
   bar.addEventListener("scroll", updateFilterScrollUI, { passive: true });
   window.addEventListener("resize", updateFilterScrollUI, { passive: true });
 
-  // Roda do mouse rola horizontalmente no PC
   bar.addEventListener("wheel", (e) => {
     if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       e.preventDefault();
@@ -127,7 +244,6 @@ window.scrollFilters = function(delta) {
     }
   }, { passive: false });
 
-  // Arrastar com o mouse no PC
   let isDown = false;
   let startX = 0;
   let startScrollLeft = 0;
@@ -155,7 +271,6 @@ window.scrollFilters = function(delta) {
     }
   }, true);
 
-  // Micro-dica visual na primeira abertura
   setTimeout(() => {
     updateFilterScrollUI();
     if (!sessionStorage.getItem("filter_peek_done") && bar.scrollWidth > bar.clientWidth) {
@@ -530,7 +645,6 @@ window.togglePaid = async function(id) {
 window.cycleParticipantGender = async function(id) {
   const p = state.participants.find(x => x.id === id);
   if (!p) return;
-  // Cicla: "" (Definir) -> "F" (Fem) -> "M" (Masc) -> "F"
   if (!p.gender) p.gender = "F";
   else if (p.gender === "F") p.gender = "M";
   else p.gender = "F";
@@ -710,7 +824,6 @@ window.deleteIdea = async function(id) {
   await persistEncryptedIdeas();
 };
 
-// Converte uma ideia anotada direto em compra real na aba Presentes
 window.convertIdeaToPurchase = async function(id) {
   const idea = ideasCache.find(x => x.id === id);
   if (!idea) return;
@@ -729,7 +842,6 @@ window.convertIdeaToPurchase = async function(id) {
     window.autoSelectTier(idea.estPrice);
   }
 
-  // Mapeia categoria da ideia para categoria do presente
   const mapCat = {
     cat_menina: "menina",
     cat_menino: "menino",
@@ -744,7 +856,6 @@ window.renderAdminIdeas = function() {
   const cats = state.ideaCategories || DEFAULT_IDEA_CATEGORIES;
   const catMap = Object.fromEntries(cats.map(c => [c.id, c]));
 
-  // Tags de categorias
   document.getElementById("ideaCategoriesTags").innerHTML = cats.map(c => `
     <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border ${c.isDisguise ? 'bg-purple-950/60 border-purple-400/40 text-purple-200' : 'bg-black/40 border-white/15 text-amber-100'}">
       ${escapeHTML(c.name)}
@@ -752,7 +863,6 @@ window.renderAdminIdeas = function() {
     </span>
   `).join("");
 
-  // Select do formulário e filtro
   const prevCatVal = document.getElementById("ideaCategorySelect").value;
   document.getElementById("ideaCategorySelect").innerHTML = cats.map(c =>
     `<option value="${c.id}">${escapeHTML(c.name)}</option>`
@@ -767,7 +877,6 @@ window.renderAdminIdeas = function() {
     cats.map(c => `<option value="${c.id}">${escapeHTML(c.name)}</option>`).join("");
   filterSel.value = prevFilter;
 
-  // Checklist para montar enquete
   const checklistEl = document.getElementById("pollIdeaChecklist");
   if (ideasCache.length === 0) {
     checklistEl.innerHTML = `<p class="text-amber-200/50">Cadastre ideias abaixo primeiro para marcá-las aqui.</p>`;
@@ -788,7 +897,6 @@ window.renderAdminIdeas = function() {
     }).join("");
   }
 
-  // Lista do caderno de ideias
   const filtered = prevFilter === "all"
     ? ideasCache
     : ideasCache.filter(i => i.categoryId === prevFilter);
@@ -905,7 +1013,6 @@ window.launchPoll = async function() {
     return;
   }
 
-  // Embaralha levemente para não ficar óbvio quais são os disfarces
   for (let i = publicOptions.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [publicOptions[i], publicOptions[j]] = [publicOptions[j], publicOptions[i]];
@@ -963,7 +1070,6 @@ function renderAdminPollSection() {
 
   const partGenderMap = Object.fromEntries((state.participants || []).map(p => [p.name, p.gender || ""]));
 
-  // Calcula aprovação e perfil de votos por opção
   const scored = (poll.options || []).map(opt => {
     let total = 0, wVotes = 0, mVotes = 0;
     const voterNames = [];
@@ -1007,7 +1113,6 @@ function renderAdminPollSection() {
   }).join("");
 }
 
-// Controle do Modal Flutuante da Enquete para Participantes
 function updatePublicPollUI() {
   const pill = document.getElementById("floatingPollPill");
   const poll = state.activePoll;
@@ -1093,6 +1198,8 @@ window.submitPollVote = async function(e) {
   if (!poll.votes) poll.votes = {};
   poll.votes[currentUser] = selected;
   closePollModal();
+  playFanfareSound();
+  launchConfetti();
   await saveState();
 };
 
@@ -1143,7 +1250,6 @@ window.cancelEditLot = function() {
   document.getElementById("btnCancelEdit").classList.add("hidden");
 };
 
-// Atalho rápido na lista para classificar presentes antigos sem abrir edição completa
 window.quickSetLotAudience = async function(lotId, audienceCat) {
   if (!adminPassword || !audienceCat) return;
   const lot = state.lots.find(x => x.id === lotId);
@@ -1235,6 +1341,8 @@ window.toggleRevealAuction = async function() {
       spent: totalSpent,
       balance: collected - totalSpent
     };
+    playFanfareSound();
+    launchConfetti();
   } else {
     state.revealed = false;
     state.financialSummary = null;
@@ -1244,7 +1352,7 @@ window.toggleRevealAuction = async function() {
 };
 
 // =========================================================================
-// 11. IDENTIDADE, FILTROS E INTERAÇÕES PÚBLICAS
+// 11. IDENTIDADE, PÓDIO TOP 3, FILTROS E INTERAÇÕES PÚBLICAS
 // =========================================================================
 function syncIdentityUI(participants) {
   const pickerEl = document.getElementById("identityPicker");
@@ -1284,7 +1392,6 @@ window.setCurrentUser = function(name) {
   updatePublicPollUI();
   renderLots();
 
-  // Se o modal da enquete estiver aberto e a pessoa acabou de escolher o nome, atualiza as opções dela
   if (!document.getElementById("pollModal").classList.contains("hidden")) {
     window.openPollModal(true);
   }
@@ -1318,6 +1425,20 @@ window.toggleComments = function(lotId) {
   renderLots();
 };
 
+window.focusLotCard = function(lotId) {
+  window.switchTab("lots");
+  searchQuery = "";
+  document.getElementById("searchInput").value = "";
+  window.setFilterMode("recent");
+  setTimeout(() => {
+    const el = document.getElementById("card_" + lotId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("highlight-card");
+    }
+  }, 100);
+};
+
 window.jumpToLatestGuess = function() {
   if (!latestGuessLotId) return;
   window.switchTab("lots");
@@ -1348,6 +1469,7 @@ window.toggleInterest = async function(lotId) {
       return alert("Você já marcou 3 presentes em 'De Olho'! Desmarque um para escolher outro.");
     }
     lot.interested.push(currentUser);
+    playCoinSound();
   }
   await saveState();
 };
@@ -1360,6 +1482,8 @@ window.voteRadar = async function(lotId, type) {
     delete lot.votes[currentUser];
   } else {
     lot.votes[currentUser] = type;
+    if (type === "treasure") playTreasureSound();
+    else if (type === "trap") playTrapSound();
   }
   await saveState();
 };
@@ -1373,10 +1497,31 @@ window.addGuess = async function(e, lotId) {
   const lot = state.lots.find(l => l.id === lotId);
   if (!lot.guesses) lot.guesses = [];
   const now = Date.now();
-  lot.guesses.push({ author: currentUser, text, at: now });
+  lot.guesses.push({ author: currentUser, text, at: now, reactions: { laugh: [], target: [] } });
   lot.lastActivityAt = now;
   expandedComments[lotId] = true;
   input.value = "";
+  playGavelSound();
+  await saveState();
+};
+
+window.toggleGuessReaction = async function(lotId, guessIdx, type) {
+  if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para reagir!");
+  const lot = state.lots.find(l => l.id === lotId);
+  if (!lot || !lot.guesses || !lot.guesses[guessIdx]) return;
+
+  const guess = lot.guesses[guessIdx];
+  if (!guess.reactions) guess.reactions = { laugh: [], target: [] };
+  if (!Array.isArray(guess.reactions[type])) guess.reactions[type] = [];
+
+  const arr = guess.reactions[type];
+  const idx = arr.indexOf(currentUser);
+  if (idx >= 0) {
+    arr.splice(idx, 1);
+  } else {
+    arr.push(currentUser);
+    playPopSound();
+  }
   await saveState();
 };
 
@@ -1392,7 +1537,7 @@ window.switchTab = function(tab) {
 };
 
 // =========================================================================
-// 12. RENDERIZAÇÃO GERAL
+// 12. RENDERIZAÇÃO GERAL & PÓDIO TOP 3
 // =========================================================================
 function fmtBRL(v) {
   return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -1408,6 +1553,46 @@ function getLotTimestamp(lot, fallbackIndex) {
   if (lot.createdAt) return lot.createdAt;
   const num = parseInt(String(lot.id || "").replace(/\D/g, ""), 10);
   return isNaN(num) ? fallbackIndex : num;
+}
+
+function renderPodium(lots) {
+  const sec = document.getElementById("podiumSection");
+  const grid = document.getElementById("podiumGrid");
+  if (!sec || !grid) return;
+
+  if (state.revealed || !lots || lots.length === 0) {
+    sec.classList.add("hidden");
+    return;
+  }
+
+  const ranked = lots
+    .map(l => {
+      const interestedCount = (l.interested || []).length;
+      const treasures = Object.values(l.votes || {}).filter(v => v === "treasure").length;
+      const score = interestedCount * 2 + treasures;
+      return { id: l.id, code: l.code, interestedCount, treasures, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  if (ranked.length === 0) {
+    sec.classList.add("hidden");
+    return;
+  }
+
+  const medals = ["🥇", "🥈", "🥉"];
+  sec.classList.remove("hidden");
+  grid.innerHTML = ranked.map((item, idx) => `
+    <button type="button" onclick="focusLotCard('${item.id}')"
+      class="text-left bg-black/40 hover:bg-black/60 border ${idx === 0 ? 'border-[#e5b94c]/70' : 'border-white/15'} rounded-xl px-3 py-2 transition flex items-center gap-2.5">
+      <span class="text-lg shrink-0">${medals[idx]}</span>
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-white truncate">${escapeHTML(item.code)}</p>
+        <p class="text-[10px] text-amber-200/80">🔥 ${item.interestedCount} de olho • 💎 ${item.treasures}</p>
+      </div>
+    </button>
+  `).join("");
 }
 
 function updateLatestActivityBanner(lots) {
@@ -1441,6 +1626,7 @@ function renderAll() {
   syncIdentityUI(participants);
   updateCountdownDisplay();
   updatePublicPollUI();
+  renderPodium(lots);
 
   const paidCount = participants.filter(p => p.paid).length;
   document.getElementById("countLots").textContent = lots.length;
@@ -1461,7 +1647,6 @@ function renderAll() {
   }
 
   if (adminPassword) {
-    // Sub-aba 1: Caixa & Festa
     document.getElementById("countdownEnabledInput").checked = state.countdownEnabled !== false;
     document.getElementById("auctionDateTimeInput").value = state.auctionDateTime || "2026-12-24T22:00";
 
@@ -1481,7 +1666,6 @@ function renderAll() {
       ? "🔒 Ocultar Novamente (Voltar ao Modo Misterioso)"
       : "🎉 Encerrar Brincadeira e Revelar Prestação de Contas";
 
-    // Sub-aba 2: Participantes & Equilíbrio
     renderBalanceThermometer();
     const unsetPCount = participants.filter(p => !p.gender).length;
     const unsetPAlert = document.getElementById("unsetGenderAlert");
@@ -1518,11 +1702,9 @@ function renderAll() {
         }).join("")
       : `<p class="text-xs text-amber-200/50">Nenhum participante cadastrado ainda.</p>`;
 
-    // Sub-aba 3: Ideias & Enquete
     window.renderAdminIdeas();
     renderAdminPollSection();
 
-    // Sub-aba 4: Presentes Comprados
     const unsetLotsCount = lots.filter(l => !(decryptedCache[l.id] || {}).audienceCat).length;
     const unsetLotAlert = document.getElementById("unsetLotCatAlert");
     if (unsetLotsCount > 0) {
@@ -1715,13 +1897,33 @@ function renderLots() {
 
         ${isCommentsOpen ? `
           <div class="border-t border-white/10 pt-2.5 space-y-2">
-            <div class="space-y-1.5 max-h-36 overflow-y-auto">
+            <div class="space-y-1.5 max-h-44 overflow-y-auto">
               ${guesses.length > 0
-                ? guesses.map(g => `
-                    <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg">
-                      <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
-                    </div>
-                  `).join("")
+                ? guesses.map((g, gIdx) => {
+                    const rx = g.reactions || {};
+                    const laughArr = Array.isArray(rx.laugh) ? rx.laugh : [];
+                    const targetArr = Array.isArray(rx.target) ? rx.target : [];
+                    const myLaugh = currentUser && laughArr.includes(currentUser);
+                    const myTarget = currentUser && targetArr.includes(currentUser);
+
+                    return `
+                      <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" onclick="toggleGuessReaction('${lot.id}', ${gIdx}, 'laugh')"
+                            class="px-1.5 py-0.5 rounded text-[11px] border transition ${myLaugh ? 'bg-amber-500/30 border-amber-400 text-amber-200' : 'bg-black/30 border-white/10 text-amber-100/70 hover:bg-white/10'}">
+                            😂${laughArr.length > 0 ? ` ${laughArr.length}` : ""}
+                          </button>
+                          <button type="button" onclick="toggleGuessReaction('${lot.id}', ${gIdx}, 'target')"
+                            class="px-1.5 py-0.5 rounded text-[11px] border transition ${myTarget ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-black/30 border-white/10 text-amber-100/70 hover:bg-white/10'}">
+                            🎯${targetArr.length > 0 ? ` ${targetArr.length}` : ""}
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")
                 : `<p class="text-[11px] text-amber-200/50">Nenhum palpite ainda. Seja o primeiro a chutar!</p>`
               }
             </div>

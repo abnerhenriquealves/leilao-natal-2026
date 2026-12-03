@@ -31,7 +31,6 @@ body {
   filter: brightness(1.08);
 }
 
-/* Brilho metálico sutil nos botões dourados e selos */
 .shimmer-effect::after {
   content: "";
   position: absolute;
@@ -72,7 +71,6 @@ body {
   animation: pulseHighlight 1.2s ease-in-out 2;
 }
 
-/* Efeito Ken Burns (Zoom cinematográfico suave na capa) */
 @keyframes kenBurnsSlow {
   0% { transform: scale(1) translate3d(0, 0, 0); }
   50% { transform: scale(1.08) translate3d(-1%, -1%, 0); }
@@ -94,7 +92,6 @@ body {
   opacity: 1;
 }
 
-/* Partículas douradas flutuando suavemente no fundo */
 .sparkles-bg {
   position: fixed;
   inset: 0;
@@ -127,4 +124,12 @@ body {
     transform: translateY(-105vh) scale(1.15);
     opacity: 0;
   }
+}
+
+.memory-card img {
+  transition: transform 0.35s ease;
+}
+
+.memory-card:hover img {
+  transform: scale(1.04);
 }
