@@ -12,130 +12,14 @@
   <meta property="og:type" content="website" />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Biblioteca para gerar PDF direto no celular -->
+  <!-- Bibliotecas para gerar PDF direto no celular -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #2b0608;
-      background-image: radial-gradient(circle at top, #5e0e14 0%, #240406 72%);
-      color: #fdf8f5;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .font-serif-gold {
-      font-family: 'Playfair Display', serif;
-      background: linear-gradient(180deg, #fff5cc 0%, #e5b94c 50%, #b8860b 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .gold-border {
-      border: 1px solid rgba(229, 185, 76, 0.35);
-    }
-    .gold-btn {
-      background: linear-gradient(135deg, #ecc358 0%, #b8860b 100%);
-      color: #240406;
-      font-weight: 700;
-      position: relative;
-      overflow: hidden;
-    }
-    .gold-btn:hover {
-      filter: brightness(1.08);
-    }
-    /* Brilho metálico sutil nos botões dourados e selos */
-    .shimmer-effect::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 60%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-      transform: skewX(-25deg);
-      animation: goldShimmer 4.5s infinite;
-    }
-    @keyframes goldShimmer {
-      0%, 65% { left: -120%; }
-      100% { left: 160%; }
-    }
-
-    .card-bg {
-      background: rgba(58, 10, 14, 0.85);
-      backdrop-filter: blur(8px);
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes pulseHighlight {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(229, 185, 76, 0); }
-      50% { box-shadow: 0 0 0 4px rgba(229, 185, 76, 0.65); }
-    }
-    .highlight-card {
-      animation: pulseHighlight 1.2s ease-in-out 2;
-    }
-
-    /* Efeito Ken Burns (Zoom cinematográfico suave na capa) */
-    @keyframes kenBurnsSlow {
-      0% { transform: scale(1) translate3d(0, 0, 0); }
-      50% { transform: scale(1.08) translate3d(-1%, -1%, 0); }
-      100% { transform: scale(1) translate3d(0, 0, 0); }
-    }
-    .hero-slide {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      opacity: 0;
-      transition: opacity 1.2s ease-in-out;
-      animation: kenBurnsSlow 18s ease-in-out infinite;
-    }
-    .hero-slide.active {
-      opacity: 1;
-    }
-
-    /* Partículas douradas flutuando suavemente no fundo */
-    .sparkles-bg {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      overflow: hidden;
-    }
-    .sparkle {
-      position: absolute;
-      bottom: -12px;
-      border-radius: 9999px;
-      background: radial-gradient(circle, #fff6cf 0%, #e5b94c 60%, transparent 100%);
-      opacity: 0;
-      animation: floatSparkle linear infinite;
-    }
-    @keyframes floatSparkle {
-      0% {
-        transform: translateY(0) scale(0.6);
-        opacity: 0;
-      }
-      20% {
-        opacity: 0.65;
-      }
-      80% {
-        opacity: 0.45;
-      }
-      100% {
-        transform: translateY(-105vh) scale(1.15);
-        opacity: 0;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css?v=20261203" />
 </head>
-<body class="pb-16 relative">
+<body class="pb-20 relative">
 
   <!-- Partículas douradas flutuando no fundo -->
   <div id="sparklesLayer" class="sparkles-bg" aria-hidden="true"></div>
@@ -151,9 +35,9 @@
     </button>
   </header>
 
-  <!-- Aviso caso o Firebase ainda não tenha sido configurado -->
+  <!-- Aviso caso o Firebase não esteja configurado -->
   <div id="configWarning" class="hidden relative z-10 bg-amber-900/90 border-b border-amber-400/50 text-amber-100 text-xs text-center px-4 py-2">
-    ⚠️ <strong>Modo Local:</strong> Cole sua configuração do Firebase no arquivo <code>index.html</code> para sincronizar entre todos os celulares.
+    ⚠️ <strong>Modo Local:</strong> Configure o Firebase em <code>app.js</code> para sincronizar entre todos os celulares.
   </div>
 
   <main class="relative z-10 max-w-2xl mx-auto px-4 pt-5 space-y-5">
@@ -161,11 +45,11 @@
     <!-- BANNER PRINCIPAL COM CARROSSEL + ZOOM SUAVE + FUSÃO EM DEGRADÊ -->
     <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
       <div id="heroCarousel" class="relative w-full h-56 sm:h-72 overflow-hidden bg-[#2b0608] select-none">
-        <img src="capa1.jpg" alt="Leilão de Natal 2026 - Capa 1" onerror="handleSlideError(this, 0)" class="hero-slide active" />
-        <img src="capa2.jpg" alt="Leilão de Natal 2026 - Capa 2" onerror="handleSlideError(this, 1)" class="hero-slide" />
-        <img src="capa3.jpg" alt="Leilão de Natal 2026 - Capa 3" onerror="handleSlideError(this, 2)" class="hero-slide" />
+        <img src="capa1.jpg" alt="Leilão de Natal 2026 - Capa 1" onerror="handleSlideError(this)" class="hero-slide active" />
+        <img src="capa2.jpg" alt="Leilão de Natal 2026 - Capa 2" onerror="handleSlideError(this)" class="hero-slide" />
+        <img src="capa3.jpg" alt="Leilão de Natal 2026 - Capa 3" onerror="handleSlideError(this)" class="hero-slide" />
 
-        <!-- Degradê na base para fundir perfeitamente com o cartão -->
+        <!-- Degradê na base para fundir com o cartão -->
         <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#38080b] via-[#38080b]/70 to-transparent pointer-events-none"></div>
 
         <!-- Bolinhas indicadoras do carrossel -->
@@ -183,7 +67,7 @@
       </div>
     </section>
 
-    <!-- CONTAGEM REGRESSIVA (Exibida quando ativada pela Leiloeira) -->
+    <!-- CONTAGEM REGRESSIVA -->
     <section id="countdownSection" class="hidden card-bg rounded-2xl p-4 gold-border shadow-lg text-center space-y-2.5">
       <p id="countdownHeader" class="text-[11px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">⏳ Contagem Regressiva para Bater o Martelo</p>
 
@@ -214,7 +98,7 @@
       <p id="countdownDateLabel" class="text-[11px] text-amber-200/65"></p>
     </section>
 
-    <!-- Banner de Prestação de Contas (Aparece somente após a Lucélia encerrar) -->
+    <!-- BANNER DE PRESTAÇÃO DE CONTAS (Quando revelado) -->
     <section id="revealedBanner" class="hidden rounded-2xl p-5 gold-border bg-gradient-to-br from-[#4a1216] to-[#260507] shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3">
         <div>
@@ -240,170 +124,369 @@
       <p class="text-xs text-amber-100/80 text-center">Todos os presentes abaixo foram destravados pela leiloeira com os valores reais pagos.</p>
     </section>
 
-    <!-- PAINEL DA LEILOEIRA (Visível apenas quando desbloqueado com senha) -->
-    <section id="adminPanel" class="hidden rounded-2xl p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-6">
-      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3">
+    <!-- =================================================================== -->
+    <!-- PAINEL DA LEILOEIRA ORGANZADO EM 4 SUB-ABAS                         -->
+    <!-- =================================================================== -->
+    <section id="adminPanel" class="hidden rounded-2xl p-4 sm:p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3 gap-2">
         <div>
           <h2 class="font-serif-gold text-xl font-bold">👑 Painel da Leiloeira (Lucélia)</h2>
-          <p class="text-xs text-amber-200/70">Os nomes e preços reais ficam criptografados até o encerramento.</p>
+          <p class="text-[11px] text-amber-200/70">Ideias, preços e categorias ficam criptografados até o encerramento.</p>
         </div>
-        <button onclick="lockAdmin()" class="text-xs bg-red-950 border border-red-700 px-3 py-1.5 rounded-lg text-red-200 hover:bg-red-900">
-          Bloquear Tela
+        <button onclick="lockAdmin()" class="shrink-0 text-xs bg-red-950 border border-red-700 px-3 py-1.5 rounded-lg text-red-200 hover:bg-red-900">
+          Bloquear
         </button>
       </div>
 
-      <!-- Configurar Data e Hora da Contagem Regressiva -->
-      <div class="space-y-2.5 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">⏳ Relógio do Leilão</span>
-          <label class="flex items-center gap-2 text-xs text-amber-100 cursor-pointer">
-            <input id="countdownEnabledInput" type="checkbox" onchange="saveCountdownSettings()" class="accent-[#e5b94c] w-4 h-4">
-            <span>Mostrar contagem regressiva no site</span>
-          </label>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-          <label for="auctionDateTimeInput" class="text-xs text-amber-200/80 shrink-0">Data e hora da festa:</label>
-          <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="flex-1 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
-        </div>
+      <!-- 4 Sub-abas da Leiloeira -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-black/40 p-1.5 rounded-xl border border-[#e5b94c]/25">
+        <button type="button" onclick="switchAdminTab('caixa')" id="admTab-caixa" class="py-2 px-2 rounded-lg text-xs font-bold gold-btn transition">
+          💰 Caixa & Festa
+        </button>
+        <button type="button" onclick="switchAdminTab('participantes')" id="admTab-participantes" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
+          👥 Participantes
+        </button>
+        <button type="button" onclick="switchAdminTab('ideias')" id="admTab-ideias" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
+          💡 Ideias & Enquete
+        </button>
+        <button type="button" onclick="switchAdminTab('presentes')" id="admTab-presentes" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
+          🎁 Presentes (<span id="admCountLots">0</span>)
+        </button>
       </div>
 
-      <!-- Resumo Financeiro Real -->
-      <div class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
-          <div class="flex items-center gap-2 text-xs">
-            <label for="feeInput" class="text-amber-200/80">Taxa por pessoa (R$):</label>
-            <input id="feeInput" type="number" step="1" onchange="updateFee(this.value)" class="w-20 bg-black/40 border border-[#e5b94c]/40 rounded px-2 py-1 text-right text-white font-semibold" />
+      <!-- SUB-ABA 1: CAIXA & FESTA -->
+      <div id="admView-caixa" class="space-y-4">
+        <!-- Configurar Relógio -->
+        <div class="space-y-2.5 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">⏳ Relógio do Leilão</span>
+            <label class="flex items-center gap-2 text-xs text-amber-100 cursor-pointer">
+              <input id="countdownEnabledInput" type="checkbox" onchange="saveCountdownSettings()" class="accent-[#e5b94c] w-4 h-4">
+              <span>Mostrar contagem regressiva no site</span>
+            </label>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label for="auctionDateTimeInput" class="text-xs text-amber-200/80 shrink-0">Data e hora da festa:</label>
+            <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="flex-1 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
           </div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-            <p class="text-[11px] text-amber-200/70">Em Caixa (Pagos)</p>
-            <p id="admCash" class="text-sm font-bold text-emerald-400">R$ 0,00</p>
+
+        <!-- Resumo Financeiro Real -->
+        <div class="space-y-3 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
+            <div class="flex items-center gap-2 text-xs">
+              <label for="feeInput" class="text-amber-200/80">Taxa/pessoa (R$):</label>
+              <input id="feeInput" type="number" step="1" onchange="updateFee(this.value)" class="w-20 bg-black/40 border border-[#e5b94c]/40 rounded px-2 py-1 text-right text-white font-semibold" />
+            </div>
           </div>
-          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-            <p class="text-[11px] text-amber-200/70">Projetado Total</p>
-            <p id="admProjected" class="text-sm font-bold text-amber-200">R$ 0,00</p>
-          </div>
-          <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-            <p class="text-[11px] text-amber-200/70">Já Gasto</p>
-            <p id="admSpent" class="text-sm font-bold text-rose-400">R$ 0,00</p>
-          </div>
-          <div class="bg-black/40 p-2.5 rounded-xl border border-[#e5b94c]/40">
-            <p class="text-[11px] text-[#e5b94c]">Disponível Hoje</p>
-            <p id="admAvailable" class="text-sm font-bold text-white">R$ 0,00</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+              <p class="text-[11px] text-amber-200/70">Em Caixa (Pagos)</p>
+              <p id="admCash" class="text-sm font-bold text-emerald-400">R$ 0,00</p>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+              <p class="text-[11px] text-amber-200/70">Projetado Total</p>
+              <p id="admProjected" class="text-sm font-bold text-amber-200">R$ 0,00</p>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
+              <p class="text-[11px] text-amber-200/70">Já Gasto</p>
+              <p id="admSpent" class="text-sm font-bold text-rose-400">R$ 0,00</p>
+            </div>
+            <div class="bg-black/40 p-2.5 rounded-xl border border-[#e5b94c]/40">
+              <p class="text-[11px] text-[#e5b94c]">Disponível Hoje</p>
+              <p id="admAvailable" class="text-sm font-bold text-white">R$ 0,00</p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Gerenciar Participantes -->
-      <div class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
-        <h3 class="text-sm font-bold text-[#f5d77f]">👥 Gerenciar Participantes & Taxas</h3>
-        <form onsubmit="addParticipant(event)" class="flex gap-2">
-          <input id="newPartName" type="text" placeholder="Nome do participante..." required class="flex-1 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
-          <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm">+ Adicionar</button>
-        </form>
-        <div id="admParticipantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
-      </div>
-
-      <!-- Cadastrar ou Editar Presente -->
-      <div id="lotFormSection" class="space-y-3 border-t border-[#e5b94c]/20 pt-4">
-        <div class="flex items-center justify-between">
-          <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra (Presente Secreto)</h3>
-          <button id="btnCancelEdit" type="button" onclick="cancelEditLot()" class="hidden text-xs text-amber-300 underline hover:text-white">
-            Cancelar edição
+        <!-- Prestação de Contas & PDF -->
+        <div class="space-y-2.5 pt-1">
+          <button id="btnRevealAll" onclick="toggleRevealAuction()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
+            🎉 Encerrar Brincadeira e Revelar Prestação de Contas
           </button>
+
+          <button type="button" onclick="exportAccountabilityPDF()" class="w-full py-3 px-4 rounded-xl gold-btn shimmer-effect text-sm shadow-lg transition flex items-center justify-center gap-2">
+            📄 Baixar Boletim em PDF (WhatsApp)
+          </button>
+          <p class="text-[11px] text-center text-amber-200/60">Baixe o PDF para conferir a prévia a qualquer momento ou mandar no grupo da família no final.</p>
+        </div>
+      </div>
+
+      <!-- SUB-ABA 2: PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO -->
+      <div id="admView-participantes" class="hidden space-y-4">
+        <!-- Termômetro de Equilíbrio Público x Presentes -->
+        <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">⚖️ Termômetro de Equilíbrio do Público</h3>
+            <span id="balanceBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100">Calculando...</span>
+          </div>
+
+          <!-- Barra 1: Proporção do Público -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-amber-100/85">
+              <span id="pubGenderSummary">Público: 0 Mulheres • 0 Homens</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-black/60 overflow-hidden flex border border-white/10">
+              <div id="barWomen" style="width: 50%" class="bg-pink-500 transition-all" title="Mulheres"></div>
+              <div id="barMen" style="width: 50%" class="bg-sky-500 transition-all" title="Homens"></div>
+              <div id="barUnsetGender" style="width: 0%" class="bg-neutral-500 transition-all" title="Sem sexo definido"></div>
+            </div>
+          </div>
+
+          <!-- Barra 2: Distribuição dos Presentes Comprados -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-amber-100/85 flex-wrap gap-1">
+              <span id="giftDistSummary">Presentes: 0 Menina • 0 Menino • 0 Unissex • 0 Divertidos</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-black/60 overflow-hidden flex border border-white/10">
+              <div id="barGiftMenina" style="width: 0%" class="bg-pink-500 transition-all" title="Menina"></div>
+              <div id="barGiftMenino" style="width: 0%" class="bg-sky-500 transition-all" title="Menino"></div>
+              <div id="barGiftUnissex" style="width: 0%" class="bg-emerald-500 transition-all" title="Unissex"></div>
+              <div id="barGiftDivertido" style="width: 0%" class="bg-amber-400 transition-all" title="Divertidos"></div>
+              <div id="barGiftUnset" style="width: 0%" class="bg-neutral-500 transition-all" title="Sem categoria"></div>
+            </div>
+          </div>
+
+          <!-- Sugestão Automática de Compra -->
+          <div id="balanceAdviceBox" class="bg-black/40 border-l-2 border-[#e5b94c] px-3 py-2 rounded-r-lg text-xs text-amber-100/90">
+            Cadastre o perfil dos participantes e os presentes para receber recomendações de equilíbrio.
+          </div>
         </div>
 
-        <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3 bg-black/30 p-4 rounded-xl border border-white/10">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">Apelido Público da Caixa</label>
-              <input id="lotCode" type="text" placeholder="Ex: Presente #01 - Caixa Dourada" required class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
-            </div>
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">🔒 Descrição Real (Só você vê)</label>
-              <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
-            </div>
-          </div>
+        <!-- Alerta de Participantes Antigos sem Sexo -->
+        <div id="unsetGenderAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
+          ⚠️ <strong id="unsetGenderCount">0</strong> participante(s) ainda estão sem sexo definido. Toque no botão <span class="px-1.5 py-0.5 rounded bg-white/10 font-semibold">⚪ Definir</span> ao lado do nome para ajustar.
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">🔒 Valor Real Pago (R$)</label>
-              <input id="lotRealPrice" type="number" step="0.01" oninput="autoSelectTier(this.value)" placeholder="Ex: 89.90" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
-            </div>
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">Faixa de Valor Pública (Automática)</label>
-              <select id="lotTier" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white">
-                <option value="$">$ — Lembrancinha (até R$ 35)</option>
-                <option value="$$" selected>$$ — Intermediário (R$ 36 a R$ 75)</option>
-                <option value="$$$">$$$ — Caprichado (acima de R$ 75)</option>
-                <option value="❓ Mistério Total">❓ Mistério Total (Ocultar faixa)</option>
+        <!-- Cadastro de Participantes -->
+        <div class="space-y-2.5">
+          <h3 class="text-sm font-bold text-[#f5d77f]">👥 Cadastrar & Gerenciar Inscritos</h3>
+          <form onsubmit="addParticipant(event)" class="flex flex-col sm:flex-row gap-2">
+            <input id="newPartName" type="text" placeholder="Nome do participante..." required class="flex-1 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
+            <div class="flex gap-2">
+              <select id="newPartGender" class="bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white">
+                <option value="F">👩 Mulher</option>
+                <option value="M">👨 Homem</option>
+                <option value="">⚪ Definir depois</option>
               </select>
-              <p class="text-[10px] text-amber-200/60 mt-1">Ajustada pelo valor pago (mude se quiser ocultar).</p>
+              <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm shrink-0">+ Adicionar</button>
             </div>
-          </div>
+          </form>
+          <div id="admParticipantsList" class="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
 
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Pistas Físicas (Opcional)</label>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                <input type="checkbox" value="📦 Caixa Grande" class="clue-cb"> 📦 Caixa Grande
-              </label>
-              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                <input type="checkbox" value="🤏 Pacote Pequeno" class="clue-cb"> 🤏 Pacote Pequeno
-              </label>
-              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                <input type="checkbox" value="🧱 Pesado" class="clue-cb"> 🧱 Pesado
-              </label>
-              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                <input type="checkbox" value="🪶 Leve" class="clue-cb"> 🪶 Leve
-              </label>
-              <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                <input type="checkbox" value="🔊 Faz barulho" class="clue-cb"> 🔊 Faz barulho
-              </label>
+      <!-- SUB-ABA 3: CADERNO DE IDEIAS & ENQUETE CAMUFLADA -->
+      <div id="admView-ideias" class="hidden space-y-5">
+
+        <!-- 3A. Enquete Camuflada (1 ativa por vez) -->
+        <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/35 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-[#f5d77f]">📊 Enquete Camuflada (Janela Flutuante)</h3>
+              <p class="text-[11px] text-amber-200/70">Misture ideias reais com itens de <em>Disfarce</em> para sondar a família sem dar na cara.</p>
             </div>
+            <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold">Nenhuma ativa</span>
           </div>
 
-          <div>
-            <label class="block text-xs text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
-            <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+          <!-- Placar da Enquete Ativa (Quando existir) -->
+          <div id="activePollAdminBox" class="hidden space-y-3 bg-black/45 p-3.5 rounded-xl border border-emerald-500/40">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">🟢 Enquete no Ar Agora</p>
+                <p id="admPollQuestion" class="text-sm font-bold text-white"></p>
+                <p id="admPollParticipation" class="text-[11px] text-amber-200/80 mt-0.5"></p>
+              </div>
+              <button type="button" onclick="closeActivePoll()" class="shrink-0 text-xs bg-rose-950 border border-rose-600/60 text-rose-200 px-2.5 py-1.5 rounded-lg hover:bg-rose-900">
+                Encerrar Enquete
+              </button>
+            </div>
+
+            <div id="admPollResultsList" class="space-y-2"></div>
           </div>
 
-          <div class="flex gap-2">
-            <button id="lotSubmitBtn" type="submit" class="flex-1 gold-btn shimmer-effect py-2.5 rounded-xl text-sm shadow-lg">
-              🔐 Salvar Presente Criptografado
+          <!-- Criador de Nova Enquete -->
+          <div id="createPollAdminBox" class="space-y-3">
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Pergunta divertida da enquete (aparece para a família)</label>
+              <input id="pollQuestionInput" type="text" value="🎯 Desafio Rápido: Se fosse para ganhar hoje, quais destes você escolheria?" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="text-xs text-amber-200/85 font-semibold">1. Selecione itens do seu Caderno de Ideias (reais + disfarces):</p>
+              <div id="pollIdeaChecklist" class="max-h-40 overflow-y-auto space-y-1 bg-black/40 p-2.5 rounded-lg border border-white/10 text-xs">
+                <p class="text-amber-200/50">Cadastre ideias abaixo primeiro para marcá-las aqui.</p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <p class="text-xs text-amber-200/85 font-semibold">2. Ou adicione opções extras rápidas só para esta enquete (opcional):</p>
+              <div class="flex gap-2">
+                <input id="pollExtraOptionInput" type="text" placeholder="Ex: Pantufa de Capivara..." class="flex-1 bg-black/50 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white" />
+                <label class="flex items-center gap-1 text-[11px] text-amber-200/80 bg-black/40 px-2 rounded-lg border border-white/10 cursor-pointer shrink-0">
+                  <input id="pollExtraIsDisguise" type="checkbox" checked class="accent-[#e5b94c]"> 🎭 Disfarce
+                </label>
+                <button type="button" onclick="addPollExtraDraft()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-semibold">+ Incluir</button>
+              </div>
+              <div id="pollExtraDraftList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <button type="button" onclick="launchPoll()" class="w-full gold-btn shimmer-effect py-2.5 rounded-xl text-xs sm:text-sm shadow-lg">
+              🚀 Lançar Enquete Flutuante no Site
             </button>
           </div>
-        </form>
+        </div>
+
+        <!-- 3B. Gerenciar Categorias do Caderno -->
+        <div class="bg-black/30 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">🏷️ Categorias de Ideias</h3>
+          </div>
+          <div id="ideaCategoriesTags" class="flex flex-wrap gap-1.5"></div>
+          <form onsubmit="addIdeaCategory(event)" class="flex gap-2 pt-1">
+            <input id="newCategoryName" type="text" placeholder="Nova categoria (ex: 🍳 Cozinha)..." required class="flex-1 bg-black/50 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white" />
+            <label class="flex items-center gap-1 text-[11px] text-amber-200/80 bg-black/40 px-2.5 rounded-lg border border-white/10 cursor-pointer shrink-0">
+              <input id="newCategoryIsDisguise" type="checkbox" class="accent-[#e5b94c]"> 🎭 É Disfarce
+            </label>
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold">+ Criar</button>
+          </form>
+        </div>
+
+        <!-- 3C. Anotar Nova Ideia no Caderno Secreto -->
+        <div class="bg-black/30 p-4 rounded-xl border border-[#e5b94c]/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="ideaFormTitle" class="text-sm font-bold text-[#f5d77f]">💡 Anotar Ideia de Presente (Secreto)</h3>
+            <button id="btnCancelEditIdea" type="button" onclick="cancelEditIdea()" class="hidden text-xs text-amber-300 underline">Cancelar edição</button>
+          </div>
+          <form id="ideaForm" onsubmit="saveIdea(event)" class="space-y-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="ideaTitleInput" type="text" placeholder="Nome da ideia (ex: Fone Bluetooth)" required class="sm:col-span-2 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <select id="ideaCategorySelect" class="bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white"></select>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="ideaPriceInput" type="number" step="0.01" placeholder="Preço est. R$ (opcional)" class="bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <input id="ideaNotesInput" type="text" placeholder="Anotação de pesquisa (loja, link, cor, voltagem...)" class="sm:col-span-2 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+            </div>
+            <button id="ideaSubmitBtn" type="submit" class="w-full gold-btn py-2 rounded-xl text-xs sm:text-sm">
+              🔐 Salvar Ideia no Caderno
+            </button>
+          </form>
+        </div>
+
+        <!-- Lista do Caderno de Ideias -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-sm font-bold text-[#f5d77f]">📒 Meu Caderno de Ideias</h3>
+            <select id="filterIdeasCat" onchange="renderAdminIdeas()" class="bg-black/50 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-amber-100">
+              <option value="all">Todas as categorias</option>
+            </select>
+          </div>
+          <div id="admIdeasList" class="space-y-2"></div>
+        </div>
       </div>
 
-      <!-- Lista de Presentes Descriptografados para a Leiloeira -->
-      <div class="space-y-2 border-t border-[#e5b94c]/20 pt-4">
-        <h3 class="text-sm font-bold text-[#f5d77f]">📋 Seus Presentes Cadastrados (Visão Exclusiva)</h3>
-        <div id="admLotsList" class="space-y-2"></div>
-      </div>
+      <!-- SUB-ABA 4: PRESENTES COMPRADOS -->
+      <div id="admView-presentes" class="hidden space-y-4">
+        <!-- Alerta de Presentes Antigos sem Categoria -->
+        <div id="unsetLotCatAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
+          ⚠️ <strong id="unsetLotCatCount">0</strong> presente(s) antigo(s) ainda estão sem categoria de público. Use o seletor rápido na lista abaixo para equilibrar o termômetro!
+        </div>
 
-      <!-- Comando Final: Prestação de Contas & PDF -->
-      <div class="border-t border-[#e5b94c]/30 pt-4 space-y-2.5">
-        <button id="btnRevealAll" onclick="toggleRevealAuction()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
-          🎉 Encerrar Brincadeira e Revelar Prestação de Contas
-        </button>
+        <div id="lotFormSection" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra (Presente Secreto)</h3>
+            <button id="btnCancelEdit" type="button" onclick="cancelEditLot()" class="hidden text-xs text-amber-300 underline hover:text-white">
+              Cancelar edição
+            </button>
+          </div>
 
-        <button type="button" onclick="generateAccountabilityPDF()" class="w-full py-3 px-4 rounded-xl gold-btn shimmer-effect text-sm shadow-lg transition flex items-center justify-center gap-2">
-          📄 Baixar Boletim em PDF (WhatsApp)
-        </button>
+          <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3 bg-black/30 p-4 rounded-xl border border-white/10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-amber-200/80 mb-1">Apelido Público da Caixa</label>
+                <input id="lotCode" type="text" placeholder="Ex: Presente #06 - Caixa Dourada" required class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-amber-200/80 mb-1">🔒 Descrição Real (Só você vê)</label>
+                <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
 
-        <p class="text-[11px] text-center text-amber-200/60">Use "Encerrar Brincadeira" no fim da festa para destravar o site, e baixe o PDF para mandar no grupo da família.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs text-amber-200/80 mb-1">🔒 Valor Real Pago (R$)</label>
+                <input id="lotRealPrice" type="number" step="0.01" oninput="autoSelectTier(this.value)" placeholder="Ex: 89.90" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-amber-200/80 mb-1">🔒 Perfil (Secreta)</label>
+                <select id="lotAudienceCat" class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-sm text-white">
+                  <option value="unissex">🤝 Unissex</option>
+                  <option value="menina">👩 Menina</option>
+                  <option value="menino">👨 Menino</option>
+                  <option value="divertido">😂 Divertido</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-amber-200/80 mb-1">Faixa Pública</label>
+                <select id="lotTier" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-sm text-white">
+                  <option value="$">$ — Até R$ 35</option>
+                  <option value="$$" selected>$$ — R$ 36 a R$ 75</option>
+                  <option value="$$$">$$$ — Acima de R$ 75</option>
+                  <option value="❓ Mistério Total">❓ Mistério Total</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Pistas Físicas (Opcional)</label>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                  <input type="checkbox" value="📦 Caixa Grande" class="clue-cb"> 📦 Caixa Grande
+                </label>
+                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                  <input type="checkbox" value="🤏 Pacote Pequeno" class="clue-cb"> 🤏 Pacote Pequeno
+                </label>
+                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                  <input type="checkbox" value="🧱 Pesado" class="clue-cb"> 🧱 Pesado
+                </label>
+                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                  <input type="checkbox" value="🪶 Leve" class="clue-cb"> 🪶 Leve
+                </label>
+                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
+                  <input type="checkbox" value="🔊 Faz barulho" class="clue-cb"> 🔊 Faz barulho
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
+              <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+            </div>
+
+            <button id="lotSubmitBtn" type="submit" class="w-full gold-btn shimmer-effect py-2.5 rounded-xl text-sm shadow-lg">
+              🔐 Salvar Presente Criptografado
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-2 border-t border-[#e5b94c]/20 pt-3">
+          <h3 class="text-sm font-bold text-[#f5d77f]">📋 Presentes Comprados (Visão Exclusiva)</h3>
+          <div id="admLotsList" class="space-y-2"></div>
+        </div>
       </div>
     </section>
 
-    <!-- CRACHÁ FIXO / SELETOR DE IDENTIDADE DO PARTICIPANTE -->
+    <!-- =================================================================== -->
+    <!-- ÁREA PÚBLICA DOS PARTICIPANTES                                      -->
+    <!-- =================================================================== -->
+
+    <!-- CRACHÁ FIXO / SELETOR DE IDENTIDADE -->
     <section id="identityBar" class="card-bg rounded-2xl p-4 gold-border">
       <div id="identityPicker" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <p class="text-xs text-[#e5b94c] font-semibold">👋 Quem está acessando?</p>
-          <p class="text-[11px] text-amber-100/70">Escolha seu nome uma única vez — ele ficará salvo neste celular.</p>
+          <p class="text-[11px] text-amber-100/70">Escolha seu nome uma única vez — ele ficará salvo neste aparelho.</p>
         </div>
         <select id="currentUserSelect" onchange="setCurrentUser(this.value)" class="bg-[#1f0305] border border-[#e5b94c]/50 rounded-xl px-3 py-2 text-sm text-white font-medium">
           <option value="">-- Escolha seu nome --</option>
@@ -453,24 +536,46 @@
           <input id="searchInput" type="search" oninput="setSearchQuery(this.value)" placeholder="🔍 Buscar presente por número, dica ou pista..." class="w-full bg-black/40 border border-[#e5b94c]/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-amber-200/45 focus:outline-none focus:border-[#e5b94c]" />
         </div>
 
-        <div id="filterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          <button onclick="setFilterMode('recent')" data-filter="recent" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
-            🆕 Mais Recentes
+        <!-- OPÇÃO B: Barra de Filtros em 1 Linha com Degradê, Setas e Rolagem no PC/Celular -->
+        <div class="relative group">
+          <!-- Seta Esquerda -->
+          <button type="button" id="filterArrowLeft" onclick="scrollFilters(-190)" aria-label="Rolar filtros para esquerda"
+            class="hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
+            ‹
           </button>
-          <button onclick="setFilterMode('coveted')" data-filter="coveted" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-            🔥 Mais Cobiçados
-          </button>
-          <button onclick="setFilterMode('discussed')" data-filter="discussed" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-            💬 Últimos Comentados
-          </button>
-          <button onclick="setFilterMode('traps')" data-filter="traps" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-            💣 Radar de Cilada
-          </button>
-          <button onclick="setFilterMode('favorites')" data-filter="favorites" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-            👀 Meus Favoritos
-          </button>
-          <button onclick="setFilterMode('forgotten')" data-filter="forgotten" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-            👻 Esquecidos
+
+          <!-- Degradê de corte Esquerdo -->
+          <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-r from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
+
+          <!-- Lista Horizontal Rolável -->
+          <div id="filterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 px-0.5 scroll-smooth select-none cursor-grab active:cursor-grabbing">
+            <button onclick="setFilterMode('recent')" data-filter="recent" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
+              🆕 Mais Recentes
+            </button>
+            <button onclick="setFilterMode('coveted')" data-filter="coveted" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+              🔥 Mais Cobiçados
+            </button>
+            <button onclick="setFilterMode('discussed')" data-filter="discussed" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+              💬 Últimos Comentados
+            </button>
+            <button onclick="setFilterMode('traps')" data-filter="traps" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+              💣 Radar de Cilada
+            </button>
+            <button onclick="setFilterMode('favorites')" data-filter="favorites" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+              👀 Meus Favoritos
+            </button>
+            <button onclick="setFilterMode('forgotten')" data-filter="forgotten" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+              👻 Esquecidos
+            </button>
+          </div>
+
+          <!-- Degradê de corte Direito -->
+          <div id="filterFadeRight" class="hidden pointer-events-none absolute right-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-l from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
+
+          <!-- Seta Direita -->
+          <button type="button" id="filterArrowRight" onclick="scrollFilters(190)" aria-label="Rolar filtros para direita"
+            class="hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
+            ›
           </button>
         </div>
       </div>
@@ -507,6 +612,49 @@
 
   </main>
 
+  <!-- PÍLULA FLUTUANTE NO CANTO (Quando há enquete ativa e o modal foi minimizado) -->
+  <button id="floatingPollPill" type="button" onclick="openPollModal(true)"
+    class="hidden fixed bottom-4 right-4 z-40 gold-btn shimmer-effect px-4 py-2.5 rounded-full shadow-2xl border border-white/30 text-xs flex items-center gap-2 animate-bounce">
+    <span>📊</span>
+    <span id="floatingPollPillText">Enquete Ativa • Vote!</span>
+  </button>
+
+  <!-- JANELA FLUTUANTE DA ENQUETE (Abre automaticamente ao entrar se houver enquete ativa) -->
+  <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#2b0608] border-2 border-[#e5b94c] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b border-[#e5b94c]/30 pb-3">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">📊 Sondagem da Leiloeira</span>
+          <h3 id="pollModalQuestion" class="font-serif-gold text-xl font-bold leading-snug mt-0.5"></h3>
+        </div>
+        <button type="button" onclick="closePollModal()" class="text-amber-200/70 hover:text-white text-lg px-1.5">✕</button>
+      </div>
+
+      <!-- Seletor rápido de identidade caso ainda não tenha escolhido no aparelho -->
+      <div id="pollUserQuickPick" class="hidden bg-black/40 p-3 rounded-xl border border-[#e5b94c]/40 space-y-1.5">
+        <label class="block text-xs text-[#f5d77f] font-semibold">👋 Primeiro, selecione seu nome:</label>
+        <select id="pollModalUserSelect" onchange="setCurrentUser(this.value)" class="w-full bg-[#1f0305] border border-[#e5b94c]/50 rounded-lg px-3 py-2 text-xs sm:text-sm text-white"></select>
+      </div>
+
+      <p class="text-xs text-amber-100/80">
+        Marque <strong>quantas opções você quiser</strong> (múltipla escolha livre) !
+      </p>
+
+      <form onsubmit="submitPollVote(event)" class="space-y-3">
+        <div id="pollModalOptions" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closePollModal()" class="flex-1 py-2.5 rounded-xl border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/5">
+            Responder depois
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl gold-btn shimmer-effect text-xs shadow-lg">
+            ✅ Enviar Meu Voto
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal de Senha da Leiloeira -->
   <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-[#2b0608] border border-[#e5b94c] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
@@ -527,1203 +675,7 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (Modular v10) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // =========================================================================
-    // 1. CONFIGURAÇÃO DO SEU PROJETO FIREBASE
-    // =========================================================================
-    const firebaseConfig = {
-      apiKey: "AIzaSyCIaciPOv2PQRsfzHA7B5nsEhW3R7i-p2U",
-      authDomain: "leilao-natal-2026.firebaseapp.com",
-      projectId: "leilao-natal-2026",
-      storageBucket: "leilao-natal-2026.firebasestorage.app",
-      messagingSenderId: "600599199729",
-      appId: "1:600599199729:web:1cd50e5b40a5b3e7c30e50"
-    };
-
-    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("COLE_SUA");
-    let db = null;
-    let auctionDocRef = null;
-
-    if (isFirebaseConfigured) {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      auctionDocRef = doc(db, "eventos", "leilao_natal_2026");
-    } else {
-      document.getElementById("configWarning").classList.remove("hidden");
-    }
-
-    // =========================================================================
-    // 2. PARTÍCULAS DOURADAS & CARROSSEL DA CAPA
-    // =========================================================================
-    (function initSparkles() {
-      const layer = document.getElementById("sparklesLayer");
-      if (!layer) return;
-      for (let i = 0; i < 18; i++) {
-        const dot = document.createElement("span");
-        dot.className = "sparkle";
-        const size = (Math.random() * 3.5 + 2).toFixed(1);
-        dot.style.width = `${size}px`;
-        dot.style.height = `${size}px`;
-        dot.style.left = `${(Math.random() * 100).toFixed(1)}%`;
-        dot.style.animationDuration = `${(Math.random() * 10 + 10).toFixed(1)}s`;
-        dot.style.animationDelay = `${(Math.random() * 12).toFixed(1)}s`;
-        layer.appendChild(dot);
-      }
-    })();
-
-    let currentSlide = 0;
-    let slideTimer = null;
-
-    window.handleSlideError = function(img, idx) {
-      // Fallback caso alguma das capas novas ainda não tenha sido subida no GitHub
-      if (!img.dataset.fallbackUsed) {
-        img.dataset.fallbackUsed = "1";
-        img.src = "capa.jpg";
-      }
-    };
-
-    window.goToSlide = function(idx) {
-      const slides = document.querySelectorAll(".hero-slide");
-      const dots = document.querySelectorAll(".hero-dot");
-      if (!slides.length) return;
-      currentSlide = (idx + slides.length) % slides.length;
-      slides.forEach((s, i) => s.classList.toggle("active", i === currentSlide));
-      dots.forEach((d, i) => {
-        d.className = i === currentSlide
-          ? "hero-dot w-5 h-1.5 rounded-full bg-[#e5b94c] transition-all"
-          : "hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all";
-      });
-      resetSlideTimer();
-    };
-
-    function resetSlideTimer() {
-      if (slideTimer) clearInterval(slideTimer);
-      slideTimer = setInterval(() => {
-        window.goToSlide(currentSlide + 1);
-      }, 5000);
-    }
-
-    // Suporte para arrastar com o dedo no carrossel do celular
-    (function initHeroSwipe() {
-      const el = document.getElementById("heroCarousel");
-      if (!el) return;
-      let startX = 0;
-      el.addEventListener("touchstart", e => { startX = e.touches[0].clientX; }, { passive: true });
-      el.addEventListener("touchend", e => {
-        const diff = e.changedTouches[0].clientX - startX;
-        if (Math.abs(diff) > 40) {
-          window.goToSlide(diff < 0 ? currentSlide + 1 : currentSlide - 1);
-        }
-      }, { passive: true });
-      resetSlideTimer();
-    })();
-
-    // =========================================================================
-    // 3. CRIPTOGRAFIA REAL NO NAVEGADOR (Web Crypto API - AES-GCM)
-    // =========================================================================
-    const SALT = new TextEncoder().encode("LeilaoNatal2026_AbnerLucelia_Prod");
-
-    async function deriveKey(password) {
-      const baseKey = await crypto.subtle.importKey(
-        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
-      );
-      return crypto.subtle.deriveKey(
-        { name: "PBKDF2", salt: SALT, iterations: 100000, hash: "SHA-256" },
-        baseKey,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"]
-      );
-    }
-
-    async function encryptSecret(plainText, password) {
-      const key = await deriveKey(password);
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const encoded = new TextEncoder().encode(plainText);
-      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
-      const combined = new Uint8Array(iv.length + cipher.byteLength);
-      combined.set(iv);
-      combined.set(new Uint8Array(cipher), iv.length);
-      return btoa(String.fromCharCode(...combined));
-    }
-
-    async function decryptSecret(cipherBase64, password) {
-      const key = await deriveKey(password);
-      const combined = Uint8Array.from(atob(cipherBase64), c => c.charCodeAt(0));
-      const iv = combined.slice(0, 12);
-      const data = combined.slice(12);
-      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
-      return new TextDecoder().decode(decrypted);
-    }
-
-    // =========================================================================
-    // 4. ESTADO E SINCRONIZAÇÃO EM TEMPO REAL
-    // =========================================================================
-    const LOCAL_FALLBACK_KEY = "leilao_natal_2026_prod_fallback";
-    const USER_STORAGE_KEY = "leilao_current_user_v1";
-    const defaultState = {
-      fee: 50,
-      passwordCanary: null,
-      revealed: false,
-      financialSummary: null,
-      countdownEnabled: true,
-      auctionDateTime: "2026-12-24T22:00",
-      participants: [],
-      lots: []
-    };
-
-    let state = structuredClone(defaultState);
-    let adminPassword = null;
-    let decryptedCache = {};
-    let editingLotId = null;
-    let isChangingUser = false;
-    let filterMode = "recent";
-    let searchQuery = "";
-    let expandedComments = {};
-    let latestGuessLotId = null;
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlUserParam = (urlParams.get("eu") || "").trim();
-    let currentUser = localStorage.getItem(USER_STORAGE_KEY) || localStorage.getItem("leilao_current_user") || "";
-    if (urlUserParam) {
-      currentUser = urlUserParam;
-      localStorage.setItem(USER_STORAGE_KEY, currentUser);
-    }
-
-    async function saveState() {
-      if (isFirebaseConfigured && auctionDocRef) {
-        try {
-          await setDoc(auctionDocRef, state);
-        } catch (err) {
-          console.error("Erro ao salvar no Firestore:", err);
-          alert("Erro de conexão ao salvar. Verifique sua internet.");
-        }
-      } else {
-        localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(state));
-        renderAll();
-      }
-    }
-
-    function startSync() {
-      if (isFirebaseConfigured && auctionDocRef) {
-        onSnapshot(auctionDocRef, async (snap) => {
-          if (snap.exists()) {
-            state = { ...structuredClone(defaultState), ...snap.data() };
-          } else {
-            state = structuredClone(defaultState);
-            await setDoc(auctionDocRef, state);
-          }
-          if (adminPassword) {
-            await refreshDecryptedCache(adminPassword);
-          }
-          renderAll();
-        }, (err) => {
-          console.error("Erro no listener do Firestore:", err);
-        });
-      } else {
-        const saved = localStorage.getItem(LOCAL_FALLBACK_KEY);
-        if (saved) {
-          state = { ...structuredClone(defaultState), ...JSON.parse(saved) };
-        }
-        renderAll();
-      }
-    }
-
-    async function refreshDecryptedCache(pass) {
-      const temp = {};
-      for (const lot of (state.lots || [])) {
-        const jsonStr = await decryptSecret(lot.encryptedPayload, pass);
-        temp[lot.id] = JSON.parse(jsonStr);
-      }
-      decryptedCache = temp;
-    }
-
-    // =========================================================================
-    // 5. RELÓGIO REGRESSIVO DO LEILÃO
-    // =========================================================================
-    function updateCountdownDisplay() {
-      const sec = document.getElementById("countdownSection");
-      if (!sec) return;
-
-      if (state.revealed || !state.countdownEnabled || !state.auctionDateTime) {
-        sec.classList.add("hidden");
-        return;
-      }
-
-      const target = new Date(state.auctionDateTime);
-      if (isNaN(target.getTime())) {
-        sec.classList.add("hidden");
-        return;
-      }
-
-      sec.classList.remove("hidden");
-      const now = Date.now();
-      const diff = target.getTime() - now;
-
-      const dateLabel = target.toLocaleDateString("pt-BR", {
-        weekday: "long", day: "2-digit", month: "long"
-      }) + " às " + target.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      document.getElementById("countdownDateLabel").textContent = `📅 Previsto para ${dateLabel}`;
-
-      if (diff <= 0) {
-        document.getElementById("countdownHeader").classList.add("hidden");
-        document.getElementById("countdownGrid").classList.add("hidden");
-        document.getElementById("countdownLiveMsg").classList.remove("hidden");
-      } else {
-        document.getElementById("countdownHeader").classList.remove("hidden");
-        document.getElementById("countdownGrid").classList.remove("hidden");
-        document.getElementById("countdownLiveMsg").classList.add("hidden");
-
-        const totalSec = Math.floor(diff / 1000);
-        const days = Math.floor(totalSec / 86400);
-        const hours = Math.floor((totalSec % 86400) / 3600);
-        const mins = Math.floor((totalSec % 3600) / 60);
-        const secs = totalSec % 60;
-
-        document.getElementById("cdDays").textContent = String(days).padStart(2, "0");
-        document.getElementById("cdHours").textContent = String(hours).padStart(2, "0");
-        document.getElementById("cdMinutes").textContent = String(mins).padStart(2, "0");
-        document.getElementById("cdSeconds").textContent = String(secs).padStart(2, "0");
-      }
-    }
-    setInterval(updateCountdownDisplay, 1000);
-
-    window.saveCountdownSettings = async function() {
-      if (!adminPassword) return;
-      state.countdownEnabled = document.getElementById("countdownEnabledInput").checked;
-      state.auctionDateTime = document.getElementById("auctionDateTimeInput").value || "2026-12-24T22:00";
-      updateCountdownDisplay();
-      await saveState();
-    };
-
-    // =========================================================================
-    // 6. AUTENTICAÇÃO DA LEILOEIRA
-    // =========================================================================
-    window.openAdminModal = function() {
-      if (adminPassword) {
-        document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
-        return;
-      }
-      const errEl = document.getElementById("passError");
-      const passInput = document.getElementById("adminPassInput");
-      const confirmInput = document.getElementById("adminPassConfirm");
-      errEl.classList.add("hidden");
-      passInput.value = "";
-      confirmInput.value = "";
-
-      const isFirstSetup = !state.passwordCanary;
-      if (isFirstSetup) {
-        document.getElementById("modalTitle").textContent = "Criar Senha da Leiloeira";
-        document.getElementById("modalDesc").textContent = "Primeiro acesso! Escolha uma senha secreta só sua para proteger os presentes.";
-        confirmInput.classList.remove("hidden");
-        confirmInput.required = true;
-        document.getElementById("modalSubmitBtn").textContent = "Salvar Senha";
-      } else {
-        document.getElementById("modalTitle").textContent = "Acesso Exclusivo da Leiloeira";
-        document.getElementById("modalDesc").textContent = "Digite sua senha para descriptografar os presentes e gerenciar o caixa.";
-        confirmInput.classList.add("hidden");
-        confirmInput.required = false;
-        document.getElementById("modalSubmitBtn").textContent = "Entrar";
-      }
-
-      document.getElementById("adminModal").classList.remove("hidden");
-      setTimeout(() => passInput.focus(), 100);
-    };
-
-    window.closeAdminModal = function() {
-      document.getElementById("adminModal").classList.add("hidden");
-    };
-
-    window.handleAdminAuth = async function(e) {
-      e.preventDefault();
-      const pass = document.getElementById("adminPassInput").value;
-      const confirmPass = document.getElementById("adminPassConfirm").value;
-      const errEl = document.getElementById("passError");
-
-      try {
-        if (!state.passwordCanary) {
-          if (pass.length < 4) {
-            errEl.textContent = "Escolha uma senha com pelo menos 4 caracteres.";
-            errEl.classList.remove("hidden");
-            return;
-          }
-          if (pass !== confirmPass) {
-            errEl.textContent = "As duas senhas não conferem.";
-            errEl.classList.remove("hidden");
-            return;
-          }
-          state.passwordCanary = await encryptSecret("LEILOEIRA_OK_2026", pass);
-          adminPassword = pass;
-          decryptedCache = {};
-          await saveState();
-        } else {
-          const check = await decryptSecret(state.passwordCanary, pass);
-          if (check !== "LEILOEIRA_OK_2026") throw new Error("Senha inválida");
-          await refreshDecryptedCache(pass);
-          adminPassword = pass;
-        }
-
-        closeAdminModal();
-        document.getElementById("adminPanel").classList.remove("hidden");
-        document.getElementById("btnAdminToggle").textContent = "👑 Modo Leiloeira Ativo";
-        renderAll();
-      } catch (err) {
-        errEl.textContent = "Senha incorreta. Tente novamente.";
-        errEl.classList.remove("hidden");
-      }
-    };
-
-    window.lockAdmin = function() {
-      adminPassword = null;
-      decryptedCache = {};
-      cancelEditLot();
-      document.getElementById("adminPanel").classList.add("hidden");
-      document.getElementById("btnAdminToggle").textContent = "🔒 Área da Leiloeira";
-    };
-
-    // =========================================================================
-    // 7. AÇÕES DA LEILOEIRA & GERADOR DE PDF PARA WHATSAPP
-    // =========================================================================
-    window.autoSelectTier = function(val) {
-      const price = parseFloat(val);
-      const tierSelect = document.getElementById("lotTier");
-      if (isNaN(price) || price <= 0) return;
-
-      if (price <= 35) {
-        tierSelect.value = "$";
-      } else if (price <= 75) {
-        tierSelect.value = "$$";
-      } else {
-        tierSelect.value = "$$$";
-      }
-    };
-
-    window.updateFee = async function(val) {
-      state.fee = Math.max(0, parseFloat(val) || 0);
-      await saveState();
-    };
-
-    window.addParticipant = async function(e) {
-      e.preventDefault();
-      const input = document.getElementById("newPartName");
-      const name = input.value.trim();
-      if (!name) return;
-      state.participants.push({ id: "p_" + Date.now(), name, paid: false });
-      input.value = "";
-      await saveState();
-    };
-
-    window.togglePaid = async function(id) {
-      const p = state.participants.find(x => x.id === id);
-      if (p) {
-        p.paid = !p.paid;
-        await saveState();
-      }
-    };
-
-    window.removeParticipant = async function(id) {
-      if (!confirm("Remover este participante?")) return;
-      state.participants = state.participants.filter(x => x.id !== id);
-      await saveState();
-    };
-
-    window.editLot = function(id) {
-      if (!adminPassword) return;
-      const lot = state.lots.find(x => x.id === id);
-      const dec = decryptedCache[id];
-      if (!lot || !dec) return;
-
-      editingLotId = id;
-      document.getElementById("lotCode").value = lot.code || "";
-      document.getElementById("lotRealName").value = dec.realName || "";
-      document.getElementById("lotRealPrice").value = dec.realPrice || "";
-      document.getElementById("lotTier").value = lot.tier || "$$";
-      document.getElementById("lotHint").value = lot.hint || "";
-
-      const clues = lot.clues || [];
-      document.querySelectorAll(".clue-cb").forEach(cb => {
-        cb.checked = clues.includes(cb.value);
-      });
-
-      document.getElementById("lotFormTitle").textContent = `✏️ Editando: ${lot.code}`;
-      document.getElementById("lotSubmitBtn").textContent = "💾 Salvar Alterações";
-      document.getElementById("btnCancelEdit").classList.remove("hidden");
-      document.getElementById("lotFormSection").scrollIntoView({ behavior: "smooth" });
-    };
-
-    window.cancelEditLot = function() {
-      editingLotId = null;
-      const form = document.getElementById("lotForm");
-      if (form) form.reset();
-      document.getElementById("lotFormTitle").textContent = "🎁 Registrar Nova Compra (Presente Secreto)";
-      document.getElementById("lotSubmitBtn").textContent = "🔐 Salvar Presente Criptografado";
-      document.getElementById("btnCancelEdit").classList.add("hidden");
-    };
-
-    window.saveLot = async function(e) {
-      e.preventDefault();
-      if (!adminPassword) return;
-      const code = document.getElementById("lotCode").value.trim();
-      const realName = document.getElementById("lotRealName").value.trim();
-      const realPrice = parseFloat(document.getElementById("lotRealPrice").value) || 0;
-      const tier = document.getElementById("lotTier").value;
-      const hint = document.getElementById("lotHint").value.trim();
-      const clues = Array.from(document.querySelectorAll(".clue-cb:checked")).map(cb => cb.value);
-
-      const secretObj = { realName, realPrice };
-      const encryptedPayload = await encryptSecret(JSON.stringify(secretObj), adminPassword);
-
-      if (editingLotId) {
-        const idx = state.lots.findIndex(x => x.id === editingLotId);
-        if (idx >= 0) {
-          state.lots[idx] = {
-            ...state.lots[idx],
-            code,
-            tier,
-            clues,
-            hint,
-            encryptedPayload,
-            revealedData: state.revealed ? secretObj : null
-          };
-          decryptedCache[editingLotId] = secretObj;
-        }
-        cancelEditLot();
-      } else {
-        const now = Date.now();
-        const id = "l_" + now;
-        decryptedCache[id] = secretObj;
-        state.lots.push({
-          id, code, tier, clues, hint, encryptedPayload,
-          createdAt: now,
-          lastActivityAt: now,
-          revealedData: state.revealed ? secretObj : null,
-          interested: [], votes: {}, guesses: []
-        });
-        e.target.reset();
-      }
-
-      await saveState();
-    };
-
-    window.removeLot = async function(id) {
-      if (!confirm("Excluir este presente?")) return;
-      if (editingLotId === id) cancelEditLot();
-      state.lots = state.lots.filter(x => x.id !== id);
-      delete decryptedCache[id];
-      await saveState();
-    };
-
-    window.toggleRevealAuction = async function() {
-      if (!adminPassword) return;
-      if (!state.revealed) {
-        const ok = confirm("Tem certeza que deseja encerrar a brincadeira e revelar TODOS os presentes e preços reais para a família?");
-        if (!ok) return;
-
-        let totalSpent = 0;
-        state.lots.forEach(lot => {
-          const data = decryptedCache[lot.id];
-          lot.revealedData = data || null;
-          if (data) totalSpent += data.realPrice;
-        });
-
-        const paidCount = state.participants.filter(p => p.paid).length;
-        const collected = paidCount * state.fee;
-
-        state.revealed = true;
-        state.financialSummary = {
-          collected,
-          spent: totalSpent,
-          balance: collected - totalSpent
-        };
-      } else {
-        state.revealed = false;
-        state.financialSummary = null;
-        state.lots.forEach(lot => lot.revealedData = null);
-      }
-      await saveState();
-    };
-
-    window.generateAccountabilityPDF = function() {
-      if (!adminPassword) return;
-      if (!window.jspdf || !window.jspdf.jsPDF) {
-        alert("Biblioteca de PDF ainda carregando. Aguarde um segundo e tente novamente.");
-        return;
-      }
-
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-      const pageWidth = doc.internal.pageSize.getWidth();
-
-      const participants = state.participants || [];
-      const lots = state.lots || [];
-      const paidList = participants.filter(p => p.paid);
-      const collected = paidList.length * (state.fee || 0);
-
-      let totalSpent = 0;
-      const rows = lots.map((lot, idx) => {
-        const dec = decryptedCache[lot.id] || lot.revealedData || { realName: "Não identificado", realPrice: 0 };
-        totalSpent += dec.realPrice || 0;
-        const interestedCount = (lot.interested || []).length;
-        const guessesCount = (lot.guesses || []).length;
-        const votes = lot.votes || {};
-        const treasures = Object.values(votes).filter(v => v === "treasure").length;
-        const traps = Object.values(votes).filter(v => v === "trap").length;
-
-        const statsParts = [];
-        if (interestedCount > 0) statsParts.push(`${interestedCount} de olho`);
-        if (guessesCount > 0) statsParts.push(`${guessesCount} palpites`);
-        if (treasures > 0) statsParts.push(`${treasures} tesouro`);
-        if (traps > 0) statsParts.push(`${traps} cilada`);
-
-        return [
-          lot.code || `Presente #${idx + 1}`,
-          dec.realName,
-          fmtBRL(dec.realPrice),
-          statsParts.length > 0 ? statsParts.join(" • ") : "Sem votos"
-        ];
-      });
-
-      const balance = collected - totalSpent;
-
-      let mostCoveted = null;
-      let biggestTrap = null;
-      const guessCountsByAuthor = {};
-
-      lots.forEach(lot => {
-        const dec = decryptedCache[lot.id] || lot.revealedData || { realName: "" };
-        const interested = (lot.interested || []).length;
-        const votes = lot.votes || {};
-        const treasures = Object.values(votes).filter(v => v === "treasure").length;
-        const traps = Object.values(votes).filter(v => v === "trap").length;
-
-        const covetScore = interested * 2 + treasures;
-        if (covetScore > 0 && (!mostCoveted || covetScore > mostCoveted.score)) {
-          mostCoveted = { code: lot.code, realName: dec.realName, score: covetScore, interested, treasures };
-        }
-        if (traps > 0 && (!biggestTrap || traps > biggestTrap.traps)) {
-          biggestTrap = { code: lot.code, realName: dec.realName, traps };
-        }
-        (lot.guesses || []).forEach(g => {
-          if (g.author) {
-            guessCountsByAuthor[g.author] = (guessCountsByAuthor[g.author] || 0) + 1;
-          }
-        });
-      });
-
-      let topGuesser = null;
-      Object.entries(guessCountsByAuthor).forEach(([author, count]) => {
-        if (!topGuesser || count > topGuesser.count) {
-          topGuesser = { author, count };
-        }
-      });
-
-      doc.setFillColor(43, 6, 8);
-      doc.rect(0, 0, pageWidth, 40, "F");
-
-      doc.setDrawColor(229, 185, 76);
-      doc.setLineWidth(0.7);
-      doc.line(14, 36, pageWidth - 14, 36);
-
-      doc.setTextColor(229, 185, 76);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
-      doc.text("BOLETIM OFICIAL & PRESTACAO DE CONTAS EM FAMILIA", pageWidth / 2, 12, { align: "center" });
-
-      doc.setTextColor(255, 243, 196);
-      doc.setFontSize(20);
-      doc.text("Leilao de Natal 2026", pageWidth / 2, 22, { align: "center" });
-
-      doc.setTextColor(245, 215, 127);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text("Abner & Lucelia  |  Resumo Transparente da Brincadeira", pageWidth / 2, 30, { align: "center" });
-
-      let y = 47;
-      doc.setTextColor(43, 6, 8);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text("1. Resumo do Caixa da Festa", 14, y);
-      y += 4;
-
-      const cardW = (pageWidth - 28 - 8) / 3;
-      const cards = [
-        {
-          label: `ARRECADADO (${paidList.length} inscritos)`,
-          value: fmtBRL(collected),
-          bg: [240, 253, 244],
-          border: [22, 163, 74],
-          valColor: [21, 128, 61]
-        },
-        {
-          label: `INVESTIDO (${lots.length} presentes)`,
-          value: fmtBRL(totalSpent),
-          bg: [255, 251, 235],
-          border: [217, 119, 6],
-          valColor: [180, 83, 9]
-        },
-        {
-          label: balance >= 0 ? "SALDO / TROCO FINAL" : "INTEIRADO PELA LEILOEIRA",
-          value: fmtBRL(Math.abs(balance)),
-          bg: [253, 242, 248],
-          border: [159, 18, 57],
-          valColor: [136, 19, 55]
-        }
-      ];
-
-      cards.forEach((c, i) => {
-        const x = 14 + i * (cardW + 4);
-        doc.setFillColor(...c.bg);
-        doc.setDrawColor(...c.border);
-        doc.setLineWidth(0.4);
-        doc.roundedRect(x, y, cardW, 19, 2.5, 2.5, "FD");
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(7);
-        doc.setTextColor(90, 90, 90);
-        doc.text(c.label, x + cardW / 2, y + 6.5, { align: "center" });
-
-        doc.setFontSize(12);
-        doc.setTextColor(...c.valColor);
-        doc.text(c.value, x + cardW / 2, y + 14.5, { align: "center" });
-      });
-
-      y += 26;
-
-      doc.setFillColor(252, 248, 242);
-      doc.setDrawColor(229, 185, 76);
-      doc.setLineWidth(0.4);
-      doc.roundedRect(14, y, pageWidth - 28, 27, 2.5, 2.5, "FD");
-
-      doc.setTextColor(120, 53, 15);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text("2. Destaques & Bastidores da Galera", 18, y + 6.5);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(55, 48, 45);
-
-      const line1 = mostCoveted
-        ? `• Mais Disputado: ${mostCoveted.code} (${mostCoveted.realName}) — ${mostCoveted.interested} de olho e ${mostCoveted.treasures} votos de Tesouro.`
-        : "• Mais Disputado: Todos os presentes tiveram torcida equilibrada!";
-      const line2 = biggestTrap
-        ? `• Campeao de Cilada: ${biggestTrap.code} (${biggestTrap.traps} votos de Cilada) — era ${biggestTrap.realName}!`
-        : "• Campeao de Cilada: Ninguem arriscou votar em cilada desta vez!";
-      const line3 = topGuesser
-        ? `• Campeao(a) dos Palpites: ${topGuesser.author} liderou a resenha com ${topGuesser.count} palpite(s) no mural.`
-        : "• Campeao(a) dos Palpites: A familia guardou os palpites para a hora do leilao!";
-
-      doc.text(doc.splitTextToSize(line1, pageWidth - 36)[0], 18, y + 12.5);
-      doc.text(doc.splitTextToSize(line2, pageWidth - 36)[0], 18, y + 18);
-      doc.text(doc.splitTextToSize(line3, pageWidth - 36)[0], 18, y + 23.5);
-
-      y += 34;
-
-      doc.setTextColor(43, 6, 8);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      doc.text("3. O Que Tinha Dentro de Cada Caixa", 14, y);
-      y += 3;
-
-      doc.autoTable({
-        startY: y,
-        head: [["Caixa / Apelido", "O Que Era (Revelado)", "Valor Pago", "Movimento no Site"]],
-        body: rows.length > 0 ? rows : [["-", "Nenhum presente cadastrado", "R$ 0,00", "-"]],
-        theme: "grid",
-        styles: {
-          font: "helvetica",
-          fontSize: 8.5,
-          cellPadding: 2.8,
-          textColor: [35, 35, 35],
-          lineColor: [225, 210, 195],
-          lineWidth: 0.2
-        },
-        headStyles: {
-          fillColor: [68, 12, 17],
-          textColor: [255, 243, 196],
-          fontStyle: "bold"
-        },
-        alternateRowStyles: {
-          fillColor: [253, 250, 246]
-        },
-        columnStyles: {
-          0: { cellWidth: 44, fontStyle: "bold" },
-          1: { cellWidth: 64 },
-          2: { cellWidth: 26, halign: "right", fontStyle: "bold" },
-          3: { cellWidth: 48, textColor: [90, 90, 90] }
-        },
-        foot: [[
-          "TOTAL GERAL",
-          `${lots.length} presente(s) adquiridos`,
-          fmtBRL(totalSpent),
-          balance >= 0 ? `Sobrou ${fmtBRL(balance)}` : `Inteira de ${fmtBRL(Math.abs(balance))}`
-        ]],
-        footStyles: {
-          fillColor: [245, 235, 215],
-          textColor: [43, 6, 8],
-          fontStyle: "bold"
-        },
-        margin: { left: 14, right: 14 }
-      });
-
-      const pageCount = doc.internal.getNumberOfPages();
-      for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.setFont("helvetica", "italic");
-        doc.setFontSize(8);
-        doc.setTextColor(120, 120, 120);
-        doc.text(
-          `Leilao de Natal 2026 • Abner & Lucelia • Pagina ${i} de ${pageCount}`,
-          pageWidth / 2,
-          doc.internal.pageSize.getHeight() - 8,
-          { align: "center" }
-        );
-      }
-
-      doc.save("Boletim_Leilao_Natal_2026.pdf");
-    };
-
-    // =========================================================================
-    // 8. CRACHÁ FIXO, INTERAÇÕES DA FAMÍLIA, FILTROS E BUSCA
-    // =========================================================================
-    function syncIdentityUI(participants) {
-      const pickerEl = document.getElementById("identityPicker");
-      const badgeEl = document.getElementById("identityBadge");
-      const sel = document.getElementById("currentUserSelect");
-
-      if (currentUser && participants.length > 0) {
-        const exact = participants.find(p => p.name.toLowerCase() === currentUser.toLowerCase());
-        if (exact && exact.name !== currentUser) {
-          currentUser = exact.name;
-          localStorage.setItem(USER_STORAGE_KEY, currentUser);
-        }
-      }
-
-      sel.innerHTML = `<option value="">-- Escolha seu nome --</option>` +
-        participants.map(p => `<option value="${escapeHTML(p.name)}" ${p.name === currentUser ? "selected" : ""}>${escapeHTML(p.name)}</option>`).join("");
-
-      if (currentUser && !isChangingUser) {
-        document.getElementById("badgeUserName").textContent = currentUser;
-        pickerEl.classList.add("hidden");
-        badgeEl.classList.remove("hidden");
-      } else {
-        badgeEl.classList.add("hidden");
-        pickerEl.classList.remove("hidden");
-      }
-    }
-
-    window.setCurrentUser = function(name) {
-      currentUser = name;
-      isChangingUser = false;
-      if (name) {
-        localStorage.setItem(USER_STORAGE_KEY, name);
-      } else {
-        localStorage.removeItem(USER_STORAGE_KEY);
-      }
-      syncIdentityUI(state.participants || []);
-      renderLots();
-    };
-
-    window.changeCurrentUser = function() {
-      isChangingUser = true;
-      syncIdentityUI(state.participants || []);
-      const sel = document.getElementById("currentUserSelect");
-      if (sel) sel.focus();
-    };
-
-    window.setFilterMode = function(mode) {
-      filterMode = mode;
-      document.querySelectorAll(".filter-pill").forEach(btn => {
-        const isActive = btn.dataset.filter === mode;
-        btn.className = isActive
-          ? "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition"
-          : "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition";
-      });
-      renderLots();
-    };
-
-    window.setSearchQuery = function(q) {
-      searchQuery = (q || "").trim().toLowerCase();
-      renderLots();
-    };
-
-    window.toggleComments = function(lotId) {
-      expandedComments[lotId] = !expandedComments[lotId];
-      renderLots();
-    };
-
-    window.jumpToLatestGuess = function() {
-      if (!latestGuessLotId) return;
-      switchTab("lots");
-      searchQuery = "";
-      document.getElementById("searchInput").value = "";
-      setFilterMode("discussed");
-      expandedComments[latestGuessLotId] = true;
-      renderLots();
-      setTimeout(() => {
-        const el = document.getElementById("card_" + latestGuessLotId);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.classList.add("highlight-card");
-        }
-      }, 100);
-    };
-
-    window.toggleInterest = async function(lotId) {
-      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para marcar seus favoritos!");
-      const lot = state.lots.find(l => l.id === lotId);
-      if (!lot.interested) lot.interested = [];
-      const idx = lot.interested.indexOf(currentUser);
-      if (idx >= 0) {
-        lot.interested.splice(idx, 1);
-      } else {
-        const totalMyInterests = state.lots.filter(l => (l.interested || []).includes(currentUser)).length;
-        if (totalMyInterests >= 3) {
-          return alert("Você já marcou 3 presentes em 'De Olho'! Desmarque um para escolher outro.");
-        }
-        lot.interested.push(currentUser);
-      }
-      await saveState();
-    };
-
-    window.voteRadar = async function(lotId, type) {
-      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para votar!");
-      const lot = state.lots.find(l => l.id === lotId);
-      if (!lot.votes) lot.votes = {};
-      if (lot.votes[currentUser] === type) {
-        delete lot.votes[currentUser];
-      } else {
-        lot.votes[currentUser] = type;
-      }
-      await saveState();
-    };
-
-    window.addGuess = async function(e, lotId) {
-      e.preventDefault();
-      if (!currentUser) return alert("Escolha seu nome lá em cima primeiro para dar um palpite!");
-      const input = document.getElementById("guessInput_" + lotId);
-      const text = input.value.trim();
-      if (!text) return;
-      const lot = state.lots.find(l => l.id === lotId);
-      if (!lot.guesses) lot.guesses = [];
-      const now = Date.now();
-      lot.guesses.push({ author: currentUser, text, at: now });
-      lot.lastActivityAt = now;
-      expandedComments[lotId] = true;
-      input.value = "";
-      await saveState();
-    };
-
-    // =========================================================================
-    // 9. RENDERIZAÇÃO DA INTERFACE
-    // =========================================================================
-    function fmtBRL(v) {
-      return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    }
-
-    function escapeHTML(str) {
-      return String(str || "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
-    window.switchTab = function(tab) {
-      ["lots", "participants", "rules"].forEach(t => {
-        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
-        const btn = document.getElementById("tab-" + t);
-        btn.className = (t === tab)
-          ? "py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn shimmer-effect transition"
-          : "py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition";
-      });
-    };
-
-    function getLotTimestamp(lot, fallbackIndex) {
-      if (lot.createdAt) return lot.createdAt;
-      const num = parseInt(String(lot.id || "").replace(/\D/g, ""), 10);
-      return isNaN(num) ? fallbackIndex : num;
-    }
-
-    function updateLatestActivityBanner(lots) {
-      let latest = null;
-      lots.forEach((lot, idx) => {
-        const guesses = lot.guesses || [];
-        if (guesses.length === 0) return;
-        const lastG = guesses[guesses.length - 1];
-        const ts = lastG.at || lot.lastActivityAt || (idx + 1);
-        if (!latest || ts >= latest.ts) {
-          latest = { ts, lotId: lot.id, code: lot.code, author: lastG.author, text: lastG.text };
-        }
-      });
-
-      const banner = document.getElementById("latestActivityBanner");
-      if (latest) {
-        latestGuessLotId = latest.lotId;
-        document.getElementById("latestActivityText").innerHTML =
-          `<strong>${escapeHTML(latest.author)}</strong> em <strong>${escapeHTML(latest.code)}</strong>: "${escapeHTML(latest.text)}"`;
-        banner.classList.remove("hidden");
-      } else {
-        latestGuessLotId = null;
-        banner.classList.add("hidden");
-      }
-    }
-
-    function renderAll() {
-      const participants = state.participants || [];
-      const lots = state.lots || [];
-
-      syncIdentityUI(participants);
-      updateCountdownDisplay();
-
-      const paidCount = participants.filter(p => p.paid).length;
-      document.getElementById("countLots").textContent = lots.length;
-      document.getElementById("countPaid").textContent = `${paidCount}/${participants.length}`;
-      document.getElementById("participantsBadge").textContent = `${paidCount} confirmados`;
-
-      updateLatestActivityBanner(lots);
-
-      const revBanner = document.getElementById("revealedBanner");
-      if (state.revealed && state.financialSummary) {
-        revBanner.classList.remove("hidden");
-        document.getElementById("revCollected").textContent = fmtBRL(state.financialSummary.collected);
-        document.getElementById("revSpent").textContent = fmtBRL(state.financialSummary.spent);
-        document.getElementById("revBalance").textContent = fmtBRL(state.financialSummary.balance);
-      } else {
-        revBanner.classList.add("hidden");
-      }
-
-      if (adminPassword) {
-        document.getElementById("countdownEnabledInput").checked = state.countdownEnabled !== false;
-        document.getElementById("auctionDateTimeInput").value = state.auctionDateTime || "2026-12-24T22:00";
-
-        document.getElementById("feeInput").value = state.fee;
-        const cash = paidCount * state.fee;
-        const projected = participants.length * state.fee;
-        const spent = Object.values(decryptedCache).reduce((acc, item) => acc + (item.realPrice || 0), 0);
-        const available = cash - spent;
-
-        document.getElementById("admCash").textContent = fmtBRL(cash);
-        document.getElementById("admProjected").textContent = fmtBRL(projected);
-        document.getElementById("admSpent").textContent = fmtBRL(spent);
-        document.getElementById("admAvailable").textContent = fmtBRL(available);
-
-        document.getElementById("admParticipantsList").innerHTML = participants.length
-          ? participants.map(p => `
-              <div class="flex items-center justify-between bg-black/40 px-3 py-2 rounded-lg border border-white/10 text-xs">
-                <span class="font-medium">${escapeHTML(p.name)}</span>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="togglePaid('${p.id}')" class="px-2 py-1 rounded font-semibold ${p.paid ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-amber-600/20 text-amber-300 border border-amber-500/40'}">
-                    ${p.paid ? '✅ Pago' : '⏳ Pendente'}
-                  </button>
-                  <button onclick="removeParticipant('${p.id}')" class="text-rose-400 hover:text-rose-300 px-1">✕</button>
-                </div>
-              </div>
-            `).join("")
-          : `<p class="text-xs text-amber-200/50 col-span-2">Nenhum participante cadastrado ainda.</p>`;
-
-        document.getElementById("admLotsList").innerHTML = lots.length
-          ? [...lots].reverse().map(l => {
-              const dec = decryptedCache[l.id] || { realName: "Erro ao abrir", realPrice: 0 };
-              return `
-                <div class="flex items-center justify-between gap-2 bg-black/40 px-3 py-2.5 rounded-xl border border-emerald-500/30 text-xs">
-                  <div class="min-w-0">
-                    <p class="font-bold text-[#f5d77f] truncate">${escapeHTML(l.code)} <span class="text-[10px] font-normal text-amber-200/70">(${escapeHTML(l.tier)})</span></p>
-                    <p class="text-emerald-300 font-semibold truncate">🔓 ${escapeHTML(dec.realName)} — ${fmtBRL(dec.realPrice)}</p>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="editLot('${l.id}')" class="text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-1 rounded-lg">✏️ Editar</button>
-                    <button onclick="removeLot('${l.id}')" class="text-rose-400 hover:text-rose-300 px-1.5 py-1">Excluir</button>
-                  </div>
-                </div>
-              `;
-            }).join("")
-          : `<p class="text-xs text-amber-200/50">Nenhum presente cadastrado ainda.</p>`;
-
-        const btnRev = document.getElementById("btnRevealAll");
-        btnRev.textContent = state.revealed
-          ? "🔒 Ocultar Novamente (Voltar ao Modo Misterioso)"
-          : "🎉 Encerrar Brincadeira e Revelar Prestação de Contas";
-      }
-
-      document.getElementById("publicParticipantsList").innerHTML = participants.length
-        ? participants.map(p => `
-            <div class="py-2.5 flex items-center justify-between text-sm">
-              <span class="font-medium">${escapeHTML(p.name)}</span>
-              <span class="text-xs px-2.5 py-1 rounded-full ${p.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-amber-200/60'}">
-                ${p.paid ? '✅ Confirmado' : '⏳ Aguardando'}
-              </span>
-            </div>
-          `).join("")
-        : `<p class="text-xs text-amber-200/60 py-4 text-center">A leiloeira ainda está montando a lista de participantes.</p>`;
-
-      renderLots();
-    }
-
-    function renderLots() {
-      const container = document.getElementById("lotsContainer");
-      const rawLots = state.lots || [];
-      if (rawLots.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-amber-200/60 py-8">Nenhum presente cadastrado ainda. Aguarde a leiloeira preparar as caixas!</p>`;
-        return;
-      }
-
-      const newestIds = new Set(
-        [...rawLots]
-          .map((l, idx) => ({ id: l.id, ts: getLotTimestamp(l, idx) }))
-          .sort((a, b) => b.ts - a.ts)
-          .slice(0, 3)
-          .map(x => x.id)
-      );
-
-      let list = rawLots.map((lot, idx) => {
-        const interested = lot.interested || [];
-        const votes = lot.votes || {};
-        const guesses = lot.guesses || [];
-        const clues = lot.clues || [];
-        const treasures = Object.values(votes).filter(v => v === "treasure").length;
-        const traps = Object.values(votes).filter(v => v === "trap").length;
-        const ts = getLotTimestamp(lot, idx);
-        const lastGuessTs = guesses.length > 0
-          ? (guesses[guesses.length - 1].at || lot.lastActivityAt || ts)
-          : 0;
-
-        return {
-          lot, idx, ts, lastGuessTs, interested, votes, guesses, clues, treasures, traps
-        };
-      });
-
-      if (searchQuery) {
-        list = list.filter(({ lot, clues }) => {
-          const hay = [lot.code, lot.hint, lot.tier, ...clues].join(" ").toLowerCase();
-          return hay.includes(searchQuery);
-        });
-      }
-
-      if (filterMode === "favorites") {
-        if (!currentUser) {
-          container.innerHTML = `<p class="text-center text-xs text-amber-200/75 py-8">Selecione seu nome lá em cima para ver seus presentes favoritos!</p>`;
-          return;
-        }
-        list = list.filter(x => x.interested.includes(currentUser));
-      } else if (filterMode === "forgotten") {
-        list = list.filter(x => x.interested.length === 0 && x.guesses.length === 0 && x.treasures === 0 && x.traps === 0);
-      } else if (filterMode === "discussed") {
-        list = list.filter(x => x.guesses.length > 0).sort((a, b) => b.lastGuessTs - a.lastGuessTs);
-      } else if (filterMode === "coveted") {
-        list.sort((a, b) => ((b.interested.length * 2 + b.treasures) - (a.interested.length * 2 + a.treasures)) || (b.ts - a.ts));
-      } else if (filterMode === "traps") {
-        list.sort((a, b) => (b.traps - a.traps) || (b.ts - a.ts));
-      } else {
-        list.sort((a, b) => b.ts - a.ts);
-      }
-
-      if (list.length === 0) {
-        container.innerHTML = `<p class="text-center text-xs text-amber-200/70 py-8">Nenhum presente encontrado nesse filtro.</p>`;
-        return;
-      }
-
-      container.innerHTML = list.map(({ lot, interested, votes, guesses, clues, treasures, traps }) => {
-        const isInterested = currentUser && interested.includes(currentUser);
-        const myVote = currentUser ? votes[currentUser] : null;
-        const isNew = newestIds.has(lot.id) && !state.revealed;
-        const isCommentsOpen = !!expandedComments[lot.id] || state.revealed;
-
-        const revealedBox = (state.revealed && lot.revealedData) ? `
-          <div class="bg-emerald-950/80 border border-emerald-400/60 rounded-xl p-3 space-y-1">
-            <p class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">🎉 Conteúdo Revelado</p>
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-sm sm:text-base font-bold text-white">${escapeHTML(lot.revealedData.realName)}</p>
-              <span class="text-sm sm:text-base font-bold text-emerald-300 shrink-0">${fmtBRL(lot.revealedData.realPrice)}</span>
-            </div>
-          </div>
-        ` : "";
-
-        const lastGuessPreview = (!isCommentsOpen && guesses.length > 0) ? `
-          <p class="text-[11px] text-amber-200/75 truncate">
-            💬 <strong>${escapeHTML(guesses[guesses.length - 1].author)}:</strong> "${escapeHTML(guesses[guesses.length - 1].text)}"
-          </p>
-        ` : "";
-
-        return `
-          <article id="card_${lot.id}" class="card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3 transition">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="font-serif-gold text-lg sm:text-xl font-bold">${escapeHTML(lot.code)}</h3>
-                  ${isNew ? `<span class="relative overflow-hidden shimmer-effect text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#e5b94c] text-[#240406] font-extrabold">Novo</span>` : ""}
-                </div>
-                ${clues.length > 0 ? `
-                  <div class="flex flex-wrap gap-1.5 mt-1">
-                    ${clues.map(c => `<span class="text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-amber-100">${escapeHTML(c)}</span>`).join("")}
-                  </div>
-                ` : ""}
-              </div>
-              <span class="shrink-0 px-3 py-1 rounded-full text-xs font-bold bg-[#e5b94c]/20 text-[#f5d77f] border border-[#e5b94c]/40">
-                ${state.revealed && lot.revealedData ? fmtBRL(lot.revealedData.realPrice) : escapeHTML(lot.tier)}
-              </span>
-            </div>
-
-            ${revealedBox}
-
-            ${lot.hint ? `
-              <div class="bg-black/30 border-l-2 border-[#e5b94c] px-3 py-1.5 rounded-r-lg">
-                <p class="text-xs text-amber-100/90 italic">"${escapeHTML(lot.hint)}"</p>
-              </div>
-            ` : ""}
-
-            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <button onclick="toggleInterest('${lot.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${isInterested ? 'bg-orange-500/30 border-orange-400 text-orange-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                🔥 De Olho (${interested.length})
-              </button>
-
-              <button onclick="voteRadar('${lot.id}', 'treasure')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'treasure' ? 'bg-cyan-500/30 border-cyan-400 text-cyan-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                💎 Tesouro (${treasures})
-              </button>
-
-              <button onclick="voteRadar('${lot.id}', 'trap')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${myVote === 'trap' ? 'bg-rose-500/30 border-rose-400 text-rose-200' : 'bg-black/30 border-white/15 text-amber-100/80 hover:bg-white/10'}">
-                💣 Cilada (${traps})
-              </button>
-
-              <button onclick="toggleComments('${lot.id}')" class="ml-auto px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${isCommentsOpen ? 'bg-[#e5b94c]/25 border-[#e5b94c] text-[#f5d77f]' : 'bg-black/30 border-white/15 text-amber-100/85 hover:bg-white/10'}">
-                💬 Palpites (${guesses.length}) ${isCommentsOpen ? '▲' : '▼'}
-              </button>
-            </div>
-
-            ${interested.length > 0 ? `
-              <p class="text-[11px] text-orange-300/90">👀 De olho: <strong>${interested.map(escapeHTML).join(", ")}</strong></p>
-            ` : ""}
-
-            ${lastGuessPreview}
-
-            ${isCommentsOpen ? `
-              <div class="border-t border-white/10 pt-2.5 space-y-2">
-                <div class="space-y-1.5 max-h-36 overflow-y-auto">
-                  ${guesses.length > 0
-                    ? guesses.map(g => `
-                        <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg">
-                          <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
-                        </div>
-                      `).join("")
-                    : `<p class="text-[11px] text-amber-200/50">Nenhum palpite ainda. Seja o primeiro a chutar!</p>`
-                  }
-                </div>
-                ${!state.revealed ? `
-                  <form onsubmit="addGuess(event, '${lot.id}')" class="flex gap-2 pt-1">
-                    <input id="guessInput_${lot.id}" type="text" placeholder="O que você acha que tem aqui?" class="flex-1 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
-                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30">Chutar</button>
-                  </form>
-                ` : ""}
-              </div>
-            ` : ""}
-          </article>
-        `;
-      }).join("");
-    }
-
-    startSync();
-  </script>
+  <!-- Ponto de entrada modular -->
+  <script type="module" src="app.js?v=20261203"></script>
 </body>
 </html>
