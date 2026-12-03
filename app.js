@@ -106,7 +106,7 @@ let slideTimer = null;
 window.handleSlideError = function(img) {
   if (!img.dataset.fallbackUsed) {
     img.dataset.fallbackUsed = "1";
-    img.src = "capa.jpg";
+    img.src = "capa1.jpeg";
   }
 };
 
