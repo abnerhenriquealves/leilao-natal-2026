@@ -362,6 +362,7 @@ let ideasCache = [];
 let pollMetaCache = {};
 let editingLotId = null;
 let editingIdeaId = null;
+let ideaLinksDraft = [];
 let pollExtraDrafts = [];
 let isChangingUser = false;
 let filterMode = "recent";
@@ -728,8 +729,185 @@ window.exportAccountabilityPDF = function() {
 };
 
 // =========================================================================
-// 8. CADERNO SECRETO DE IDEIAS & CATEGORIAS
+// 8. CADERNO SECRETO DE IDEIAS, CATEGORIAS & MÚLTIPLOS LINKS DE COMPRA
 // =========================================================================
+function normalizePurchaseUrl(raw) {
+  let trimmed = String(raw || "").trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    if (/^(www\.|[a-z0-9-]+\.[a-z]{2,})/i.test(trimmed)) {
+      trimmed = "https://" + trimmed;
+    } else {
+      return null;
+    }
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.href;
+  } catch {
+    return null;
+  }
+}
+
+function getStoreDisplayInfo(url, customLabel = "") {
+  let host = "";
+  try {
+    host = new URL(url).hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
+    host = "";
+  }
+
+  let icon = "🔗";
+  let autoName = host || "Site de Compra";
+
+  if (host.includes("mercadolivre") || host.includes("mercadolibre")) {
+    icon = "🛒"; autoName = "Mercado Livre";
+  } else if (host.includes("shopee")) {
+    icon = "🛍️"; autoName = "Shopee";
+  } else if (host.includes("amazon")) {
+    icon = "📦"; autoName = "Amazon";
+  } else if (host.includes("magazineluiza") || host.includes("magalu")) {
+    icon = "💙"; autoName = "Magalu";
+  } else if (host.includes("aliexpress")) {
+    icon = "🌏"; autoName = "AliExpress";
+  } else if (host.includes("shein")) {
+    icon = "👗"; autoName = "Shein";
+  } else if (host.includes("kabum")) {
+    icon = "⚡"; autoName = "KaBuM!";
+  } else if (host.includes("americanas")) {
+    icon = "❤️"; autoName = "Americanas";
+  } else if (host.includes("casasbahia")) {
+    icon = "🏠"; autoName = "Casas Bahia";
+  } else if (host.includes("boticario")) {
+    icon = "✨"; autoName = "O Boticário";
+  } else if (host.includes("natura")) {
+    icon = "🌿"; autoName = "Natura";
+  }
+
+  const label = String(customLabel || "").trim() || autoName;
+  return { icon, label, host };
+}
+
+function extractLegacyLinksFromNotes(notes) {
+  const text = String(notes || "");
+  const urlRegex = /https?:\/\/[^\s<>"']+/gi;
+  const matches = text.match(urlRegex) || [];
+  const extractedLinks = [];
+  const seen = new Set();
+
+  matches.forEach(raw => {
+    const cleanHref = normalizePurchaseUrl(raw.replace(/[.,;!?)]+$/, ""));
+    if (cleanHref && !seen.has(cleanHref)) {
+      seen.add(cleanHref);
+      extractedLinks.push({ url: cleanHref, label: "" });
+    }
+  });
+
+  const cleanNotes = text
+    .replace(urlRegex, "")
+    .replace(/^[\s\-–—:|,]+|[\s\-–—:|,]+$/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  return { cleanNotes, extractedLinks };
+}
+
+function getResolvedIdeaLinks(idea) {
+  const savedLinks = Array.isArray(idea.links) ? idea.links : [];
+  const { cleanNotes, extractedLinks } = extractLegacyLinksFromNotes(idea.notes);
+
+  const merged = [];
+  const seen = new Set();
+
+  [...savedLinks, ...extractedLinks].forEach(item => {
+    const href = normalizePurchaseUrl(item && item.url);
+    if (!href || seen.has(href)) return;
+    seen.add(href);
+    const info = getStoreDisplayInfo(href, item.label || "");
+    merged.push({ url: href, label: item.label || "", ...info });
+  });
+
+  // Se houver 2+ links da mesma loja sem rótulo diferente, numera (#1, #2) para diferenciar
+  const labelCounts = {};
+  merged.forEach(m => { labelCounts[m.label] = (labelCounts[m.label] || 0) + 1; });
+  const labelSeen = {};
+  merged.forEach(m => {
+    if (labelCounts[m.label] > 1) {
+      labelSeen[m.label] = (labelSeen[m.label] || 0) + 1;
+      m.displayLabel = `${m.label} #${labelSeen[m.label]}`;
+    } else {
+      m.displayLabel = m.label;
+    }
+  });
+
+  return { links: merged, cleanNotes };
+}
+
+function renderIdeaLinksDraftList() {
+  const container = document.getElementById("ideaLinksDraftList");
+  if (!container) return;
+
+  if (ideaLinksDraft.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = ideaLinksDraft.map((item, idx) => {
+    const info = getStoreDisplayInfo(item.url, item.label);
+    return `
+      <div class="flex items-center justify-between gap-2 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-1.5 text-xs">
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-[#f5d77f] truncate">${info.icon} ${escapeHTML(info.label)}</p>
+          <p class="text-[10px] text-amber-200/65 truncate">${escapeHTML(item.url)}</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer" title="Testar link em nova aba"
+            class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-amber-100 text-[11px] font-semibold">
+            ↗
+          </a>
+          <button type="button" onclick="removeIdeaLinkDraft(${idx})" title="Remover link"
+            class="px-2 py-1 rounded bg-rose-950/80 hover:bg-rose-900 text-rose-300 text-[11px] font-bold">
+            ✕
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.addIdeaLinkDraft = function() {
+  const urlInput = document.getElementById("ideaLinkUrlInput");
+  const labelInput = document.getElementById("ideaLinkLabelInput");
+  const normalized = normalizePurchaseUrl(urlInput.value);
+
+  if (!normalized) {
+    alert("Cole um link válido começando com http:// ou https://");
+    urlInput.focus();
+    return;
+  }
+
+  if (ideaLinksDraft.some(x => x.url === normalized)) {
+    alert("Este link já foi adicionado nesta ideia!");
+    urlInput.value = "";
+    return;
+  }
+
+  ideaLinksDraft.push({
+    url: normalized,
+    label: labelInput.value.trim()
+  });
+
+  urlInput.value = "";
+  labelInput.value = "";
+  renderIdeaLinksDraftList();
+};
+
+window.removeIdeaLinkDraft = function(idx) {
+  ideaLinksDraft.splice(idx, 1);
+  renderIdeaLinksDraftList();
+};
+
 async function persistEncryptedIdeas() {
   if (!adminPassword) return;
   state.encryptedIdeas = await encryptSecret(JSON.stringify(ideasCache), adminPassword);
@@ -765,17 +943,36 @@ window.removeIdeaCategory = async function(catId) {
 window.saveIdea = async function(e) {
   e.preventDefault();
   if (!adminPassword) return;
+
+  // Se houver um link ainda digitado no campo que não foi clicado em "+ Link", inclui automaticamente
+  const pendingUrlEl = document.getElementById("ideaLinkUrlInput");
+  const pendingLabelEl = document.getElementById("ideaLinkLabelInput");
+  if (pendingUrlEl && pendingUrlEl.value.trim()) {
+    const autoUrl = normalizePurchaseUrl(pendingUrlEl.value);
+    if (!autoUrl) {
+      alert("O link digitado no campo de URL não é válido. Corrija ou limpe o campo antes de salvar.");
+      pendingUrlEl.focus();
+      return;
+    }
+    if (!ideaLinksDraft.some(x => x.url === autoUrl)) {
+      ideaLinksDraft.push({ url: autoUrl, label: pendingLabelEl ? pendingLabelEl.value.trim() : "" });
+    }
+    pendingUrlEl.value = "";
+    if (pendingLabelEl) pendingLabelEl.value = "";
+  }
+
   const title = document.getElementById("ideaTitleInput").value.trim();
   const categoryId = document.getElementById("ideaCategorySelect").value;
   const estPrice = parseFloat(document.getElementById("ideaPriceInput").value) || 0;
   const notes = document.getElementById("ideaNotesInput").value.trim();
+  const links = ideaLinksDraft.map(x => ({ url: x.url, label: x.label || "" }));
 
   if (!title) return;
 
   if (editingIdeaId) {
     const idx = ideasCache.findIndex(x => x.id === editingIdeaId);
     if (idx >= 0) {
-      ideasCache[idx] = { ...ideasCache[idx], title, categoryId, estPrice, notes };
+      ideasCache[idx] = { ...ideasCache[idx], title, categoryId, estPrice, notes, links };
     }
     cancelEditIdea();
   } else {
@@ -785,10 +982,13 @@ window.saveIdea = async function(e) {
       categoryId,
       estPrice,
       notes,
+      links,
       purchased: false,
       createdAt: Date.now()
     });
     e.target.reset();
+    ideaLinksDraft = [];
+    renderIdeaLinksDraftList();
   }
 
   await persistEncryptedIdeas();
@@ -798,10 +998,19 @@ window.editIdea = function(id) {
   const idea = ideasCache.find(x => x.id === id);
   if (!idea) return;
   editingIdeaId = id;
+
+  // Migra automaticamente links antigos que estavam na anotação para a lista gerenciável
+  const { links, cleanNotes } = getResolvedIdeaLinks(idea);
+  ideaLinksDraft = links.map(l => ({ url: l.url, label: l.label || "" }));
+
   document.getElementById("ideaTitleInput").value = idea.title || "";
   document.getElementById("ideaCategorySelect").value = idea.categoryId || "cat_unissex";
   document.getElementById("ideaPriceInput").value = idea.estPrice || "";
-  document.getElementById("ideaNotesInput").value = idea.notes || "";
+  document.getElementById("ideaNotesInput").value = cleanNotes;
+  document.getElementById("ideaLinkLabelInput").value = "";
+  document.getElementById("ideaLinkUrlInput").value = "";
+  renderIdeaLinksDraftList();
+
   document.getElementById("ideaFormTitle").textContent = `✏️ Editando Ideia: ${idea.title}`;
   document.getElementById("ideaSubmitBtn").textContent = "💾 Atualizar Ideia";
   document.getElementById("btnCancelEditIdea").classList.remove("hidden");
@@ -810,8 +1019,10 @@ window.editIdea = function(id) {
 
 window.cancelEditIdea = function() {
   editingIdeaId = null;
+  ideaLinksDraft = [];
   const form = document.getElementById("ideaForm");
   if (form) form.reset();
+  renderIdeaLinksDraftList();
   document.getElementById("ideaFormTitle").textContent = "💡 Anotar Ideia de Presente (Secreto)";
   document.getElementById("ideaSubmitBtn").textContent = "🔐 Salvar Ideia no Caderno";
   document.getElementById("btnCancelEditIdea").classList.add("hidden");
@@ -886,7 +1097,7 @@ window.renderAdminIdeas = function() {
       return `
         <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded hover:bg-white/5 cursor-pointer">
           <span class="flex items-center gap-2 min-w-0">
-            <input type="checkbox" value="${idea.id}" class="poll-idea-cb accent-[#e5b94c]">
+            <input type="checkbox" value="${idea.id}" class="poll-idea-cb accent-[#e5b94c] shrink-0">
             <span class="truncate text-white font-medium">${escapeHTML(idea.title)}</span>
           </span>
           <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full ${cat.isDisguise ? 'bg-purple-500/20 text-purple-200' : 'bg-white/10 text-amber-200'}">
@@ -909,23 +1120,39 @@ window.renderAdminIdeas = function() {
 
   listEl.innerHTML = filtered.map(idea => {
     const cat = catMap[idea.categoryId] || { name: "Sem categoria", isDisguise: false };
+    const { links, cleanNotes } = getResolvedIdeaLinks(idea);
+
+    const linksHTML = links.length > 0 ? `
+      <div class="flex flex-wrap gap-1.5 pt-1.5">
+        ${links.map(lnk => `
+          <a href="${escapeHTML(lnk.url)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(lnk.url)}"
+            class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-lg bg-[#e5b94c]/15 hover:bg-[#e5b94c]/25 border border-[#e5b94c]/45 text-[#f5d77f] text-[11px] font-semibold transition">
+            <span class="shrink-0">${lnk.icon}</span>
+            <span class="truncate">${escapeHTML(lnk.displayLabel)}</span>
+            <span class="shrink-0 text-[10px] opacity-80">↗</span>
+          </a>
+        `).join("")}
+      </div>
+    ` : "";
+
     return `
-      <div class="bg-black/40 p-3 rounded-xl border ${idea.purchased ? 'border-emerald-500/40 opacity-80' : 'border-white/10'} space-y-1.5 text-xs">
+      <div class="bg-black/40 p-3 rounded-xl border ${idea.purchased ? 'border-emerald-500/40 opacity-85' : 'border-white/10'} space-y-1.5 text-xs overflow-hidden">
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-bold text-white text-sm">${escapeHTML(idea.title)}</span>
+              <span class="font-bold text-white text-sm break-words">${escapeHTML(idea.title)}</span>
               <span class="text-[10px] px-2 py-0.5 rounded-full ${cat.isDisguise ? 'bg-purple-500/20 text-purple-200' : 'bg-[#e5b94c]/20 text-[#f5d77f]'}">
                 ${escapeHTML(cat.name)}
               </span>
               ${idea.purchased ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">✅ Já Comprado</span>` : ""}
             </div>
             ${idea.estPrice > 0 ? `<p class="text-emerald-300/90 font-semibold mt-0.5">Estimativa: ${fmtBRL(idea.estPrice)}</p>` : ""}
-            ${idea.notes ? `<p class="text-amber-100/75 italic mt-1">📝 ${escapeHTML(idea.notes)}</p>` : ""}
+            ${cleanNotes ? `<p class="text-amber-100/75 italic mt-1 break-words">📝 ${escapeHTML(cleanNotes)}</p>` : ""}
+            ${linksHTML}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="editIdea('${idea.id}')" class="px-2 py-1 rounded bg-white/10 text-amber-200 hover:bg-white/20">✏️</button>
-            <button type="button" onclick="deleteIdea('${idea.id}')" class="px-2 py-1 rounded bg-rose-950/70 text-rose-300 hover:bg-rose-900">✕</button>
+            <button type="button" onclick="editIdea('${idea.id}')" title="Editar ideia e links" class="px-2 py-1 rounded bg-white/10 text-amber-200 hover:bg-white/20">✏️</button>
+            <button type="button" onclick="deleteIdea('${idea.id}')" title="Excluir ideia" class="px-2 py-1 rounded bg-rose-950/70 text-rose-300 hover:bg-rose-900">✕</button>
           </div>
         </div>
         ${!cat.isDisguise && !idea.purchased ? `
@@ -967,9 +1194,10 @@ function renderPollExtraDrafts() {
   const el = document.getElementById("pollExtraDraftList");
   if (!el) return;
   el.innerHTML = pollExtraDrafts.map((item, idx) => `
-    <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-black/50 border border-[#e5b94c]/30 text-amber-100">
-      ${escapeHTML(item.label)} <span class="text-[10px] text-amber-300/70">(${item.isDisguise ? "Disfarce" : "Real"})</span>
-      <button type="button" onclick="removePollExtraDraft(${idx})" class="text-rose-400 font-bold">✕</button>
+    <span class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-black/50 border border-[#e5b94c]/30 text-amber-100 max-w-full">
+      <span class="truncate">${escapeHTML(item.label)}</span>
+      <span class="text-[10px] text-amber-300/70 shrink-0">(${item.isDisguise ? "Disfarce" : "Real"})</span>
+      <button type="button" onclick="removePollExtraDraft(${idx})" class="text-rose-400 font-bold shrink-0">✕</button>
     </span>
   `).join("");
 }
@@ -1051,13 +1279,13 @@ function renderAdminPollSection() {
 
   if (!poll) {
     badge.textContent = "Nenhuma ativa";
-    badge.className = "text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold";
+    badge.className = "text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold shrink-0";
     activeBox.classList.add("hidden");
     return;
   }
 
   badge.textContent = "🟢 Ativa no site";
-  badge.className = "text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-300 font-bold";
+  badge.className = "text-[10px] px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-300 font-bold shrink-0";
   activeBox.classList.remove("hidden");
 
   document.getElementById("admPollQuestion").textContent = poll.question;
@@ -1092,9 +1320,9 @@ function renderAdminPollSection() {
     const isTopReal = rank === 0 && !item.meta.isDisguise && item.total > 0;
     return `
       <div class="bg-black/45 p-2.5 rounded-lg border ${item.meta.isDisguise ? 'border-purple-500/30 opacity-75' : (isTopReal ? 'border-[#e5b94c]' : 'border-white/10')} text-xs space-y-1">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-            <span class="font-bold text-white truncate">${escapeHTML(item.label)}</span>
+            <span class="font-bold text-white break-words">${escapeHTML(item.label)}</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded ${item.meta.isDisguise ? 'bg-purple-500/25 text-purple-200' : 'bg-emerald-500/20 text-emerald-300'}">
               ${item.meta.isDisguise ? '🎭 Disfarce (Ignorar)' : `⭐ ${escapeHTML(item.meta.categoryName || 'Candidato')}`}
             </span>
@@ -1104,7 +1332,7 @@ function renderAdminPollSection() {
         <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
           <div style="width: ${item.approvalPct}%" class="h-full ${item.meta.isDisguise ? 'bg-purple-400' : 'bg-[#e5b94c]'}"></div>
         </div>
-        <p class="text-[11px] text-amber-200/75">
+        <p class="text-[11px] text-amber-200/75 break-words">
           👩 ${item.wVotes} Mulher(es) • 👨 ${item.mVotes} Homem(ns)
           ${item.voterNames.length > 0 ? ` — <em>${item.voterNames.map(escapeHTML).join(", ")}</em>` : ""}
         </p>
@@ -1687,12 +1915,12 @@ function renderAll() {
 
           return `
             <div class="flex items-center justify-between gap-2 bg-black/40 px-3 py-2 rounded-lg border border-white/10 text-xs">
-              <span class="font-medium truncate">${escapeHTML(p.name)}</span>
+              <span class="font-medium truncate min-w-0">${escapeHTML(p.name)}</span>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="cycleParticipantGender('${p.id}')" title="Toque para alternar sexo" class="px-2 py-1 rounded border font-semibold ${gClass}">
+                <button type="button" onclick="cycleParticipantGender('${p.id}')" title="Toque para alternar sexo" class="px-2 py-1 rounded border font-semibold whitespace-nowrap ${gClass}">
                   ${gLabel}
                 </button>
-                <button type="button" onclick="togglePaid('${p.id}')" class="px-2 py-1 rounded font-semibold ${p.paid ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-amber-600/20 text-amber-300 border border-amber-500/40'}">
+                <button type="button" onclick="togglePaid('${p.id}')" class="px-2 py-1 rounded font-semibold whitespace-nowrap ${p.paid ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'bg-amber-600/20 text-amber-300 border border-amber-500/40'}">
                   ${p.paid ? '✅ Pago' : '⏳ Pendente'}
                 </button>
                 <button type="button" onclick="removeParticipant('${p.id}')" class="text-rose-400 hover:text-rose-300 px-1">✕</button>
@@ -1737,7 +1965,7 @@ function renderAll() {
                 <p class="text-emerald-300 font-semibold truncate">🔓 ${escapeHTML(dec.realName)} — ${fmtBRL(dec.realPrice)}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="editLot('${l.id}')" class="text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-1 rounded-lg">✏️ Editar</button>
+                <button type="button" onclick="editLot('${l.id}')" class="text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-1 rounded-lg whitespace-nowrap">✏️ Editar</button>
                 <button type="button" onclick="removeLot('${l.id}')" class="text-rose-400 hover:text-rose-300 px-1.5 py-1">Excluir</button>
               </div>
             </div>
@@ -1748,9 +1976,9 @@ function renderAll() {
 
   document.getElementById("publicParticipantsList").innerHTML = participants.length
     ? participants.map(p => `
-        <div class="py-2.5 flex items-center justify-between text-sm">
-          <span class="font-medium">${escapeHTML(p.name)}</span>
-          <span class="text-xs px-2.5 py-1 rounded-full ${p.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-amber-200/60'}">
+        <div class="py-2.5 flex items-center justify-between text-sm gap-2">
+          <span class="font-medium truncate">${escapeHTML(p.name)}</span>
+          <span class="shrink-0 text-xs px-2.5 py-1 rounded-full ${p.paid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-amber-200/60'}">
             ${p.paid ? '✅ Confirmado' : '⏳ Aguardando'}
           </span>
         </div>
@@ -1867,7 +2095,7 @@ function renderLots() {
 
         ${lot.hint ? `
           <div class="bg-black/30 border-l-2 border-[#e5b94c] px-3 py-1.5 rounded-r-lg">
-            <p class="text-xs text-amber-100/90 italic">"${escapeHTML(lot.hint)}"</p>
+            <p class="text-xs text-amber-100/90 italic break-words">"${escapeHTML(lot.hint)}"</p>
           </div>
         ` : ""}
 
@@ -1908,7 +2136,7 @@ function renderLots() {
 
                     return `
                       <div class="text-xs bg-black/25 px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2">
-                        <div class="min-w-0">
+                        <div class="min-w-0 break-words">
                           <strong class="text-amber-300">${escapeHTML(g.author)}:</strong> <span class="text-amber-100/85">${escapeHTML(g.text)}</span>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
@@ -1929,8 +2157,8 @@ function renderLots() {
             </div>
             ${!state.revealed ? `
               <form onsubmit="addGuess(event, '${lot.id}')" class="flex gap-2 pt-1">
-                <input id="guessInput_${lot.id}" type="text" placeholder="O que você acha que tem aqui?" class="flex-1 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
-                <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30">Chutar</button>
+                <input id="guessInput_${lot.id}" type="text" placeholder="O que você acha que tem aqui?" class="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                <button type="submit" class="shrink-0 px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30">Chutar</button>
               </form>
             ` : ""}
           </div>

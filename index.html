@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261204" />
 </head>
-<body class="pb-20 relative">
+<body class="pb-20 relative overflow-x-hidden">
 
   <!-- Partículas douradas flutuando no fundo -->
   <div id="sparklesLayer" class="sparkles-bg" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
   <!-- Barra Superior -->
   <header class="sticky top-0 z-30 bg-[#1f0305]/95 backdrop-blur-md border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
-      <span class="text-xl">🔨</span>
+      <span class="text-xl shrink-0">🔨</span>
       <span class="font-serif-gold font-bold text-base sm:text-lg tracking-wide truncate">Leilão de Natal 2026</span>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -35,7 +35,7 @@
         class="w-8 h-8 rounded-full border border-[#e5b94c]/40 bg-black/40 text-sm flex items-center justify-center hover:bg-[#e5b94c]/15 transition">
         🔊
       </button>
-      <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition">
+      <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition whitespace-nowrap">
         🔒 Área da Leiloeira
       </button>
     </div>
@@ -59,7 +59,7 @@
         <button type="button" onclick="triggerJingleManual()"
           class="absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full bg-[#1f0305]/85 backdrop-blur-md border border-[#e5b94c]/60 text-[#f5d77f] text-[11px] font-bold shadow-lg hover:bg-[#38080b] transition flex items-center gap-1.5">
           <span>🎺</span>
-          <span>Ouvir Jingle</span>
+          <span id="jingleBtnLabel">Ouvir Jingle</span>
         </button>
 
         <!-- Degradê na base para fundir com o cartão -->
@@ -138,12 +138,12 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- PAINEL DA LEILOEIRA ORGANZADO EM 4 SUB-ABAS                         -->
+    <!-- PAINEL DA LEILOEIRA ORGANIZADO EM 4 SUB-ABAS                        -->
     <!-- =================================================================== -->
-    <section id="adminPanel" class="hidden rounded-2xl p-4 sm:p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-4">
+    <section id="adminPanel" class="hidden rounded-2xl p-3.5 sm:p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-4 overflow-hidden">
       <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3 gap-2">
-        <div>
-          <h2 class="font-serif-gold text-xl font-bold">👑 Painel da Leiloeira (Lucélia)</h2>
+        <div class="min-w-0">
+          <h2 class="font-serif-gold text-lg sm:text-xl font-bold">👑 Painel da Leiloeira (Lucélia)</h2>
           <p class="text-[11px] text-amber-200/70">Ideias, preços e categorias ficam criptografados até o encerramento.</p>
         </div>
         <button onclick="lockAdmin()" class="shrink-0 text-xs bg-red-950 border border-red-700 px-3 py-1.5 rounded-lg text-red-200 hover:bg-red-900">
@@ -179,12 +179,12 @@
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-2">
             <label for="auctionDateTimeInput" class="text-xs text-amber-200/80 shrink-0">Data e hora da festa:</label>
-            <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="flex-1 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
+            <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="w-full sm:flex-1 min-w-0 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
           </div>
         </div>
 
         <div class="space-y-3 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
             <div class="flex items-center gap-2 text-xs">
               <label for="feeInput" class="text-amber-200/80">Taxa/pessoa (R$):</label>
@@ -225,8 +225,8 @@
 
       <!-- SUB-ABA 2: PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO -->
       <div id="admView-participantes" class="hidden space-y-4">
-        <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/30 space-y-3">
-          <div class="flex items-center justify-between">
+        <div class="bg-black/35 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/30 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">⚖️ Termômetro de Equilíbrio do Público</h3>
             <span id="balanceBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100">Calculando...</span>
           </div>
@@ -267,14 +267,14 @@
         <div class="space-y-2.5">
           <h3 class="text-sm font-bold text-[#f5d77f]">👥 Cadastrar & Gerenciar Inscritos</h3>
           <form onsubmit="addParticipant(event)" class="flex flex-col sm:flex-row gap-2">
-            <input id="newPartName" type="text" placeholder="Nome do participante..." required class="flex-1 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
-            <div class="flex gap-2">
-              <select id="newPartGender" class="bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white">
+            <input id="newPartName" type="text" placeholder="Nome do participante..." required class="w-full sm:flex-1 min-w-0 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
+            <div class="flex gap-2 shrink-0">
+              <select id="newPartGender" class="flex-1 sm:flex-initial min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white">
                 <option value="F">👩 Mulher</option>
                 <option value="M">👨 Homem</option>
                 <option value="">⚪ Definir depois</option>
               </select>
-              <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm shrink-0">+ Adicionar</button>
+              <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm shrink-0 whitespace-nowrap">+ Adicionar</button>
             </div>
           </form>
           <div id="admParticipantsList" class="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1"></div>
@@ -283,23 +283,23 @@
 
       <!-- SUB-ABA 3: CADERNO DE IDEIAS & ENQUETE CAMUFLADA -->
       <div id="admView-ideias" class="hidden space-y-5">
-        <div class="bg-black/35 p-4 rounded-xl border border-[#e5b94c]/35 space-y-3">
+        <div class="bg-black/35 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/35 space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
+            <div class="min-w-0">
               <h3 class="text-sm font-bold text-[#f5d77f]">📊 Enquete Camuflada (Janela Flutuante)</h3>
               <p class="text-[11px] text-amber-200/70">Misture ideias reais com itens de <em>Disfarce</em> para sondar a família sem dar na cara.</p>
             </div>
-            <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold">Nenhuma ativa</span>
+            <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold shrink-0">Nenhuma ativa</span>
           </div>
 
           <div id="activePollAdminBox" class="hidden space-y-3 bg-black/45 p-3.5 rounded-xl border border-emerald-500/40">
-            <div class="flex items-start justify-between gap-2">
-              <div>
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div class="min-w-0 flex-1">
                 <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">🟢 Enquete no Ar Agora</p>
-                <p id="admPollQuestion" class="text-sm font-bold text-white"></p>
+                <p id="admPollQuestion" class="text-sm font-bold text-white break-words"></p>
                 <p id="admPollParticipation" class="text-[11px] text-amber-200/80 mt-0.5"></p>
               </div>
-              <button type="button" onclick="closeActivePoll()" class="shrink-0 text-xs bg-rose-950 border border-rose-600/60 text-rose-200 px-2.5 py-1.5 rounded-lg hover:bg-rose-900">
+              <button type="button" onclick="closeActivePoll()" class="shrink-0 text-xs bg-rose-950 border border-rose-600/60 text-rose-200 px-2.5 py-1.5 rounded-lg hover:bg-rose-900 whitespace-nowrap">
                 Encerrar Enquete
               </button>
             </div>
@@ -309,7 +309,7 @@
           <div id="createPollAdminBox" class="space-y-3">
             <div>
               <label class="block text-xs text-amber-200/80 mb-1">Pergunta divertida da enquete (aparece para a família)</label>
-              <input id="pollQuestionInput" type="text" value="🎯 Desafio Rápido: Se fosse para ganhar hoje, quais destes você escolheria?" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <input id="pollQuestionInput" type="text" value="🎯 Desafio Rápido: Se fosse para ganhar hoje, quais destes você escolheria?" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
             </div>
 
             <div class="space-y-1.5">
@@ -321,12 +321,17 @@
 
             <div class="space-y-1.5">
               <p class="text-xs text-amber-200/85 font-semibold">2. Ou adicione opções extras rápidas só para esta enquete (opcional):</p>
-              <div class="flex gap-2">
-                <input id="pollExtraOptionInput" type="text" placeholder="Ex: Pantufa de Capivara..." class="flex-1 bg-black/50 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white" />
-                <label class="flex items-center gap-1 text-[11px] text-amber-200/80 bg-black/40 px-2 rounded-lg border border-white/10 cursor-pointer shrink-0">
-                  <input id="pollExtraIsDisguise" type="checkbox" checked class="accent-[#e5b94c]"> 🎭 Disfarce
-                </label>
-                <button type="button" onclick="addPollExtraDraft()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white font-semibold">+ Incluir</button>
+              <!-- Responsivo: empilha no celular e alinha em 1 linha no computador -->
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="pollExtraOptionInput" type="text" placeholder="Ex: Pantufa de Capivara..." class="w-full sm:flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white" />
+                <div class="flex items-center gap-2 shrink-0">
+                  <label class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-[11px] text-amber-200/85 bg-black/40 px-3 py-2 rounded-lg border border-white/10 cursor-pointer whitespace-nowrap">
+                    <input id="pollExtraIsDisguise" type="checkbox" checked class="accent-[#e5b94c]"> 🎭 Disfarce
+                  </label>
+                  <button type="button" onclick="addPollExtraDraft()" class="shrink-0 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 border border-white/15 text-xs text-white font-semibold whitespace-nowrap">
+                    + Incluir
+                  </button>
+                </div>
               </div>
               <div id="pollExtraDraftList" class="flex flex-wrap gap-1.5"></div>
             </div>
@@ -337,48 +342,79 @@
           </div>
         </div>
 
+        <!-- Categorias de Ideias -->
         <div class="bg-black/30 p-3.5 rounded-xl border border-white/10 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">🏷️ Categorias de Ideias</h3>
           </div>
           <div id="ideaCategoriesTags" class="flex flex-wrap gap-1.5"></div>
-          <form onsubmit="addIdeaCategory(event)" class="flex gap-2 pt-1">
-            <input id="newCategoryName" type="text" placeholder="Nova categoria (ex: 🍳 Cozinha)..." required class="flex-1 bg-black/50 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white" />
-            <label class="flex items-center gap-1 text-[11px] text-amber-200/80 bg-black/40 px-2.5 rounded-lg border border-white/10 cursor-pointer shrink-0">
-              <input id="newCategoryIsDisguise" type="checkbox" class="accent-[#e5b94c]"> 🎭 É Disfarce
-            </label>
-            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold">+ Criar</button>
+          <!-- Responsivo: empilha no celular para o botão + Criar nunca vazar -->
+          <form onsubmit="addIdeaCategory(event)" class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input id="newCategoryName" type="text" placeholder="Nova categoria (ex: 🍳 Cozinha)..." required class="w-full sm:flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white" />
+            <div class="flex items-center gap-2 shrink-0">
+              <label class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-[11px] text-amber-200/85 bg-black/40 px-3 py-2 rounded-lg border border-white/10 cursor-pointer whitespace-nowrap">
+                <input id="newCategoryIsDisguise" type="checkbox" class="accent-[#e5b94c]"> 🎭 É Disfarce
+              </label>
+              <button type="submit" class="shrink-0 px-3.5 py-2 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30 whitespace-nowrap">
+                + Criar
+              </button>
+            </div>
           </form>
         </div>
 
-        <div class="bg-black/30 p-4 rounded-xl border border-[#e5b94c]/25 space-y-3">
-          <div class="flex items-center justify-between">
+        <!-- Formulário de Ideia com Gerenciador de Múltiplos Links -->
+        <div class="bg-black/30 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/25 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 id="ideaFormTitle" class="text-sm font-bold text-[#f5d77f]">💡 Anotar Ideia de Presente (Secreto)</h3>
             <button id="btnCancelEditIdea" type="button" onclick="cancelEditIdea()" class="hidden text-xs text-amber-300 underline">Cancelar edição</button>
           </div>
-          <form id="ideaForm" onsubmit="saveIdea(event)" class="space-y-2.5">
+          <form id="ideaForm" onsubmit="saveIdea(event)" class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="ideaTitleInput" type="text" placeholder="Nome da ideia (ex: Fone Bluetooth)" required class="sm:col-span-2 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-              <select id="ideaCategorySelect" class="bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white"></select>
+              <input id="ideaTitleInput" type="text" placeholder="Nome da ideia (ex: Fone Bluetooth)" required class="sm:col-span-2 w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <select id="ideaCategorySelect" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white"></select>
             </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="ideaPriceInput" type="number" step="0.01" placeholder="Preço est. R$ (opcional)" class="bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-              <input id="ideaNotesInput" type="text" placeholder="Anotação de pesquisa (loja, link, cor, voltagem...)" class="sm:col-span-2 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <input id="ideaPriceInput" type="number" step="0.01" placeholder="Preço est. R$ (opcional)" class="w-full min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
+              <input id="ideaNotesInput" type="text" placeholder="Anotações gerais (cor, tamanho, voltagem, loja...)" class="sm:col-span-2 w-full min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
             </div>
-            <button id="ideaSubmitBtn" type="submit" class="w-full gold-btn py-2 rounded-xl text-xs sm:text-sm">
+
+            <!-- Campo Dedicado para Múltiplos Links de Compra -->
+            <div class="bg-black/40 p-3 rounded-xl border border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-[#e5b94c]">🔗 Links de Sites de Compra (opcional)</label>
+                <span class="text-[10px] text-amber-200/65">Adicione 1 ou mais links para comparar opções</span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="ideaLinkLabelInput" type="text" placeholder="Loja/rótulo (opcional)" class="w-full sm:w-40 shrink-0 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white" />
+                <div class="flex gap-2 flex-1 min-w-0">
+                  <input id="ideaLinkUrlInput" type="url" placeholder="Cole o link https://..." class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white" />
+                  <button type="button" onclick="addIdeaLinkDraft()" class="shrink-0 px-3 py-2 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/45 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30 whitespace-nowrap">
+                    + Link
+                  </button>
+                </div>
+              </div>
+
+              <!-- Lista de links já adicionados à ideia em edição/criação -->
+              <div id="ideaLinksDraftList" class="space-y-1.5"></div>
+            </div>
+
+            <button id="ideaSubmitBtn" type="submit" class="w-full gold-btn py-2.5 rounded-xl text-xs sm:text-sm shadow-lg">
               🔐 Salvar Ideia no Caderno
             </button>
           </form>
         </div>
 
+        <!-- Lista do Caderno de Ideias -->
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 class="text-sm font-bold text-[#f5d77f]">📒 Meu Caderno de Ideias</h3>
-            <select id="filterIdeasCat" onchange="renderAdminIdeas()" class="bg-black/50 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-amber-100">
+            <select id="filterIdeasCat" onchange="renderAdminIdeas()" class="max-w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-amber-100">
               <option value="all">Todas as categorias</option>
             </select>
           </div>
-          <div id="admIdeasList" class="space-y-2"></div>
+          <div id="admIdeasList" class="space-y-2.5"></div>
         </div>
       </div>
 
@@ -389,33 +425,33 @@
         </div>
 
         <div id="lotFormSection" class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra (Presente Secreto)</h3>
             <button id="btnCancelEdit" type="button" onclick="cancelEditLot()" class="hidden text-xs text-amber-300 underline hover:text-white">
               Cancelar edição
             </button>
           </div>
 
-          <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3 bg-black/30 p-4 rounded-xl border border-white/10">
+          <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3 bg-black/30 p-3.5 sm:p-4 rounded-xl border border-white/10">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs text-amber-200/80 mb-1">Apelido Público da Caixa</label>
-                <input id="lotCode" type="text" placeholder="Ex: Presente #06 - Caixa Dourada" required class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+                <input id="lotCode" type="text" placeholder="Ex: Presente #06 - Caixa Dourada" required class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
               </div>
               <div>
                 <label class="block text-xs text-amber-200/80 mb-1">🔒 Descrição Real (Só você vê)</label>
-                <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+                <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs text-amber-200/80 mb-1">🔒 Valor Real Pago (R$)</label>
-                <input id="lotRealPrice" type="number" step="0.01" oninput="autoSelectTier(this.value)" placeholder="Ex: 89.90" required class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
+                <input id="lotRealPrice" type="number" step="0.01" oninput="autoSelectTier(this.value)" placeholder="Ex: 89.90" required class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
               </div>
               <div>
                 <label class="block text-xs text-amber-200/80 mb-1">🔒 Perfil (Secreta)</label>
-                <select id="lotAudienceCat" class="w-full bg-black/50 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-sm text-white">
+                <select id="lotAudienceCat" class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-sm text-white">
                   <option value="unissex">🤝 Unissex</option>
                   <option value="menina">👩 Menina</option>
                   <option value="menino">👨 Menino</option>
@@ -424,7 +460,7 @@
               </div>
               <div>
                 <label class="block text-xs text-amber-200/80 mb-1">Faixa Pública</label>
-                <select id="lotTier" class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-sm text-white">
+                <select id="lotTier" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-sm text-white">
                   <option value="$">$ — Até R$ 35</option>
                   <option value="$$" selected>$$ — R$ 36 a R$ 75</option>
                   <option value="$$$">$$$ — Acima de R$ 75</option>
@@ -456,7 +492,7 @@
 
             <div>
               <label class="block text-xs text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
-              <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
+              <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
             </div>
 
             <button id="lotSubmitBtn" type="submit" class="w-full gold-btn shimmer-effect py-2.5 rounded-xl text-sm shadow-lg">
