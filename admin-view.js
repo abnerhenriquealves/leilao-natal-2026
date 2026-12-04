@@ -17,7 +17,7 @@ import {
   updateFilterScrollUI,
   setCurrentUser
 } from "./ui-helpers.js?v=20261206";
-import { generateAccountabilityPDF } from "./pdf-report.js?v=20261205";
+import { generateAccountabilityPDF } from "./pdf-report.js?v=20261206";
 import { playFanfareSound, launchConfetti } from "./sounds.js?v=20261206";
 
 // =========================================================================
@@ -28,6 +28,8 @@ let editingIdeaId = null;
 let ideaLinksDraft = [];
 let pollExtraDrafts = [];
 let onFullRenderCallback = null;
+let lastThermometerLevel = "neutral";
+let lastSimulatorLevel = "neutral";
 
 export function registerAdminRenderCallback(cb) {
   onFullRenderCallback = cb;
@@ -81,8 +83,8 @@ export function switchAdminTab(tab) {
     if (btn) {
       btn.className =
         t === tab
-          ? "py-2 px-2 rounded-lg text-xs font-bold gold-btn transition"
-          : "py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition";
+          ? "py-1.5 px-2 rounded-lg text-xs font-bold gold-btn transition truncate"
+          : "py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate";
     }
   });
   if (tab === "ideias") {
@@ -479,12 +481,48 @@ export async function removeParticipant(id) {
   }
 }
 
+function evaluateGenderBalance(d) {
+  const knownAudience = d.women + d.men;
+  const genderedGifts = d.cMenina + d.cMenino;
+
+  if (knownAudience === 0 || genderedGifts === 0) {
+    return { status: "ok", missing: null };
+  }
+
+  // Compara a diferença real de presentes (cMenina - cMenino) com a diferença do público (women - men)
+  const audienceGap = d.women - d.men;
+  const giftGap = d.cMenina - d.cMenino;
+  const skew = audienceGap - giftGap; // > 0 faltam femininos | < 0 faltam masculinos
+
+  if (skew >= 2) {
+    return { status: "warning", missing: "fem", deficit: skew };
+  }
+  if (skew <= -2) {
+    return { status: "warning", missing: "masc", deficit: Math.abs(skew) };
+  }
+  return { status: "ok", missing: null };
+}
+
+function setAlertVisuals(cardEl, bannerEl, level, prevLevel) {
+  if (cardEl) {
+    cardEl.dataset.level = level;
+    if (level !== prevLevel && (level === "warning" || level === "danger")) {
+      cardEl.classList.remove("highlight-card");
+      void cardEl.offsetWidth;
+      cardEl.classList.add("highlight-card");
+    }
+  }
+  if (bannerEl) {
+    bannerEl.dataset.level = level;
+  }
+}
+
 function renderBalanceThermometer() {
   const d = computeAudienceDistribution();
   const denomP = d.audienceCount || 1;
 
   document.getElementById("pubGenderSummary").textContent =
-    `Público (sem leiloeira): ${d.women} Mulher(es) (${Math.round((d.women / denomP) * 100)}%) • ${d.men} Homem(ns) (${Math.round((d.men / denomP) * 100)}%)${d.unsetP > 0 ? ` • ${d.unsetP} sem definir` : ""}`;
+    `👥 Público (sem leiloeira): ${d.women} Mulher(es) (${Math.round((d.women / denomP) * 100)}%) • ${d.men} Homem(ns) (${Math.round((d.men / denomP) * 100)}%)${d.unsetP > 0 ? ` • ${d.unsetP} sem definir` : ""}`;
 
   document.getElementById("barWomen").style.width = `${(d.women / denomP) * 100}%`;
   document.getElementById("barMen").style.width = `${(d.men / denomP) * 100}%`;
@@ -492,7 +530,7 @@ function renderBalanceThermometer() {
 
   const denomL = d.totalGifts || 1;
   document.getElementById("giftDistSummary").textContent =
-    `Presentes: ${d.cMenina} Menina • ${d.cMenino} Menino • ${d.cUnissex} Unissex • ${d.cDivertido} Divertido${d.cUnset > 0 ? ` • ${d.cUnset} sem cat.` : ""}`;
+    `🎁 Cesta (${d.totalGifts}): ${d.cMenina} Menina • ${d.cMenino} Menino • ${d.cUnissex} Unissex • ${d.cDivertido} Divertido${d.cUnset > 0 ? ` • ${d.cUnset} sem cat.` : ""}`;
 
   document.getElementById("barGiftMenina").style.width = `${(d.cMenina / denomL) * 100}%`;
   document.getElementById("barGiftMenino").style.width = `${(d.cMenino / denomL) * 100}%`;
@@ -500,34 +538,52 @@ function renderBalanceThermometer() {
   document.getElementById("barGiftDivertido").style.width = `${(d.cDivertido / denomL) * 100}%`;
   document.getElementById("barGiftUnset").style.width = `${(d.cUnset / denomL) * 100}%`;
 
+  const cardEl = document.getElementById("balanceThermometerBox");
   const badge = document.getElementById("balanceBadge");
   const advice = document.getElementById("balanceAdviceBox");
+  let level = "neutral";
 
   if (d.audienceCount === 0 || d.totalGifts === 0) {
     badge.textContent = "Aguardando dados";
-    badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100";
-    advice.textContent =
-      "Cadastre o perfil dos participantes e os presentes para receber recomendações de equilíbrio.";
-    return;
+    badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold";
+    advice.innerHTML = `<p>Cadastre o perfil dos participantes e os presentes para receber recomendações de equilíbrio.</p>`;
+  } else {
+    const evalRes = evaluateGenderBalance(d);
+
+    if (evalRes.status === "warning" && evalRes.missing === "fem") {
+      level = "warning";
+      badge.textContent = "⚠️ DESEQUILÍBRIO";
+      badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold";
+      advice.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-amber-300 mb-1">⚠️ Faltam presentes femininos na cesta</p>
+        <p>Público: <strong>${d.women} mulheres</strong> vs <strong>${d.men} homens</strong>, mas a cesta tem <strong>${d.cMenina} Menina</strong> vs <strong>${d.cMenino} Menino</strong>. Priorize <strong>👩 Menina</strong> ou <strong>🤝 Unissex</strong>!</p>
+      `;
+    } else if (evalRes.status === "warning" && evalRes.missing === "masc") {
+      level = "warning";
+      badge.textContent = "⚠️ DESEQUILÍBRIO";
+      badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold";
+      advice.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-amber-300 mb-1">⚠️ Faltam presentes masculinos na cesta</p>
+        <p>Público: <strong>${d.men} homens</strong> vs <strong>${d.women} mulheres</strong>, mas a cesta tem <strong>${d.cMenino} Menino</strong> vs <strong>${d.cMenina} Menina</strong>. Inclua mais <strong>👨 Menino</strong> ou <strong>🤝 Unissex</strong>!</p>
+      `;
+    } else if (d.cUnset > 0 || d.unsetP > 0) {
+      level = "neutral";
+      badge.textContent = "⏳ Parcial";
+      badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-white/15 text-amber-100 font-bold";
+      advice.innerHTML = `<p>Finalize a classificação dos registros pendentes para ter o diagnóstico completo. Até aqui, a proporção está alinhada.</p>`;
+    } else {
+      level = "ok";
+      badge.textContent = "✅ Equilibrado";
+      badge.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 font-extrabold";
+      advice.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-emerald-300 mb-0.5">✅ Cesta bem equilibrada</p>
+        <p>Proporção alinhada ao grupo (${d.women}M / ${d.men}H) com <strong>${d.cMenina} Menina</strong>, <strong>${d.cMenino} Menino</strong> e <strong>${d.cUnissex + d.cDivertido}</strong> coringas.</p>
+      `;
+    }
   }
 
-  if (d.women > d.men && d.cMenino > d.cMenina) {
-    badge.textContent = "⚠️ Atenção ao Público";
-    badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 font-bold";
-    advice.innerHTML = `⚖️ <strong>Dica de equilíbrio:</strong> Há mais mulheres (<strong>${d.women}</strong>) que homens (<strong>${d.men}</strong>), mas você comprou mais presentes masculinos (${d.cMenino}) que femininos (${d.cMenina}). Priorize itens <strong>👩 Menina</strong> ou <strong>🤝 Unissex</strong> nas próximas compras!`;
-  } else if (d.men > d.women && d.cMenina > d.cMenino) {
-    badge.textContent = "⚠️ Atenção ao Público";
-    badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-200 font-bold";
-    advice.innerHTML = `⚖️ <strong>Dica de equilíbrio:</strong> Há mais homens (<strong>${d.men}</strong>) que mulheres (<strong>${d.women}</strong>), mas há mais presentes femininos (${d.cMenina}) que masculinos (${d.cMenino}). Que tal incluir mais opções <strong>👨 Menino</strong> ou <strong>🤝 Unissex</strong>?`;
-  } else if (d.cUnset > 0 || d.unsetP > 0) {
-    badge.textContent = "⏳ Classificação parcial";
-    badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-amber-100 font-semibold";
-    advice.innerHTML = `Finalize a classificação dos registros pendentes para ter o diagnóstico completo. Até agora, a cesta está bem encaminhada!`;
-  } else {
-    badge.textContent = "✅ Bem Equilibrado";
-    badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold";
-    advice.innerHTML = `🎯 <strong>Ótimo equilíbrio!</strong> A proporção entre presentes específicos (${d.cMenina} Menina / ${d.cMenino} Menino) e coringas (${d.cUnissex} Unissex / ${d.cDivertido} Divertido) está bem alinhada com o grupo.`;
-  }
+  setAlertVisuals(cardEl, advice, level, lastThermometerLevel);
+  lastThermometerLevel = level;
 }
 
 // =========================================================================
@@ -572,15 +628,15 @@ export function renderIdeaSimulator() {
   projEl.textContent = fmtBRL(projectedRemaining);
   projEl.className =
     projectedRemaining >= 0
-      ? "text-xs sm:text-sm font-bold text-emerald-400"
-      : "text-xs sm:text-sm font-bold text-rose-400";
+      ? "text-xs sm:text-sm font-bold text-emerald-400 mt-0.5"
+      : "text-xs sm:text-sm font-bold text-rose-400 mt-0.5";
 
   const extraAudienceCats = selectedIdeas.map(mapIdeaCategoryToAudience);
   const dist = computeAudienceDistribution(extraAudienceCats);
   const denom = dist.totalGifts || 1;
 
   document.getElementById("simGiftDistSummary").textContent =
-    `Cesta projetada (${dist.totalGifts}): ${dist.cMenina} Menina • ${dist.cMenino} Menino • ${dist.cUnissex} Unissex • ${dist.cDivertido} Divertido`;
+    `Cesta (${dist.totalGifts}) vs Grupo (${dist.women}M/${dist.men}H): ${dist.cMenina} Fem • ${dist.cMenino} Masc • ${dist.cUnissex} Unis • ${dist.cDivertido} Div`;
 
   document.getElementById("simBarGiftMenina").style.width = `${(dist.cMenina / denom) * 100}%`;
   document.getElementById("simBarGiftMenino").style.width = `${(dist.cMenino / denom) * 100}%`;
@@ -588,18 +644,64 @@ export function renderIdeaSimulator() {
   document.getElementById("simBarGiftDivertido").style.width = `${(dist.cDivertido / denom) * 100}%`;
   document.getElementById("simBarGiftUnset").style.width = `${(dist.cUnset / denom) * 100}%`;
 
+  const cardEl = document.getElementById("ideaSimulatorBox");
+  const badgeEl = document.getElementById("simStatusBadge");
   const adviceEl = document.getElementById("simBalanceAdvice");
+  let level = "neutral";
+
   if (selectedIdeas.length === 0) {
-    adviceEl.innerHTML = `Toque em <strong>🧮 Simular</strong> nas ideias para testar o impacto no caixa e no equilíbrio.`;
+    if (badgeEl) {
+      badgeEl.textContent = "Aguardando";
+      badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold";
+    }
+    adviceEl.innerHTML = `<p>Toque em <strong>🧮 Simular</strong> nas ideias ao lado para testar o impacto no caixa e no equilíbrio.</p>`;
   } else if (projectedRemaining < 0) {
-    adviceEl.innerHTML = `🚨 <strong>Atenção ao caixa:</strong> Essa combinação ultrapassa o saldo em mãos em <strong>${fmtBRL(Math.abs(projectedRemaining))}</strong>.`;
-  } else if (dist.women > dist.men && dist.cMenino > dist.cMenina) {
-    adviceEl.innerHTML = `⚖️ <strong>Equilíbrio projetado:</strong> Ficaria com mais itens masculinos (${dist.cMenino}) que femininos (${dist.cMenina}) para ${dist.women} mulheres e ${dist.men} homens.`;
-  } else if (dist.men > dist.women && dist.cMenina > dist.cMenino) {
-    adviceEl.innerHTML = `⚖️ <strong>Equilíbrio projetado:</strong> Ficaria com mais itens femininos (${dist.cMenina}) que masculinos (${dist.cMenino}) para ${dist.men} homens e ${dist.women} mulheres.`;
+    level = "danger";
+    if (badgeEl) {
+      badgeEl.textContent = "🚨 SEM SALDO";
+      badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white font-extrabold";
+    }
+    adviceEl.innerHTML = `
+      <p class="font-extrabold uppercase tracking-wide text-rose-300 mb-0.5">🚨 Estouro de caixa na simulação</p>
+      <p>Essa seleção ultrapassa o saldo em mãos em <strong>${fmtBRL(Math.abs(projectedRemaining))}</strong>.</p>
+    `;
   } else {
-    adviceEl.innerHTML = `✅ <strong>Combinação aprovada!</strong> Cabe no caixa (sobra <strong>${fmtBRL(projectedRemaining)}</strong>) e mantém a cesta equilibrada.`;
+    const evalRes = evaluateGenderBalance(dist);
+    if (evalRes.status === "warning" && evalRes.missing === "fem") {
+      level = "warning";
+      if (badgeEl) {
+        badgeEl.textContent = "⚠️ DESEQUILÍBRIO";
+        badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold";
+      }
+      adviceEl.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-amber-300 mb-0.5">⚠️ Faltariam presentes femininos</p>
+        <p>Cesta ficaria com <strong>${dist.cMenina} Fem</strong> vs <strong>${dist.cMenino} Masc</strong> para um grupo de <strong>${dist.women} mulheres</strong> e <strong>${dist.men} homens</strong>.</p>
+      `;
+    } else if (evalRes.status === "warning" && evalRes.missing === "masc") {
+      level = "warning";
+      if (badgeEl) {
+        badgeEl.textContent = "⚠️ DESEQUILÍBRIO";
+        badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold";
+      }
+      adviceEl.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-amber-300 mb-0.5">⚠️ Faltariam presentes masculinos</p>
+        <p>Cesta ficaria com <strong>${dist.cMenino} Masc</strong> vs <strong>${dist.cMenina} Fem</strong> para um grupo de <strong>${dist.men} homens</strong> e <strong>${dist.women} mulheres</strong>.</p>
+      `;
+    } else {
+      level = "ok";
+      if (badgeEl) {
+        badgeEl.textContent = "✅ Aprovada";
+        badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 font-extrabold";
+      }
+      adviceEl.innerHTML = `
+        <p class="font-extrabold uppercase tracking-wide text-emerald-300 mb-0.5">✅ Combinação aprovada</p>
+        <p>Cabe no caixa (sobra <strong>${fmtBRL(projectedRemaining)}</strong>) e mantém a proporção com o grupo.</p>
+      `;
+    }
   }
+
+  setAlertVisuals(cardEl, adviceEl, level, lastSimulatorLevel);
+  lastSimulatorLevel = level;
 }
 
 export function toggleIdeaSimulation(id) {
