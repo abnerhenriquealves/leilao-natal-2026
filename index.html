@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🎄 Leilão de Natal 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -53,6 +55,35 @@
 
     .admin-sticky-col {
       top: var(--admin-sticky-top, 172px);
+    }
+
+    /* Estados visuais de alerta para Termômetro e Simulador */
+    .alert-card[data-level="warning"] {
+      border: 2px solid #fbbf24 !important;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
+    }
+    .alert-card[data-level="danger"] {
+      border: 2px solid #f43f5e !important;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.34);
+    }
+    .alert-card[data-level="ok"] {
+      border: 1px solid rgba(52, 211, 153, 0.5) !important;
+    }
+
+    .alert-banner[data-level="warning"] {
+      background: rgba(120, 53, 15, 0.88);
+      border: 2px solid #fbbf24;
+      color: #fef3c7;
+    }
+    .alert-banner[data-level="danger"] {
+      background: rgba(136, 19, 55, 0.9);
+      border: 2px solid #fb7185;
+      color: #ffe4e6;
+    }
+    .alert-banner[data-level="ok"] {
+      background: rgba(6, 78, 59, 0.55);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #d1fae5;
     }
 
     .shimmer-effect {
@@ -145,8 +176,8 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="muteToggleBtn" onclick="toggleAudioMute()" title="Ativar ou silenciar som"
-          class="mute-toggle-btn w-8 h-8 rounded-lg bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-sm transition">
+        <button type="button" id="btnMuteToggle" onclick="toggleAudioMute()" title="Ativar ou silenciar som"
+          class="w-8 h-8 rounded-lg bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-sm transition">
           🔇
         </button>
 
@@ -329,15 +360,15 @@
         <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
           <!-- Coluna Esquerda Fixa: Termômetro + Novo Participante -->
           <div class="lg:col-span-5 lg:sticky admin-sticky-col space-y-4">
-            <div class="card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3">
+            <div id="balanceThermometerBox" data-level="neutral" class="alert-card card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3 transition-all duration-300">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
                 <h3 class="text-xs sm:text-sm font-bold text-[#f5d77f]">⚖️ Termômetro de Equilíbrio</h3>
-                <span id="balanceBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100">Aguardando dados</span>
+                <span id="balanceBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold">Aguardando dados</span>
               </div>
 
               <div class="bg-black/35 p-2.5 rounded-xl border border-white/10 space-y-1.5">
-                <p id="pubGenderSummary" class="text-[11px] text-amber-100/85"></p>
-                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
+                <p id="pubGenderSummary" class="text-xs text-amber-100/90 font-medium"></p>
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden flex">
                   <div id="barWomen" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
                   <div id="barMen" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
                   <div id="barUnsetGender" class="bg-white/25 h-full transition-all" style="width:0%"></div>
@@ -345,8 +376,8 @@
               </div>
 
               <div class="bg-black/35 p-2.5 rounded-xl border border-white/10 space-y-1.5">
-                <p id="giftDistSummary" class="text-[11px] text-amber-100/85"></p>
-                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
+                <p id="giftDistSummary" class="text-xs text-amber-100/90 font-medium"></p>
+                <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden flex">
                   <div id="barGiftMenina" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
                   <div id="barGiftMenino" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
                   <div id="barGiftUnissex" class="bg-emerald-400 h-full transition-all" style="width:0%"></div>
@@ -355,7 +386,7 @@
                 </div>
               </div>
 
-              <p id="balanceAdviceBox" class="text-[11px] text-amber-100/90 bg-black/45 p-2.5 rounded-xl border border-[#e5b94c]/25 leading-relaxed"></p>
+              <div id="balanceAdviceBox" data-level="neutral" class="alert-banner text-xs sm:text-[13px] text-amber-100/90 bg-black/45 p-3 rounded-xl border border-[#e5b94c]/25 leading-snug transition-all duration-300"></div>
             </div>
 
             <!-- Adicionar Participante -->
@@ -409,16 +440,19 @@
           <!-- Bloco Fixo: Simulador em Tempo Real + Sub-abas (Caderno / Nova Ideia / Enquete) -->
           <div class="sticky admin-sticky-col z-20 lg:col-span-5 space-y-3">
             <!-- Simulador em Tempo Real -->
-            <div id="ideaSimulatorBox" class="card-bg rounded-2xl p-3.5 sm:p-4 gold-border shadow-xl space-y-2.5">
+            <div id="ideaSimulatorBox" data-level="neutral" class="alert-card card-bg rounded-2xl p-3.5 sm:p-4 gold-border shadow-xl space-y-2.5 transition-all duration-300">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#f5d77f]">🧮 Simulador em Tempo Real</span>
-                  <span id="simSelectedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-[#e5b94c]/20 text-[#f5d77f] font-bold">0 marcada(s)</span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#f5d77f] truncate">🧮 Simulador</span>
+                  <span id="simSelectedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-[#e5b94c]/20 text-[#f5d77f] font-bold shrink-0">0 marcada(s)</span>
                 </div>
-                <button type="button" id="btnClearSimulation" onclick="clearIdeaSimulation()"
-                  class="hidden text-[10px] px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/40 text-rose-200 hover:bg-rose-900">
-                  Limpar
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span id="simStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold">Aguardando</span>
+                  <button type="button" id="btnClearSimulation" onclick="clearIdeaSimulation()"
+                    class="hidden text-[10px] px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/40 text-rose-200 hover:bg-rose-900">
+                    Limpar
+                  </button>
+                </div>
               </div>
 
               <div class="grid grid-cols-3 gap-2 text-center">
@@ -437,8 +471,8 @@
               </div>
 
               <div class="space-y-1">
-                <p id="simGiftDistSummary" class="text-[10px] sm:text-[11px] text-amber-100/80 truncate"></p>
-                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden flex">
+                <p id="simGiftDistSummary" class="text-[11px] text-amber-100/85 truncate"></p>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
                   <div id="simBarGiftMenina" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
                   <div id="simBarGiftMenino" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
                   <div id="simBarGiftUnissex" class="bg-emerald-400 h-full transition-all" style="width:0%"></div>
@@ -447,7 +481,7 @@
                 </div>
               </div>
 
-              <p id="simBalanceAdvice" class="text-[10px] sm:text-[11px] text-amber-100/85 bg-black/35 px-2.5 py-1.5 rounded-lg border border-white/10 leading-snug"></p>
+              <div id="simBalanceAdvice" data-level="neutral" class="alert-banner text-xs sm:text-[13px] text-amber-100/90 bg-black/45 p-2.5 sm:p-3 rounded-xl border border-[#e5b94c]/25 leading-snug transition-all duration-300"></div>
             </div>
 
             <!-- Linha de Sub-abas (Caderno / Nova Ideia / Enquete) -->
@@ -467,7 +501,7 @@
             </div>
           </div>
 
-          <!-- Coluna Direita / Área Rolável das Sub-abas de Ideias (SEM space-y para alinhar o topo) -->
+          <!-- Coluna Direita / Área Rolável das Sub-abas de Ideias -->
           <div class="lg:col-span-7">
             <!-- Sub-aba 1: Lista de Ideias Anotadas -->
             <div id="ideasSubView-lista" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
@@ -739,9 +773,9 @@
 
       <!-- Carrossel da Capa -->
       <div id="heroCarousel" class="relative h-44 sm:h-56 rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
-        <img src="assets/capa1.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
-        <img src="assets/capa2.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-        <img src="assets/capa3.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+        <img src="capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
+        <img src="capa2.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+        <img src="capa3.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
         <div class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/45 to-transparent"></div>
         <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
           <div>
@@ -995,9 +1029,9 @@
   <div id="tvAuctionView" class="hidden fixed inset-0 z-50 bg-[#140203] flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
     <!-- Slideshow de Fundo -->
     <div class="absolute inset-0 pointer-events-none">
-      <img src="assets/capa1.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide active" />
-      <img src="assets/capa2.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
-      <img src="assets/capa3.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
+      <img src="capa1.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide active" />
+      <img src="capa2.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
+      <img src="capa3.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
       <div class="absolute inset-0 bg-gradient-to-b from-[#140203]/85 via-[#240406]/65 to-[#140203]/95"></div>
     </div>
 
@@ -1007,24 +1041,27 @@
         <span class="text-2xl">🎄</span>
         <div>
           <h2 class="font-serif-gold text-lg sm:text-2xl font-extrabold">Momento do Leilão</h2>
-          <span id="tvStageStatusBadge" class="inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 text-[#f5d77f] font-bold">
-            🔨 Lances Abertos
-          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="tvStageStatusBadge" class="inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 text-[#f5d77f] font-bold">
+              🔨 Lances Abertos
+            </span>
+            <span id="tvTrackLabel" class="text-[11px] text-amber-200/75">Pronta para tocar</span>
+          </div>
         </div>
       </div>
 
       <!-- Controles de Áudio & Tela Cheia -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button type="button" onclick="tvTogglePlayPause()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
-          ⏯️ Trilha
+        <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
+          <span>▶️</span><span>Tocar Música</span>
         </button>
         <button type="button" onclick="tvNextTrack()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
           ⏭️ Faixa
         </button>
         <div class="hidden sm:flex items-center gap-1.5 bg-black/60 border border-white/20 px-2.5 py-1 rounded-lg text-xs">
           <span>🔉</span>
-          <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="35" oninput="tvChangeVolume(this.value)" class="w-20 accent-[#e5b94c]" />
-          <span id="tvBgmVolumePct" class="text-[11px] text-amber-200 w-8 text-right">35%</span>
+          <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeVolume(this.value)" class="w-20 accent-[#e5b94c]" />
+          <span id="tvBgmVolumePct" class="text-[11px] text-amber-200 w-8 text-right">30%</span>
         </div>
         <button type="button" id="tvFullscreenBtn" onclick="toggleTvFullscreen()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
           ⛶ Tela Cheia
