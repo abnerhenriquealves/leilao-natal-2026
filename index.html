@@ -3,751 +3,1096 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leilão de Natal 2026 — Abner & Lucélia</title>
-
-  <!-- Open Graph para cartão bonito ao compartilhar no WhatsApp -->
-  <meta property="og:title" content="Leilão de Natal 2026 — Abner & Lucélia" />
-  <meta property="og:description" content="Confira os presentes misteriosos, dê seus palpites e prepare suas notas!" />
-  <meta property="og:image" content="capa.jpg" />
-  <meta property="og:type" content="website" />
-
+  <title>🎄 Leilão de Natal 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Bibliotecas para gerar PDF direto no celular -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #240406;
+      --bg-mid: #4a0a0e;
+      --gold-light: #fff3c4;
+      --gold-main: #e5b94c;
+      --gold-dark: #b8861b;
+      --admin-sticky-top: 172px;
+    }
 
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261204" />
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #5c0d12 0%, #2b0507 52%, #180203 100%);
+      color: #fff8eb;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-gold {
+      font-family: 'Cinzel', serif;
+      background: linear-gradient(135deg, #fff3c4 0%, #e5b94c 45%, #c89624 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-btn {
+      background: linear-gradient(135deg, #f5d77f 0%, #e5b94c 50%, #c6921e 100%);
+      color: #240406;
+      box-shadow: 0 4px 16px rgba(229, 185, 76, 0.25);
+    }
+    .gold-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .gold-border {
+      border: 1px solid rgba(229, 185, 76, 0.35);
+    }
+
+    .card-bg {
+      background: rgba(30, 4, 6, 0.85);
+      backdrop-filter: blur(12px);
+    }
+
+    .admin-sticky-col {
+      top: var(--admin-sticky-top, 172px);
+    }
+
+    .shimmer-effect {
+      position: relative;
+      overflow: hidden;
+    }
+    .shimmer-effect::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      animation: shimmerSweep 3.5s infinite;
+    }
+    @keyframes shimmerSweep {
+      100% { transform: translateX(100%); }
+    }
+
+    .sparkle {
+      position: fixed;
+      bottom: -10px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #fff3c4 0%, #e5b94c 70%, transparent 100%);
+      opacity: 0.45;
+      pointer-events: none;
+      animation: floatUp linear infinite;
+      z-index: 0;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      20% { opacity: 0.55; }
+      80% { opacity: 0.35; }
+      100% { transform: translateY(-105vh) scale(1.2); opacity: 0; }
+    }
+
+    .hero-slide, .tv-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 1.1s ease-in-out, transform 7s ease-out;
+      transform: scale(1.02);
+    }
+    .hero-slide.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .tv-slide.active {
+      opacity: 0.42;
+      transform: scale(1.08);
+    }
+
+    .highlight-card {
+      animation: cardPulse 2.2s ease-out;
+    }
+    @keyframes cardPulse {
+      0% { box-shadow: 0 0 0 0 rgba(229, 185, 76, 0.85); border-color: #fff3c4; }
+      50% { box-shadow: 0 0 28px 6px rgba(229, 185, 76, 0.45); border-color: #e5b94c; }
+      100% { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+    }
+
+    .tv-stage-impact {
+      animation: stageShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes stageShake {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="pb-20 relative overflow-x-hidden">
+<body class="selection:bg-[#e5b94c] selection:text-[#240406]">
+  <!-- Partículas douradas de fundo -->
+  <div id="sparklesLayer" aria-hidden="true"></div>
 
-  <!-- Partículas douradas flutuando no fundo -->
-  <div id="sparklesLayer" class="sparkles-bg" aria-hidden="true"></div>
+  <!-- Barra Superior Fixa -->
+  <header id="siteTopBar" class="sticky top-0 z-40 bg-[#1c0204]/95 backdrop-blur-md border-b border-[#e5b94c]/25">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 h-[52px] flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-lg sm:text-xl shrink-0">🎄</span>
+        <h1 class="font-serif-gold text-base sm:text-lg font-extrabold tracking-wide truncate">
+          Leilão de Natal 2026
+        </h1>
+      </div>
 
-  <!-- Barra Superior -->
-  <header class="sticky top-0 z-30 bg-[#1f0305]/95 backdrop-blur-md border-b border-[#e5b94c]/30 px-4 py-3 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2 min-w-0">
-      <span class="text-xl shrink-0">🔨</span>
-      <span class="font-serif-gold font-bold text-base sm:text-lg tracking-wide truncate">Leilão de Natal 2026</span>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <button id="btnMuteToggle" type="button" onclick="handleToggleMute()" title="Ativar ou silenciar efeitos sonoros"
-        class="w-8 h-8 rounded-full border border-[#e5b94c]/40 bg-black/40 text-sm flex items-center justify-center hover:bg-[#e5b94c]/15 transition">
-        🔊
-      </button>
-      <button id="btnAdminToggle" onclick="openAdminModal()" class="text-xs px-3 py-1.5 rounded-full border border-[#e5b94c]/50 text-[#f5d77f] hover:bg-[#e5b94c]/10 transition whitespace-nowrap">
-        🔒 Área da Leiloeira
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="muteToggleBtn" onclick="toggleAudioMute()" title="Ativar ou silenciar som"
+          class="mute-toggle-btn w-8 h-8 rounded-lg bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-sm transition">
+          🔇
+        </button>
+
+        <button type="button" id="btnAdminToggle" onclick="openAdminModal()"
+          class="px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-[#e5b94c]/15 hover:bg-[#e5b94c]/25 border border-[#e5b94c]/45 text-[#f5d77f] transition">
+          🔒 Leiloeira
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Aviso caso o Firebase não esteja configurado -->
-  <div id="configWarning" class="hidden relative z-10 bg-amber-900/90 border-b border-amber-400/50 text-amber-100 text-xs text-center px-4 py-2">
-    ⚠️ <strong>Modo Local:</strong> Configure o Firebase em <code>app.js</code> para sincronizar entre todos os celulares.
-  </div>
+  <!-- Contêiner Principal (max-w-2xl na Vitrine | max-w-6xl no Painel da Leiloeira) -->
+  <main id="mainContainer" class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-24 transition-all duration-300">
 
-  <main class="relative z-10 max-w-2xl mx-auto px-4 pt-5 space-y-5">
+    <!-- ===================================================================== -->
+    <!-- ÁREA EXCLUSIVA DA LEILOEIRA                                           -->
+    <!-- ===================================================================== -->
+    <section id="adminPanel" class="hidden space-y-5">
 
-    <!-- BANNER PRINCIPAL COM CARROSSEL + ZOOM SUAVE + BOTÃO JINGLE -->
-    <section class="rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#38080b] relative">
-      <div id="heroCarousel" class="relative w-full h-56 sm:h-72 overflow-hidden bg-[#2b0608] select-none">
-        <img src="capa1.jpeg" alt="Leilão de Natal 2026 - Capa 1" onerror="handleSlideError(this)" class="hero-slide active" />
-        <img src="capa2.jpeg" alt="Leilão de Natal 2026 - Capa 2" onerror="handleSlideError(this)" class="hero-slide" />
-        <img src="capa3.jpeg" alt="Leilão de Natal 2026 - Capa 3" onerror="handleSlideError(this)" class="hero-slide" />
-
-        <!-- Botão discreto para ouvir o Jingle do Leilão -->
-        <button type="button" onclick="triggerJingleManual()"
-          class="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-full bg-[#1f0305]/85 backdrop-blur-md border border-[#e5b94c]/60 text-[#f5d77f] text-[11px] font-bold shadow-lg hover:bg-[#38080b] transition flex items-center gap-1.5">
-          <span>🎺</span>
-          <span id="jingleBtnLabel">Ouvir Jingle</span>
-        </button>
-
-        <!-- Degradê na base para fundir com o cartão -->
-        <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#38080b] via-[#38080b]/70 to-transparent pointer-events-none"></div>
-
-        <!-- Bolinhas indicadoras do carrossel -->
-        <div id="heroDots" class="absolute bottom-2.5 inset-x-0 flex justify-center gap-1.5 z-10">
-          <button type="button" onclick="goToSlide(0)" aria-label="Slide 1" class="hero-dot w-5 h-1.5 rounded-full bg-[#e5b94c] transition-all"></button>
-          <button type="button" onclick="goToSlide(1)" aria-label="Slide 2" class="hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all"></button>
-          <button type="button" onclick="goToSlide(2)" aria-label="Slide 3" class="hero-dot w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/70 transition-all"></button>
-        </div>
-      </div>
-
-      <div class="px-5 pt-2 pb-5 text-center space-y-1.5 bg-gradient-to-b from-[#38080b] to-[#290507]">
-        <p class="text-[11px] uppercase tracking-[0.25em] text-[#e5b94c] font-semibold">Edição Especial em Família</p>
-        <h1 class="font-serif-gold text-3xl sm:text-4xl font-bold drop-shadow">Leilão de Natal 2026</h1>
-        <p class="text-xs sm:text-sm text-amber-100/85">Abner & Lucélia • Prepare seus palpites e guarde bem suas notas!</p>
-      </div>
-    </section>
-
-    <!-- CONTAGEM REGRESSIVA -->
-    <section id="countdownSection" class="hidden card-bg rounded-2xl p-4 gold-border shadow-lg text-center space-y-2.5">
-      <p id="countdownHeader" class="text-[11px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">⏳ Contagem Regressiva para Bater o Martelo</p>
-
-      <div id="countdownGrid" class="grid grid-cols-4 gap-2 max-w-md mx-auto">
-        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
-          <p id="cdDays" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Dias</p>
-        </div>
-        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
-          <p id="cdHours" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Horas</p>
-        </div>
-        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
-          <p id="cdMinutes" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Min</p>
-        </div>
-        <div class="bg-black/40 border border-[#e5b94c]/25 rounded-xl py-2 px-1">
-          <p id="cdSeconds" class="font-serif-gold text-xl sm:text-2xl font-bold leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-amber-200/70 mt-1">Seg</p>
-        </div>
-      </div>
-
-      <div id="countdownLiveMsg" class="hidden py-1">
-        <p class="font-serif-gold text-xl sm:text-2xl font-bold">🔨 Chegou a hora! Prepare suas notas!</p>
-        <p class="text-xs text-amber-100/80 mt-0.5">O leilão vai começar — boa sorte nos lances!</p>
-      </div>
-
-      <p id="countdownDateLabel" class="text-[11px] text-amber-200/65"></p>
-    </section>
-
-    <!-- BANNER DE PRESTAÇÃO DE CONTAS (Quando revelado) -->
-    <section id="revealedBanner" class="hidden rounded-2xl p-5 gold-border bg-gradient-to-br from-[#4a1216] to-[#260507] shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3">
-        <div>
-          <span class="text-xs uppercase tracking-wider text-[#e5b94c] font-semibold">Leilão Encerrado</span>
-          <h2 class="font-serif-gold text-2xl font-bold">Prestação de Contas Oficial</h2>
-        </div>
-        <span class="text-3xl">📜</span>
-      </div>
-      <div class="grid grid-cols-3 gap-2 text-center">
-        <div class="bg-black/30 rounded-xl p-3">
-          <p class="text-[11px] text-amber-200/70">Arrecadado</p>
-          <p id="revCollected" class="text-base sm:text-lg font-bold text-emerald-400">R$ 0,00</p>
-        </div>
-        <div class="bg-black/30 rounded-xl p-3">
-          <p class="text-[11px] text-amber-200/70">Total Gasto</p>
-          <p id="revSpent" class="text-base sm:text-lg font-bold text-amber-300">R$ 0,00</p>
-        </div>
-        <div class="bg-black/30 rounded-xl p-3">
-          <p class="text-[11px] text-amber-200/70">Saldo Final</p>
-          <p id="revBalance" class="text-base sm:text-lg font-bold text-white">R$ 0,00</p>
-        </div>
-      </div>
-      <p class="text-xs text-amber-100/80 text-center">Todos os presentes abaixo foram destravados pela leiloeira com os valores reais pagos.</p>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- PAINEL DA LEILOEIRA ORGANIZADO EM 4 SUB-ABAS                        -->
-    <!-- =================================================================== -->
-    <section id="adminPanel" class="hidden rounded-2xl p-3.5 sm:p-5 border-2 border-[#e5b94c] bg-[#1e0406] shadow-2xl space-y-4 overflow-hidden">
-      <div class="flex items-center justify-between border-b border-[#e5b94c]/30 pb-3 gap-2">
-        <div class="min-w-0">
-          <h2 class="font-serif-gold text-lg sm:text-xl font-bold">👑 Painel da Leiloeira (Lucélia)</h2>
-          <p class="text-[11px] text-amber-200/70">Ideias, preços e categorias ficam criptografados até o encerramento.</p>
-        </div>
-        <button onclick="lockAdmin()" class="shrink-0 text-xs bg-red-950 border border-red-700 px-3 py-1.5 rounded-lg text-red-200 hover:bg-red-900">
-          Bloquear
-        </button>
-      </div>
-
-      <!-- 4 Sub-abas da Leiloeira -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-black/40 p-1.5 rounded-xl border border-[#e5b94c]/25">
-        <button type="button" onclick="switchAdminTab('caixa')" id="admTab-caixa" class="py-2 px-2 rounded-lg text-xs font-bold gold-btn transition">
-          💰 Caixa & Festa
-        </button>
-        <button type="button" onclick="switchAdminTab('participantes')" id="admTab-participantes" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
-          👥 Participantes
-        </button>
-        <button type="button" onclick="switchAdminTab('ideias')" id="admTab-ideias" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
-          💡 Ideias & Enquete
-        </button>
-        <button type="button" onclick="switchAdminTab('presentes')" id="admTab-presentes" class="py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition">
-          🎁 Presentes (<span id="admCountLots">0</span>)
-        </button>
-      </div>
-
-      <!-- SUB-ABA 1: CAIXA & FESTA -->
-      <div id="admView-caixa" class="space-y-4">
-        <div class="space-y-2.5 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">⏳ Relógio do Leilão</span>
-            <label class="flex items-center gap-2 text-xs text-amber-100 cursor-pointer">
-              <input id="countdownEnabledInput" type="checkbox" onchange="saveCountdownSettings()" class="accent-[#e5b94c] w-4 h-4">
-              <span>Mostrar contagem regressiva no site</span>
-            </label>
-          </div>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <label for="auctionDateTimeInput" class="text-xs text-amber-200/80 shrink-0">Data e hora da festa:</label>
-            <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()" class="w-full sm:flex-1 min-w-0 bg-black/50 border border-[#e5b94c]/40 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-white" />
-          </div>
-        </div>
-
-        <div class="space-y-3 bg-black/30 p-3.5 rounded-xl border border-[#e5b94c]/25">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[#e5b94c]">Orçamento Real</span>
-            <div class="flex items-center gap-2 text-xs">
-              <label for="feeInput" class="text-amber-200/80">Taxa/pessoa (R$):</label>
-              <input id="feeInput" type="number" step="1" onchange="updateFee(this.value)" class="w-20 bg-black/40 border border-[#e5b94c]/40 rounded px-2 py-1 text-right text-white font-semibold" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-              <p class="text-[11px] text-amber-200/70">Em Caixa (Pagos)</p>
-              <p id="admCash" class="text-sm font-bold text-emerald-400">R$ 0,00</p>
-            </div>
-            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-              <p class="text-[11px] text-amber-200/70">Projetado Total</p>
-              <p id="admProjected" class="text-sm font-bold text-amber-200">R$ 0,00</p>
-            </div>
-            <div class="bg-black/40 p-2.5 rounded-xl border border-white/10">
-              <p class="text-[11px] text-amber-200/70">Já Gasto</p>
-              <p id="admSpent" class="text-sm font-bold text-rose-400">R$ 0,00</p>
-            </div>
-            <div class="bg-black/40 p-2.5 rounded-xl border border-[#e5b94c]/40">
-              <p class="text-[11px] text-[#e5b94c]">Disponível Hoje</p>
-              <p id="admAvailable" class="text-sm font-bold text-white">R$ 0,00</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-2.5 pt-1">
-          <button id="btnRevealAll" onclick="toggleRevealAuction()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
-            🎉 Encerrar Brincadeira e Revelar Prestação de Contas
-          </button>
-
-          <button type="button" onclick="exportAccountabilityPDF()" class="w-full py-3 px-4 rounded-xl gold-btn shimmer-effect text-sm shadow-lg transition flex items-center justify-center gap-2">
-            📄 Baixar Boletim em PDF (WhatsApp)
-          </button>
-          <p class="text-[11px] text-center text-amber-200/60">Baixe o PDF para conferir a prévia a qualquer momento ou mandar no grupo da família no final.</p>
-        </div>
-      </div>
-
-      <!-- SUB-ABA 2: PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO -->
-      <div id="admView-participantes" class="hidden space-y-4">
-        <div class="bg-black/35 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/30 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">⚖️ Termômetro de Equilíbrio do Público</h3>
-            <span id="balanceBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100">Calculando...</span>
+      <!-- Cabeçalho Mestre Fixo do Painel da Leiloeira -->
+      <div id="adminMasterHeader" class="sticky top-[52px] z-30 card-bg rounded-2xl p-2.5 sm:px-4 sm:py-3 gold-border shadow-2xl space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <h2 class="font-serif-gold text-base sm:text-lg font-extrabold flex items-center gap-1.5 shrink-0">
+              <span>👑</span> Painel da Leiloeira
+            </h2>
+            <span class="hidden md:inline-block text-[11px] text-amber-200/70 border-l border-white/15 pl-2.5 truncate">
+              Dados protegidos por criptografia até o encerramento
+            </span>
           </div>
 
-          <div class="space-y-1">
-            <div class="flex justify-between text-[11px] text-amber-100/85">
-              <span id="pubGenderSummary">Público: 0 Mulheres • 0 Homens</span>
-            </div>
-            <div class="w-full h-3 rounded-full bg-black/60 overflow-hidden flex border border-white/10">
-              <div id="barWomen" style="width: 50%" class="bg-pink-500 transition-all" title="Mulheres"></div>
-              <div id="barMen" style="width: 50%" class="bg-sky-500 transition-all" title="Homens"></div>
-              <div id="barUnsetGender" style="width: 0%" class="bg-neutral-500 transition-all" title="Sem sexo definido"></div>
-            </div>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between text-[11px] text-amber-100/85 flex-wrap gap-1">
-              <span id="giftDistSummary">Presentes: 0 Menina • 0 Menino • 0 Unissex • 0 Divertidos</span>
-            </div>
-            <div class="w-full h-3 rounded-full bg-black/60 overflow-hidden flex border border-white/10">
-              <div id="barGiftMenina" style="width: 0%" class="bg-pink-500 transition-all" title="Menina"></div>
-              <div id="barGiftMenino" style="width: 0%" class="bg-sky-500 transition-all" title="Menino"></div>
-              <div id="barGiftUnissex" style="width: 0%" class="bg-emerald-500 transition-all" title="Unissex"></div>
-              <div id="barGiftDivertido" style="width: 0%" class="bg-amber-400 transition-all" title="Divertidos"></div>
-              <div id="barGiftUnset" style="width: 0%" class="bg-neutral-500 transition-all" title="Sem categoria"></div>
-            </div>
-          </div>
-
-          <div id="balanceAdviceBox" class="bg-black/40 border-l-2 border-[#e5b94c] px-3 py-2 rounded-r-lg text-xs text-amber-100/90">
-            Cadastre o perfil dos participantes e os presentes para receber recomendações de equilíbrio.
-          </div>
-        </div>
-
-        <div id="unsetGenderAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
-          ⚠️ <strong id="unsetGenderCount">0</strong> participante(s) ainda estão sem sexo definido. Toque no botão <span class="px-1.5 py-0.5 rounded bg-white/10 font-semibold">⚪ Definir</span> ao lado do nome para ajustar.
-        </div>
-
-        <div class="space-y-2.5">
-          <h3 class="text-sm font-bold text-[#f5d77f]">👥 Cadastrar & Gerenciar Inscritos</h3>
-          <form onsubmit="addParticipant(event)" class="flex flex-col sm:flex-row gap-2">
-            <input id="newPartName" type="text" placeholder="Nome do participante..." required class="w-full sm:flex-1 min-w-0 bg-black/40 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white placeholder-amber-200/40" />
-            <div class="flex gap-2 shrink-0">
-              <select id="newPartGender" class="flex-1 sm:flex-initial min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white">
-                <option value="F">👩 Mulher</option>
-                <option value="M">👨 Homem</option>
-                <option value="">⚪ Definir depois</option>
-              </select>
-              <button type="submit" class="gold-btn px-4 py-2 rounded-lg text-sm shrink-0 whitespace-nowrap">+ Adicionar</button>
-            </div>
-          </form>
-          <div id="admParticipantsList" class="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <!-- SUB-ABA 3: CADERNO DE IDEIAS & ENQUETE CAMUFLADA -->
-      <div id="admView-ideias" class="hidden space-y-5">
-        <div class="bg-black/35 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/35 space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="min-w-0">
-              <h3 class="text-sm font-bold text-[#f5d77f]">📊 Enquete Camuflada (Janela Flutuante)</h3>
-              <p class="text-[11px] text-amber-200/70">Misture ideias reais com itens de <em>Disfarce</em> para sondar a família sem dar na cara.</p>
-            </div>
-            <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold shrink-0">Nenhuma ativa</span>
-          </div>
-
-          <div id="activePollAdminBox" class="hidden space-y-3 bg-black/45 p-3.5 rounded-xl border border-emerald-500/40">
-            <div class="flex items-start justify-between gap-2 flex-wrap">
-              <div class="min-w-0 flex-1">
-                <p class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">🟢 Enquete no Ar Agora</p>
-                <p id="admPollQuestion" class="text-sm font-bold text-white break-words"></p>
-                <p id="admPollParticipation" class="text-[11px] text-amber-200/80 mt-0.5"></p>
-              </div>
-              <button type="button" onclick="closeActivePoll()" class="shrink-0 text-xs bg-rose-950 border border-rose-600/60 text-rose-200 px-2.5 py-1.5 rounded-lg hover:bg-rose-900 whitespace-nowrap">
-                Encerrar Enquete
-              </button>
-            </div>
-            <div id="admPollResultsList" class="space-y-2"></div>
-          </div>
-
-          <div id="createPollAdminBox" class="space-y-3">
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">Pergunta divertida da enquete (aparece para a família)</label>
-              <input id="pollQuestionInput" type="text" value="🎯 Desafio Rápido: Se fosse para ganhar hoje, quais destes você escolheria?" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-            </div>
-
-            <div class="space-y-1.5">
-              <p class="text-xs text-amber-200/85 font-semibold">1. Selecione itens do seu Caderno de Ideias (reais + disfarces):</p>
-              <div id="pollIdeaChecklist" class="max-h-40 overflow-y-auto space-y-1 bg-black/40 p-2.5 rounded-lg border border-white/10 text-xs">
-                <p class="text-amber-200/50">Cadastre ideias abaixo primeiro para marcá-las aqui.</p>
-              </div>
-            </div>
-
-            <div class="space-y-1.5">
-              <p class="text-xs text-amber-200/85 font-semibold">2. Ou adicione opções extras rápidas só para esta enquete (opcional):</p>
-              <!-- Responsivo: empilha no celular e alinha em 1 linha no computador -->
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input id="pollExtraOptionInput" type="text" placeholder="Ex: Pantufa de Capivara..." class="w-full sm:flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white" />
-                <div class="flex items-center gap-2 shrink-0">
-                  <label class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-[11px] text-amber-200/85 bg-black/40 px-3 py-2 rounded-lg border border-white/10 cursor-pointer whitespace-nowrap">
-                    <input id="pollExtraIsDisguise" type="checkbox" checked class="accent-[#e5b94c]"> 🎭 Disfarce
-                  </label>
-                  <button type="button" onclick="addPollExtraDraft()" class="shrink-0 px-3.5 py-2 rounded-lg bg-white/15 hover:bg-white/25 border border-white/15 text-xs text-white font-semibold whitespace-nowrap">
-                    + Incluir
-                  </button>
-                </div>
-              </div>
-              <div id="pollExtraDraftList" class="flex flex-wrap gap-1.5"></div>
-            </div>
-
-            <button type="button" onclick="launchPoll()" class="w-full gold-btn shimmer-effect py-2.5 rounded-xl text-xs sm:text-sm shadow-lg">
-              🚀 Lançar Enquete Flutuante no Site
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="switchMainView('public')"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 transition">
+              👁️ Vitrine
+            </button>
+            <button type="button" onclick="openTvMode()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 transition">
+              📺 Modo TV
+            </button>
+            <button type="button" onclick="lockAdmin()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 transition">
+              🚪 Sair
             </button>
           </div>
         </div>
 
-        <!-- Categorias de Ideias -->
-        <div class="bg-black/30 p-3.5 rounded-xl border border-white/10 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[#e5b94c]">🏷️ Categorias de Ideias</h3>
-          </div>
-          <div id="ideaCategoriesTags" class="flex flex-wrap gap-1.5"></div>
-          <!-- Responsivo: empilha no celular para o botão + Criar nunca vazar -->
-          <form onsubmit="addIdeaCategory(event)" class="flex flex-col sm:flex-row gap-2 pt-1">
-            <input id="newCategoryName" type="text" placeholder="Nova categoria (ex: 🍳 Cozinha)..." required class="w-full sm:flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white" />
-            <div class="flex items-center gap-2 shrink-0">
-              <label class="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 text-[11px] text-amber-200/85 bg-black/40 px-3 py-2 rounded-lg border border-white/10 cursor-pointer whitespace-nowrap">
-                <input id="newCategoryIsDisguise" type="checkbox" class="accent-[#e5b94c]"> 🎭 É Disfarce
+        <!-- 4 Abas Principais -->
+        <nav class="grid grid-cols-4 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+          <button type="button" id="admTab-caixa" onclick="switchAdminTab('caixa')"
+            class="py-1.5 px-2 rounded-lg text-xs font-bold gold-btn transition truncate">
+            💰 Caixa
+          </button>
+          <button type="button" id="admTab-participantes" onclick="switchAdminTab('participantes')"
+            class="py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            👥 Grupo
+          </button>
+          <button type="button" id="admTab-ideias" onclick="switchAdminTab('ideias')"
+            class="py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            💡 Ideias
+          </button>
+          <button type="button" id="admTab-presentes" onclick="switchAdminTab('presentes')"
+            class="py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            🎁 Comprados
+          </button>
+        </nav>
+      </div>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 1: CAIXA, DOAÇÕES & ENCERRAMENTO                                -->
+      <!-- ------------------------------------------------------------------- -->
+      <div id="admView-caixa">
+        <div class="space-y-5">
+          <!-- Faixa Superior: Indicadores Financeiros -->
+          <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-[#f5d77f]">💰 Saúde Financeira do Leilão</h3>
+                <p id="admCashBreakdown" class="text-[11px] text-amber-200/75 mt-0.5"></p>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-amber-100 bg-black/50 px-3 py-1.5 rounded-xl border border-[#e5b94c]/30">
+                <span>Taxa por pessoa (R$):</span>
+                <input id="feeInput" type="number" step="1" min="0" onchange="updateFee(this.value)"
+                  class="w-16 bg-transparent font-extrabold text-[#f5d77f] text-right focus:outline-none" />
               </label>
-              <button type="submit" class="shrink-0 px-3.5 py-2 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/40 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30 whitespace-nowrap">
-                + Criar
-              </button>
             </div>
-          </form>
-        </div>
 
-        <!-- Formulário de Ideia com Gerenciador de Múltiplos Links -->
-        <div class="bg-black/30 p-3.5 sm:p-4 rounded-xl border border-[#e5b94c]/25 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 id="ideaFormTitle" class="text-sm font-bold text-[#f5d77f]">💡 Anotar Ideia de Presente (Secreto)</h3>
-            <button id="btnCancelEditIdea" type="button" onclick="cancelEditIdea()" class="hidden text-xs text-amber-300 underline">Cancelar edição</button>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-black/45 p-3 rounded-xl border border-emerald-500/25">
+                <p class="text-[10px] uppercase tracking-wider text-amber-200/70">Em Caixa Hoje</p>
+                <p id="admCash" class="text-base sm:text-xl font-extrabold text-emerald-300 mt-0.5">R$ 0,00</p>
+              </div>
+              <div class="bg-black/45 p-3 rounded-xl border border-white/10">
+                <p class="text-[10px] uppercase tracking-wider text-amber-200/70">Total Previsto</p>
+                <p id="admProjected" class="text-base sm:text-xl font-extrabold text-amber-200 mt-0.5">R$ 0,00</p>
+              </div>
+              <div class="bg-black/45 p-3 rounded-xl border border-rose-500/25">
+                <p class="text-[10px] uppercase tracking-wider text-amber-200/70">Já Gasto</p>
+                <p id="admSpent" class="text-base sm:text-xl font-extrabold text-rose-300 mt-0.5">R$ 0,00</p>
+              </div>
+              <div class="bg-black/45 p-3 rounded-xl border border-[#e5b94c]/50">
+                <p class="text-[10px] uppercase tracking-wider text-[#f5d77f]">Disponível Hoje</p>
+                <p id="admAvailable" class="text-base sm:text-xl font-extrabold text-[#f5d77f] mt-0.5">R$ 0,00</p>
+              </div>
+            </div>
           </div>
-          <form id="ideaForm" onsubmit="saveIdea(event)" class="space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="ideaTitleInput" type="text" placeholder="Nome da ideia (ex: Fone Bluetooth)" required class="sm:col-span-2 w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-              <select id="ideaCategorySelect" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-white"></select>
-            </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="ideaPriceInput" type="number" step="0.01" placeholder="Preço est. R$ (opcional)" class="w-full min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-              <input id="ideaNotesInput" type="text" placeholder="Anotações gerais (cor, tamanho, voltagem, loja...)" class="sm:col-span-2 w-full min-w-0 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs sm:text-sm text-white" />
-            </div>
-
-            <!-- Campo Dedicado para Múltiplos Links de Compra -->
-            <div class="bg-black/40 p-3 rounded-xl border border-white/10 space-y-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-[#e5b94c]">🔗 Links de Sites de Compra (opcional)</label>
-                <span class="text-[10px] text-amber-200/65">Adicione 1 ou mais links para comparar opções</span>
+          <!-- Grade Inferior Equilibrada (2 Colunas no PC) -->
+          <div class="space-y-5 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+            <!-- Esquerda: Patrocínios & Doações Extras -->
+            <div class="lg:col-span-6 card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <h3 class="text-sm font-bold text-emerald-300">💝 Patrocínios & Doações Extras</h3>
+                <span id="admDonationsTotal" class="text-xs font-bold text-emerald-300 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-500/30">R$ 0,00</span>
               </div>
 
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input id="ideaLinkLabelInput" type="text" placeholder="Loja/rótulo (opcional)" class="w-full sm:w-40 shrink-0 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white" />
-                <div class="flex gap-2 flex-1 min-w-0">
-                  <input id="ideaLinkUrlInput" type="url" placeholder="Cole o link https://..." class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white" />
-                  <button type="button" onclick="addIdeaLinkDraft()" class="shrink-0 px-3 py-2 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/45 text-[#f5d77f] text-xs font-semibold hover:bg-[#e5b94c]/30 whitespace-nowrap">
-                    + Link
+              <form onsubmit="addDonation(event)" class="space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                  <input id="donationDonorName" type="text" required placeholder="Nome (ex: Vovó)"
+                    class="col-span-2 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                  <input id="donationAmount" type="number" step="0.01" min="1" required placeholder="Valor R$"
+                    class="bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                </div>
+                <div class="flex gap-2">
+                  <input id="donationNote" type="text" placeholder="Observação opcional (ex: reforço para caixa)"
+                    class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                  <button type="submit" class="shrink-0 px-3.5 py-2 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 text-xs font-bold">
+                    + Somar
+                  </button>
+                </div>
+              </form>
+
+              <div id="admDonationsList" class="space-y-2 max-h-52 overflow-y-auto pt-1"></div>
+            </div>
+
+            <!-- Direita: Relógio Regressivo + Encerramento -->
+            <div class="lg:col-span-6 space-y-5">
+              <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                  <h3 class="text-sm font-bold text-[#f5d77f]">⏳ Relógio Regressivo da Vitrine</h3>
+                  <label class="flex items-center gap-1.5 text-xs text-amber-100 cursor-pointer bg-black/40 px-2.5 py-1 rounded-lg border border-white/10">
+                    <input id="countdownEnabledInput" type="checkbox" onchange="saveCountdownSettings()" class="accent-[#e5b94c]" />
+                    <span>Exibir na vitrine</span>
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-amber-200/75 shrink-0">Data e hora do martelo:</span>
+                  <input id="auctionDateTimeInput" type="datetime-local" onchange="saveCountdownSettings()"
+                    class="flex-1 bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+
+              <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                <div class="border-b border-white/10 pb-2.5">
+                  <h3 class="text-sm font-bold text-[#f5d77f]">🏁 Encerramento & Prestação de Contas</h3>
+                </div>
+                <p class="text-xs text-amber-100/80 leading-relaxed">
+                  Ao final da festa, revele todos os presentes, preços reais e o saldo final na vitrine ou exporte o relatório oficial em PDF.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <button type="button" id="btnRevealAll" onclick="toggleRevealAuction()"
+                    class="flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold gold-btn transition">
+                    🎉 Encerrar Brincadeira e Revelar Prestação de Contas
+                  </button>
+                  <button type="button" onclick="exportAccountabilityPDF()"
+                    class="py-2.5 px-3.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/20 text-amber-100 transition">
+                    📄 Gerar PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 2: PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO (2 COLUNAS NO PC)   -->
+      <!-- ------------------------------------------------------------------- -->
+      <div id="admView-participantes" class="hidden">
+        <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+          <!-- Coluna Esquerda Fixa: Termômetro + Novo Participante -->
+          <div class="lg:col-span-5 lg:sticky admin-sticky-col space-y-4">
+            <div class="card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <h3 class="text-xs sm:text-sm font-bold text-[#f5d77f]">⚖️ Termômetro de Equilíbrio</h3>
+                <span id="balanceBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100">Aguardando dados</span>
+              </div>
+
+              <div class="bg-black/35 p-2.5 rounded-xl border border-white/10 space-y-1.5">
+                <p id="pubGenderSummary" class="text-[11px] text-amber-100/85"></p>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
+                  <div id="barWomen" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barMen" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barUnsetGender" class="bg-white/25 h-full transition-all" style="width:0%"></div>
+                </div>
+              </div>
+
+              <div class="bg-black/35 p-2.5 rounded-xl border border-white/10 space-y-1.5">
+                <p id="giftDistSummary" class="text-[11px] text-amber-100/85"></p>
+                <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
+                  <div id="barGiftMenina" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barGiftMenino" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barGiftUnissex" class="bg-emerald-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barGiftDivertido" class="bg-amber-400 h-full transition-all" style="width:0%"></div>
+                  <div id="barGiftUnset" class="bg-white/25 h-full transition-all" style="width:0%"></div>
+                </div>
+              </div>
+
+              <p id="balanceAdviceBox" class="text-[11px] text-amber-100/90 bg-black/45 p-2.5 rounded-xl border border-[#e5b94c]/25 leading-relaxed"></p>
+            </div>
+
+            <!-- Adicionar Participante -->
+            <form onsubmit="addParticipant(event)" class="card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3">
+              <div class="border-b border-white/10 pb-2">
+                <h3 class="text-xs sm:text-sm font-bold text-[#f5d77f]">➕ Adicionar Participante</h3>
+              </div>
+              <div class="flex gap-2">
+                <input id="newPartName" type="text" required placeholder="Nome do participante"
+                  class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                <select id="newPartGender" class="bg-black/50 border border-white/15 rounded-lg px-2 py-2 text-xs text-white">
+                  <option value="">Sexo...</option>
+                  <option value="F">👩 Fem</option>
+                  <option value="M">👨 Masc</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <label class="flex items-center gap-1.5 text-[11px] text-amber-200/85 cursor-pointer">
+                  <input id="newPartIsAuctioneer" type="checkbox" class="accent-[#e5b94c]" />
+                  <span>👑 É a Leiloeira (isenta)</span>
+                </label>
+                <button type="submit" class="px-4 py-1.5 rounded-lg text-xs font-bold gold-btn">
+                  Adicionar
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Coluna Direita Rolável: Lista de Inscritos -->
+          <div class="lg:col-span-7 card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+              <h3 class="text-sm font-bold text-[#f5d77f]">👥 Lista de Participantes</h3>
+              <span class="text-[11px] text-amber-200/70">Toque em 👩/👨 ou ⏳ Pago para alternar</span>
+            </div>
+
+            <div id="unsetGenderAlert" class="hidden bg-amber-950/80 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-200">
+              ⚠️ Há <strong id="unsetGenderCount">0</strong> participante(s) sem sexo definido. Toque no botão pulsante para calibrar o termômetro.
+            </div>
+
+            <div id="admParticipantsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 3: IDEIAS & SIMULADOR (COCKPIT FIXO NO TOPO / ESQUERDA NO PC)   -->
+      <!-- ------------------------------------------------------------------- -->
+      <div id="admView-ideias" class="hidden">
+        <div class="space-y-3.5 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+
+          <!-- Bloco Fixo: Simulador em Tempo Real + Sub-abas (Caderno / Nova Ideia / Enquete) -->
+          <div class="sticky admin-sticky-col z-20 lg:col-span-5 space-y-3">
+            <!-- Simulador em Tempo Real -->
+            <div id="ideaSimulatorBox" class="card-bg rounded-2xl p-3.5 sm:p-4 gold-border shadow-xl space-y-2.5">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#f5d77f]">🧮 Simulador em Tempo Real</span>
+                  <span id="simSelectedCount" class="text-[10px] px-2 py-0.5 rounded-full bg-[#e5b94c]/20 text-[#f5d77f] font-bold">0 marcada(s)</span>
+                </div>
+                <button type="button" id="btnClearSimulation" onclick="clearIdeaSimulation()"
+                  class="hidden text-[10px] px-2 py-0.5 rounded bg-rose-950/80 border border-rose-500/40 text-rose-200 hover:bg-rose-900">
+                  Limpar
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-black/45 p-2 rounded-xl border border-white/10">
+                  <p class="text-[9px] sm:text-[10px] text-amber-200/70">Em Mãos</p>
+                  <p id="simCurrentAvailable" class="text-xs sm:text-sm font-bold text-white mt-0.5">R$ 0,00</p>
+                </div>
+                <div class="bg-black/45 p-2 rounded-xl border border-white/10">
+                  <p class="text-[9px] sm:text-[10px] text-amber-200/70">Simulado</p>
+                  <p id="simSimulatedCost" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">- R$ 0,00</p>
+                </div>
+                <div class="bg-black/45 p-2 rounded-xl border border-white/10">
+                  <p class="text-[9px] sm:text-[10px] text-amber-200/70">Sobraria</p>
+                  <p id="simProjectedAvailable" class="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">R$ 0,00</p>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <p id="simGiftDistSummary" class="text-[10px] sm:text-[11px] text-amber-100/80 truncate"></p>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden flex">
+                  <div id="simBarGiftMenina" class="bg-pink-400 h-full transition-all" style="width:0%"></div>
+                  <div id="simBarGiftMenino" class="bg-sky-400 h-full transition-all" style="width:0%"></div>
+                  <div id="simBarGiftUnissex" class="bg-emerald-400 h-full transition-all" style="width:0%"></div>
+                  <div id="simBarGiftDivertido" class="bg-amber-400 h-full transition-all" style="width:0%"></div>
+                  <div id="simBarGiftUnset" class="bg-white/25 h-full transition-all" style="width:0%"></div>
+                </div>
+              </div>
+
+              <p id="simBalanceAdvice" class="text-[10px] sm:text-[11px] text-amber-100/85 bg-black/35 px-2.5 py-1.5 rounded-lg border border-white/10 leading-snug"></p>
+            </div>
+
+            <!-- Linha de Sub-abas (Caderno / Nova Ideia / Enquete) -->
+            <div class="card-bg rounded-xl p-1.5 gold-border shadow-lg grid grid-cols-3 gap-1.5">
+              <button type="button" id="ideasSubBtn-lista" onclick="switchIdeasSubSection('lista')"
+                class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-[#e5b94c]/25 text-[#f5d77f] border border-[#e5b94c]/40 transition">
+                📒 Caderno (<span id="ideasSubCount">0</span>)
+              </button>
+              <button type="button" id="ideasSubBtn-nova" onclick="switchIdeasSubSection('nova')"
+                class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-amber-100/80 hover:bg-white/5 transition">
+                ➕ Nova Ideia
+              </button>
+              <button type="button" id="ideasSubBtn-enquete" onclick="switchIdeasSubSection('enquete')"
+                class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-amber-100/80 hover:bg-white/5 transition">
+                📊 Enquete
+              </button>
+            </div>
+          </div>
+
+          <!-- Coluna Direita / Área Rolável das Sub-abas de Ideias (SEM space-y para alinhar o topo) -->
+          <div class="lg:col-span-7">
+            <!-- Sub-aba 1: Lista de Ideias Anotadas -->
+            <div id="ideasSubView-lista" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+                <h3 class="text-sm font-bold text-[#f5d77f]">📒 Ideias Anotadas</h3>
+                <select id="filterIdeasCat" onchange="renderAdminIdeas()"
+                  class="bg-black/55 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-amber-100">
+                  <option value="all">Todas (0)</option>
+                </select>
+              </div>
+              <div id="admIdeasList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Sub-aba 2: Cadastrar / Editar Ideia + Categorias -->
+            <div id="ideasSubView-nova" class="hidden space-y-4">
+              <form id="ideaForm" onsubmit="saveIdea(event)" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                  <h3 id="ideaFormTitle" class="text-sm font-bold text-[#f5d77f]">💡 Anotar Ideia de Presente (Secreto)</h3>
+                  <button type="button" id="btnCancelEditIdea" onclick="cancelEditIdea()"
+                    class="hidden text-xs px-2.5 py-1 rounded bg-white/10 text-amber-200 hover:bg-white/20">
+                    Cancelar
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input id="ideaTitleInput" type="text" required placeholder="Nome da ideia (ex: Kit Churrasco)"
+                    class="sm:col-span-2 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-amber-200/40" />
+                  <select id="ideaCategorySelect" class="bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white"></select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input id="ideaPriceInput" type="number" step="0.01" min="0" placeholder="Preço estimado (R$)"
+                    class="bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-amber-200/40" />
+                  <input id="ideaNotesInput" type="text" placeholder="Observações (cor, tamanho, loja física...)"
+                    class="sm:col-span-2 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-amber-200/40" />
+                </div>
+
+                <!-- Links de Lojas -->
+                <div class="bg-black/35 p-3 rounded-xl border border-white/10 space-y-2">
+                  <p class="text-[11px] font-semibold text-amber-200/90">🔗 Links de Referência (Shopee, Mercado Livre, Amazon...)</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input id="ideaLinkUrlInput" type="url" placeholder="Cole a URL do produto aqui"
+                      class="sm:col-span-7 bg-black/55 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                    <input id="ideaLinkLabelInput" type="text" placeholder="Rótulo opcional"
+                      class="sm:col-span-3 bg-black/55 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                    <button type="button" onclick="addIdeaLinkDraft()"
+                      class="sm:col-span-2 py-1.5 px-2 rounded-lg bg-[#e5b94c]/20 border border-[#e5b94c]/45 text-[#f5d77f] text-xs font-bold hover:bg-[#e5b94c]/30">
+                      + Link
+                    </button>
+                  </div>
+                  <div id="ideaLinksDraftList" class="space-y-1.5"></div>
+                </div>
+
+                <button type="submit" id="ideaSubmitBtn" class="w-full py-2.5 rounded-xl text-xs font-extrabold gold-btn transition">
+                  🔐 Salvar Ideia no Caderno
+                </button>
+              </form>
+
+              <!-- Gerenciar Categorias Personalizadas -->
+              <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                <h4 class="text-xs font-bold text-[#f5d77f] border-b border-white/10 pb-2">🏷️ Categorias do Caderno</h4>
+                <div id="ideaCategoriesTags" class="flex flex-wrap gap-1.5"></div>
+                <form onsubmit="addIdeaCategory(event)" class="flex flex-wrap items-center gap-2 pt-1">
+                  <input id="newCategoryName" type="text" required placeholder="Nova categoria (ex: 🍳 Cozinha)"
+                    class="flex-1 min-w-[160px] bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                  <label class="flex items-center gap-1.5 text-[11px] text-purple-200 cursor-pointer">
+                    <input id="newCategoryIsDisguise" type="checkbox" class="accent-purple-400" />
+                    <span>🎭 Só disfarce</span>
+                  </label>
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-100">
+                    Criar
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Sub-aba 3: Enquete Camuflada -->
+            <div id="ideasSubView-enquete" class="hidden">
+              <div class="space-y-4">
+                <!-- Resultado da Enquete Ativa -->
+                <div id="activePollAdminBox" class="hidden card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                  <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                    <h4 id="admPollQuestion" class="text-sm font-bold text-[#f5d77f]"></h4>
+                    <button type="button" onclick="closeActivePoll()"
+                      class="px-2.5 py-1 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-bold hover:bg-rose-900">
+                      Encerrar Enquete
+                    </button>
+                  </div>
+                  <p id="admPollParticipation" class="text-xs text-emerald-300 font-semibold"></p>
+                  <div id="admPollResultsList" class="space-y-2"></div>
+                </div>
+
+                <!-- Criador de Nova Enquete -->
+                <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+                  <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                    <h3 class="text-sm font-bold text-[#f5d77f]">📊 Enquete Camuflada para a Família</h3>
+                    <span id="pollStatusBadge" class="text-[10px] px-2.5 py-1 rounded-full bg-white/10 text-amber-200 font-semibold shrink-0">Nenhuma ativa</span>
+                  </div>
+
+                  <p class="text-[11px] text-amber-200/80">
+                    Misture ideias reais do caderno com opções de disfarce para sondar o gosto do grupo sem entregar o jogo!
+                  </p>
+
+                  <input id="pollQuestionInput" type="text" value="🎯 Qual destes você escolheria se ganhasse hoje?"
+                    class="w-full bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white" />
+
+                  <div class="space-y-1.5">
+                    <p class="text-xs font-semibold text-amber-200">1. Selecione ideias do seu caderno:</p>
+                    <div id="pollIdeaChecklist" class="max-h-40 overflow-y-auto bg-black/40 rounded-xl p-2 border border-white/10 space-y-1 text-xs"></div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <p class="text-xs font-semibold text-amber-200">2. Adicione opções extras ou disfarces rápidos:</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <input id="pollExtraOptionInput" type="text" placeholder="Ex: Pantufa de Capivara"
+                        class="flex-1 min-w-[160px] bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                      <label class="flex items-center gap-1.5 text-[11px] text-purple-200 cursor-pointer">
+                        <input id="pollExtraIsDisguise" type="checkbox" checked class="accent-purple-400" />
+                        <span>🎭 Disfarce</span>
+                      </label>
+                      <button type="button" onclick="addPollExtraDraft()"
+                        class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-amber-100">
+                        + Incluir
+                      </button>
+                    </div>
+                    <div id="pollExtraDraftList" class="flex flex-wrap gap-1.5 pt-1"></div>
+                  </div>
+
+                  <button type="button" onclick="launchPoll()" class="w-full py-2.5 rounded-xl text-xs font-extrabold gold-btn transition">
+                    🚀 Publicar Enquete na Vitrine
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 4: PRESENTES COMPRADOS (RETRÁTIL NO CELULAR / 2 COLUNAS NO PC)  -->
+      <!-- ------------------------------------------------------------------- -->
+      <div id="admView-presentes" class="hidden">
+        <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+
+          <!-- Coluna Esquerda Fixa: Barra Retrátil (Mobile) + Formulário de Nova Compra -->
+          <div id="lotFormSection" class="lg:col-span-5 lg:sticky admin-sticky-col space-y-2.5">
+            <!-- Barra Compacta Visível Apenas no Celular quando Formulário Estiver Recolhido -->
+            <div id="buyFormCollapsedBar" class="lg:hidden card-bg rounded-2xl p-3 gold-border flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-[#f5d77f]">🎁 Presentes Criptografados</p>
+                <p id="buySummaryBarText" class="text-[11px] text-amber-200/75 truncate">0 item(ns) • Gasto: R$ 0,00</p>
+              </div>
+              <button type="button" onclick="toggleBuyForm(true)"
+                class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold gold-btn">
+                ➕ Nova Compra
+              </button>
+            </div>
+
+            <!-- Formulário Completo (Sempre aberto no PC | Retrátil no Celular) -->
+            <div id="lotFormWrapper" class="hidden lg:block card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3.5">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+                <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnCancelEdit" onclick="cancelEditLot()"
+                    class="hidden text-xs px-2.5 py-1 rounded bg-white/10 text-amber-200 hover:bg-white/20">
+                    Cancelar
+                  </button>
+                  <button type="button" id="btnToggleBuyForm" onclick="toggleBuyForm(false)"
+                    class="lg:hidden text-[11px] px-2 py-1 rounded bg-white/10 text-amber-200 hover:bg-white/20">
+                    ▲ Recolher
                   </button>
                 </div>
               </div>
 
-              <!-- Lista de links já adicionados à ideia em edição/criação -->
-              <div id="ideaLinksDraftList" class="space-y-1.5"></div>
+              <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-amber-200/80 mb-1">Apelido Público da Caixa</label>
+                    <input id="lotCode" type="text" required placeholder="Ex: Presente #01"
+                      class="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-amber-200/80 mb-1">Descrição Real (Secreta)</label>
+                    <input id="lotRealName" type="text" required placeholder="Ex: Cafeteira Elétrica"
+                      class="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-[11px] text-amber-200/80 mb-1">Valor Real (R$)</label>
+                    <input id="lotRealPrice" type="number" step="0.01" min="0" required placeholder="49,90"
+                      oninput="autoSelectTier(this.value)"
+                      class="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-amber-200/80 mb-1">Perfil (Secreto)</label>
+                    <select id="lotAudienceCat" class="w-full bg-black/50 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white">
+                      <option value="unissex">🤝 Unissex</option>
+                      <option value="menina">👩 Menina</option>
+                      <option value="menino">👨 Menino</option>
+                      <option value="divertido">😂 Divertido</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-amber-200/80 mb-1">Faixa Pública</label>
+                    <select id="lotTier" class="w-full bg-black/50 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white">
+                      <option value="$">$ — Até R$ 35</option>
+                      <option value="$$" selected>$$ — R$ 36 a R$ 75</option>
+                      <option value="$$$">$$$ — Acima R$ 75</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-[11px] text-amber-200/80">Pistas Físicas (Opcional)</label>
+                  <div class="flex flex-wrap gap-1.5 text-xs text-amber-100/90">
+                    <label class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" value="📦 Caixa Grande" class="clue-cb accent-[#e5b94c]" /> 📦 Caixa Grande
+                    </label>
+                    <label class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" value="🤏 Pacote Pequeno" class="clue-cb accent-[#e5b94c]" /> 🤏 Pacote Pequeno
+                    </label>
+                    <label class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" value="🏋️ Pesado" class="clue-cb accent-[#e5b94c]" /> 🏋️ Pesado
+                    </label>
+                    <label class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" value="🪶 Leve" class="clue-cb accent-[#e5b94c]" /> 🪶 Leve
+                    </label>
+                    <label class="flex items-center gap-1 bg-black/40 px-2 py-1 rounded border border-white/10 cursor-pointer">
+                      <input type="checkbox" value="🔊 Faz Barulho" class="clue-cb accent-[#e5b94c]" /> 🔊 Faz Barulho
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
+                  <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..."
+                    class="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                </div>
+
+                <button type="submit" id="lotSubmitBtn" class="w-full py-2.5 rounded-xl text-xs font-extrabold gold-btn transition">
+                  🔐 Salvar Presente Criptografado
+                </button>
+              </form>
             </div>
-
-            <button id="ideaSubmitBtn" type="submit" class="w-full gold-btn py-2.5 rounded-xl text-xs sm:text-sm shadow-lg">
-              🔐 Salvar Ideia no Caderno
-            </button>
-          </form>
-        </div>
-
-        <!-- Lista do Caderno de Ideias -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-bold text-[#f5d77f]">📒 Meu Caderno de Ideias</h3>
-            <select id="filterIdeasCat" onchange="renderAdminIdeas()" class="max-w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1 text-xs text-amber-100">
-              <option value="all">Todas as categorias</option>
-            </select>
           </div>
-          <div id="admIdeasList" class="space-y-2.5"></div>
-        </div>
-      </div>
 
-      <!-- SUB-ABA 4: PRESENTES COMPRADOS -->
-      <div id="admView-presentes" class="hidden space-y-4">
-        <div id="unsetLotCatAlert" class="hidden bg-amber-900/40 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-100">
-          ⚠️ <strong id="unsetLotCatCount">0</strong> presente(s) antigo(s) ainda estão sem categoria de público. Use o seletor rápido na lista abaixo para equilibrar o termômetro!
-        </div>
+          <!-- Coluna Direita Rolável: Lista de Presentes Comprados -->
+          <div class="lg:col-span-7 card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+              <h3 class="text-sm font-bold text-[#f5d77f]">🔐 Presentes Comprados (Visão Exclusiva)</h3>
+            </div>
 
-        <div id="lotFormSection" class="space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra (Presente Secreto)</h3>
-            <button id="btnCancelEdit" type="button" onclick="cancelEditLot()" class="hidden text-xs text-amber-300 underline hover:text-white">
-              Cancelar edição
-            </button>
+            <div id="unsetLotCatAlert" class="hidden bg-amber-950/80 border border-amber-400/50 rounded-xl px-3 py-2 text-xs text-amber-200">
+              🏷️ Há <strong id="unsetLotCatCount">0</strong> presente(s) sem perfil definido. Classifique abaixo para atualizar o termômetro.
+            </div>
+
+            <div id="admLotsList" class="space-y-2.5"></div>
           </div>
-
-          <form id="lotForm" onsubmit="saveLot(event)" class="space-y-3 bg-black/30 p-3.5 sm:p-4 rounded-xl border border-white/10">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-amber-200/80 mb-1">Apelido Público da Caixa</label>
-                <input id="lotCode" type="text" placeholder="Ex: Presente #06 - Caixa Dourada" required class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-amber-200/80 mb-1">🔒 Descrição Real (Só você vê)</label>
-                <input id="lotRealName" type="text" placeholder="Ex: Cafeteira Elétrica" required class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-amber-200/80 mb-1">🔒 Valor Real Pago (R$)</label>
-                <input id="lotRealPrice" type="number" step="0.01" oninput="autoSelectTier(this.value)" placeholder="Ex: 89.90" required class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-3 py-2 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-amber-200/80 mb-1">🔒 Perfil (Secreta)</label>
-                <select id="lotAudienceCat" class="w-full min-w-0 bg-black/50 border border-emerald-500/50 rounded-lg px-2.5 py-2 text-sm text-white">
-                  <option value="unissex">🤝 Unissex</option>
-                  <option value="menina">👩 Menina</option>
-                  <option value="menino">👨 Menino</option>
-                  <option value="divertido">😂 Divertido</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs text-amber-200/80 mb-1">Faixa Pública</label>
-                <select id="lotTier" class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-2.5 py-2 text-sm text-white">
-                  <option value="$">$ — Até R$ 35</option>
-                  <option value="$$" selected>$$ — R$ 36 a R$ 75</option>
-                  <option value="$$$">$$$ — Acima de R$ 75</option>
-                  <option value="❓ Mistério Total">❓ Mistério Total</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">Pistas Físicas (Opcional)</label>
-              <div class="flex flex-wrap gap-2 text-xs">
-                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                  <input type="checkbox" value="📦 Caixa Grande" class="clue-cb"> 📦 Caixa Grande
-                </label>
-                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                  <input type="checkbox" value="🤏 Pacote Pequeno" class="clue-cb"> 🤏 Pacote Pequeno
-                </label>
-                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                  <input type="checkbox" value="🧱 Pesado" class="clue-cb"> 🧱 Pesado
-                </label>
-                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                  <input type="checkbox" value="🪶 Leve" class="clue-cb"> 🪶 Leve
-                </label>
-                <label class="flex items-center gap-1 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10 cursor-pointer">
-                  <input type="checkbox" value="🔊 Faz barulho" class="clue-cb"> 🔊 Faz barulho
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs text-amber-200/80 mb-1">Dica da Leiloeira para instigar a família</label>
-              <input id="lotHint" type="text" placeholder="Ex: Todo mundo usa na cozinha, mas ninguém lembra de comprar..." class="w-full min-w-0 bg-black/50 border border-[#e5b94c]/30 rounded-lg px-3 py-2 text-sm text-white" />
-            </div>
-
-            <button id="lotSubmitBtn" type="submit" class="w-full gold-btn shimmer-effect py-2.5 rounded-xl text-sm shadow-lg">
-              🔐 Salvar Presente Criptografado
-            </button>
-          </form>
-        </div>
-
-        <div class="space-y-2 border-t border-[#e5b94c]/20 pt-3">
-          <h3 class="text-sm font-bold text-[#f5d77f]">📋 Presentes Comprados (Visão Exclusiva)</h3>
-          <div id="admLotsList" class="space-y-2"></div>
         </div>
       </div>
     </section>
 
-    <!-- =================================================================== -->
-    <!-- ÁREA PÚBLICA DOS PARTICIPANTES                                      -->
-    <!-- =================================================================== -->
+    <!-- ===================================================================== -->
+    <!-- ÁREA PÚBLICA DOS CONVIDADOS (VITRINE INTERATIVA)                      -->
+    <!-- ===================================================================== -->
+    <div id="publicMainView" class="space-y-4">
 
-    <!-- CRACHÁ FIXO / SELETOR DE IDENTIDADE -->
-    <section id="identityBar" class="card-bg rounded-2xl p-4 gold-border">
-      <div id="identityPicker" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p class="text-xs text-[#e5b94c] font-semibold">👋 Quem está acessando?</p>
-          <p class="text-[11px] text-amber-100/70">Escolha seu nome uma única vez — ele ficará salvo neste aparelho.</p>
+      <!-- Carrossel da Capa -->
+      <div id="heroCarousel" class="relative h-44 sm:h-56 rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
+        <img src="assets/capa1.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
+        <img src="assets/capa2.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+        <img src="assets/capa3.jpg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/45 to-transparent"></div>
+        <div class="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+          <div>
+            <p class="text-[11px] uppercase tracking-widest text-[#f5d77f] font-bold">✨ Tradição & Mistério</p>
+            <h2 class="font-serif-gold text-xl sm:text-2xl font-extrabold leading-tight">
+              Quem dá mais pela caixa surpresa?
+            </h2>
+          </div>
+          <div id="heroDots" class="flex items-center gap-1.5 pb-1"></div>
         </div>
-        <select id="currentUserSelect" onchange="setCurrentUser(this.value)" class="bg-[#1f0305] border border-[#e5b94c]/50 rounded-xl px-3 py-2 text-sm text-white font-medium">
-          <option value="">-- Escolha seu nome --</option>
-        </select>
       </div>
 
-      <div id="identityBadge" class="hidden flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-9 h-9 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 flex items-center justify-center text-base shrink-0">🎄</span>
-          <div class="min-w-0">
-            <p class="text-sm font-bold text-white truncate">Olá, <span id="badgeUserName" class="text-[#f5d77f]"></span>!</p>
-            <p class="text-[11px] text-amber-100/70">Identificação salva neste aparelho</p>
+      <!-- Crachá de Identidade -->
+      <div class="card-bg rounded-2xl p-3 gold-border">
+        <div id="identityPicker" class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-semibold text-amber-100">👤 Quem é você na brincadeira?</span>
+          <select id="currentUserSelect" onchange="setCurrentUser(this.value)"
+            class="flex-1 min-w-[180px] bg-black/50 border border-[#e5b94c]/40 rounded-xl px-3 py-1.5 text-xs text-white font-semibold">
+            <option value="">-- Escolha seu nome --</option>
+          </select>
+        </div>
+
+        <div id="identityBadge" class="hidden flex items-center justify-between gap-2">
+          <p class="text-xs text-amber-100">
+            Olá, <strong id="badgeUserName" class="text-[#f5d77f]"></strong>! Escolha até <strong>3</strong> presentes em <em>De Olho</em>.
+          </p>
+          <button type="button" onclick="changeCurrentUser()"
+            class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-semibold">
+            Trocar
+          </button>
+        </div>
+      </div>
+
+      <!-- Relógio Regressivo -->
+      <div id="countdownSection" class="hidden card-bg rounded-2xl p-3.5 gold-border text-center space-y-2">
+        <div id="countdownHeader">
+          <p class="text-[11px] uppercase tracking-wider text-[#f5d77f] font-bold">⏳ Contagem Regressiva para o Martelo</p>
+          <p id="countdownDateLabel" class="text-[11px] text-amber-200/75"></p>
+        </div>
+        <div id="countdownGrid" class="grid grid-cols-4 gap-2 max-w-sm mx-auto">
+          <div class="bg-black/45 rounded-xl py-2 border border-white/10">
+            <p id="cdDays" class="text-lg sm:text-xl font-extrabold text-[#f5d77f]">00</p>
+            <p class="text-[10px] text-amber-200/70">Dias</p>
+          </div>
+          <div class="bg-black/45 rounded-xl py-2 border border-white/10">
+            <p id="cdHours" class="text-lg sm:text-xl font-extrabold text-[#f5d77f]">00</p>
+            <p class="text-[10px] text-amber-200/70">Horas</p>
+          </div>
+          <div class="bg-black/45 rounded-xl py-2 border border-white/10">
+            <p id="cdMinutes" class="text-lg sm:text-xl font-extrabold text-[#f5d77f]">00</p>
+            <p class="text-[10px] text-amber-200/70">Min</p>
+          </div>
+          <div class="bg-black/45 rounded-xl py-2 border border-white/10">
+            <p id="cdSeconds" class="text-lg sm:text-xl font-extrabold text-[#f5d77f]">00</p>
+            <p class="text-[10px] text-amber-200/70">Seg</p>
           </div>
         </div>
-        <button type="button" onclick="changeCurrentUser()" class="shrink-0 text-xs px-3 py-1.5 rounded-xl bg-black/40 border border-[#e5b94c]/40 text-[#f5d77f] hover:bg-[#e5b94c]/15 transition font-semibold">
-          🔄 Trocar
+        <p id="countdownLiveMsg" class="hidden text-sm font-extrabold text-emerald-300 animate-pulse">
+          🔨 Chegou a hora! Preparem seus lances!
+        </p>
+      </div>
+
+      <!-- Banner de Prestação de Contas (Pós-Encerramento) -->
+      <div id="revealedBanner" class="hidden card-bg rounded-2xl p-4 border-2 border-emerald-400/70 space-y-3">
+        <h3 class="font-serif-gold text-lg font-extrabold text-center">🎉 Prestação de Contas Oficial</h3>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-black/45 p-2 rounded-xl">
+            <p class="text-[10px] text-amber-200/70">Arrecadado</p>
+            <p id="revCollected" class="text-xs sm:text-sm font-bold text-emerald-300">R$ 0,00</p>
+          </div>
+          <div class="bg-black/45 p-2 rounded-xl">
+            <p class="text-[10px] text-amber-200/70">Investido</p>
+            <p id="revSpent" class="text-xs sm:text-sm font-bold text-amber-200">R$ 0,00</p>
+          </div>
+          <div class="bg-black/45 p-2 rounded-xl">
+            <p class="text-[10px] text-amber-200/70">Saldo Final</p>
+            <p id="revBalance" class="text-xs sm:text-sm font-bold text-[#f5d77f]">R$ 0,00</p>
+          </div>
+        </div>
+        <div id="revDonationsBox" class="hidden bg-black/35 p-2.5 rounded-xl border border-emerald-500/30 space-y-1 text-xs">
+          <p class="font-bold text-emerald-300">💝 Patrocínios & Doações:</p>
+          <div id="revDonationsList" class="space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- Abas da Vitrine -->
+      <div class="grid grid-cols-3 gap-1.5 bg-black/45 p-1 rounded-xl border border-white/10">
+        <button type="button" id="tab-lots" onclick="switchTab('lots')"
+          class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn shimmer-effect transition">
+          🎁 Vitrine
+        </button>
+        <button type="button" id="tab-participants" onclick="switchTab('participants')"
+          class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
+          👥 Grupo
+        </button>
+        <button type="button" id="tab-rules" onclick="switchTab('rules')"
+          class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
+          📜 Regras
         </button>
       </div>
-    </section>
 
-    <!-- PÓDIO TOP 3: TERMÔMETRO DA DISPUTA -->
-    <section id="podiumSection" class="hidden card-bg rounded-2xl p-4 gold-border space-y-2.5">
-      <div class="flex items-center justify-between">
-        <p class="text-[11px] uppercase tracking-[0.18em] text-[#e5b94c] font-bold">🏆 Termômetro da Disputa (Top 3 Mais Cobiçados)</p>
-      </div>
-      <div id="podiumGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
-    </section>
-
-    <!-- Atalho "Última Resenha" -->
-    <button id="latestActivityBanner" onclick="jumpToLatestGuess()" class="hidden w-full text-left card-bg hover:bg-[#4a0e13] transition rounded-xl px-4 py-2.5 gold-border flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <p class="text-[10px] uppercase tracking-wider text-[#e5b94c] font-bold">💬 Última resenha no mural</p>
-        <p id="latestActivityText" class="text-xs text-amber-100 truncate"></p>
-      </div>
-      <span class="text-xs text-[#f5d77f] font-semibold shrink-0">Ver →</span>
-    </button>
-
-    <!-- Navegação por Abas -->
-    <nav class="grid grid-cols-3 gap-2 bg-black/30 p-1.5 rounded-xl border border-white/10">
-      <button onclick="switchTab('lots')" id="tab-lots" class="py-2 rounded-lg text-xs sm:text-sm font-semibold gold-btn shimmer-effect transition">
-        🎁 Presentes (<span id="countLots">0</span>)
-      </button>
-      <button onclick="switchTab('participants')" id="tab-participants" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
-        👥 Inscritos (<span id="countPaid">0</span>)
-      </button>
-      <button onclick="switchTab('rules')" id="tab-rules" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-amber-100/80 hover:bg-white/5 transition">
-        📜 Regras
-      </button>
-    </nav>
-
-    <!-- ABA 1: VITRINE DE PRESENTES -->
-    <section id="view-lots" class="space-y-3">
-      <div class="space-y-2.5">
-        <div class="relative">
-          <input id="searchInput" type="search" oninput="setSearchQuery(this.value)" placeholder="🔍 Buscar presente por número, dica ou pista..." class="w-full bg-black/40 border border-[#e5b94c]/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-amber-200/45 focus:outline-none focus:border-[#e5b94c]" />
+      <!-- ABA VITRINE -->
+      <div id="view-lots" class="space-y-3">
+        <!-- Pódio Top 3 -->
+        <div id="podiumSection" class="hidden card-bg rounded-2xl p-3 gold-border space-y-2">
+          <button type="button" onclick="togglePodiumCollapse()" class="w-full flex items-center justify-between text-left">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#f5d77f]">🏆 Pódio dos Mais Cobiçados</span>
+            <span id="podiumCollapseIcon" class="text-xs text-amber-200/80">▲</span>
+          </button>
+          <div id="podiumGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- Barra de Filtros em 1 Linha com Degradê, Setas e Rolagem no PC/Celular -->
-        <div class="relative group">
-          <button type="button" id="filterArrowLeft" onclick="scrollFilters(-190)" aria-label="Rolar filtros para esquerda"
-            class="hidden absolute left-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
-            ‹
-          </button>
+        <!-- Última Resenha -->
+        <button type="button" id="latestActivityBanner" onclick="jumpToLatestGuess()"
+          class="hidden w-full text-left bg-amber-950/70 hover:bg-amber-900/70 border border-[#e5b94c]/40 rounded-xl px-3 py-2 text-xs text-amber-100 flex items-center justify-between gap-2 transition">
+          <span id="latestActivityText" class="truncate"></span>
+          <span class="shrink-0 text-[#f5d77f] font-bold">Ver →</span>
+        </button>
 
-          <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-r from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
+        <!-- Busca + Barra Horizontal de Filtros -->
+        <div class="space-y-2">
+          <input id="searchInput" type="search" oninput="setSearchQuery(this.value)"
+            placeholder="🔍 Buscar por número, faixa ($, $$, $$$) ou pista..."
+            class="w-full bg-black/45 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-amber-200/40" />
 
-          <div id="filterBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 px-0.5 scroll-smooth select-none cursor-grab active:cursor-grabbing">
-            <button onclick="setFilterMode('recent')" data-filter="recent" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
-              🆕 Mais Recentes
+          <div class="relative flex items-center">
+            <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 inset-y-0 w-6 bg-gradient-to-r from-[#2b0507] to-transparent z-10"></div>
+            <button type="button" id="filterArrowLeft" onclick="scrollFilters(-140)"
+              class="hidden absolute left-0 z-20 w-6 h-6 rounded-full bg-[#240406]/90 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
+              ‹
             </button>
-            <button onclick="setFilterMode('coveted')" data-filter="coveted" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-              🔥 Mais Cobiçados
-            </button>
-            <button onclick="setFilterMode('discussed')" data-filter="discussed" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-              💬 Últimos Comentados
-            </button>
-            <button onclick="setFilterMode('traps')" data-filter="traps" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-              💣 Radar de Cilada
-            </button>
-            <button onclick="setFilterMode('favorites')" data-filter="favorites" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-              👀 Meus Favoritos
-            </button>
-            <button onclick="setFilterMode('forgotten')" data-filter="forgotten" class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
-              👻 Esquecidos
+
+            <div id="filterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full">
+              <button type="button" data-filter="recent" onclick="setFilterMode('recent')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
+                🆕 Recentes
+              </button>
+              <button type="button" data-filter="coveted" onclick="setFilterMode('coveted')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                🔥 Mais Cobiçados
+              </button>
+              <button type="button" data-filter="discussed" onclick="setFilterMode('discussed')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                💬 Mais Comentados
+              </button>
+              <button type="button" data-filter="favorites" onclick="setFilterMode('favorites')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                ⭐ Meus De Olho
+              </button>
+              <button type="button" data-filter="forgotten" onclick="setFilterMode('forgotten')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                👻 Esquecidos
+              </button>
+              <button type="button" data-filter="traps" onclick="setFilterMode('traps')"
+                class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                💣 Suspeitos de Cilada
+              </button>
+            </div>
+
+            <div id="filterFadeRight" class="hidden pointer-events-none absolute right-0 inset-y-0 w-6 bg-gradient-to-l from-[#2b0507] to-transparent z-10"></div>
+            <button type="button" id="filterArrowRight" onclick="scrollFilters(140)"
+              class="hidden absolute right-0 z-20 w-6 h-6 rounded-full bg-[#240406]/90 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
+              ›
             </button>
           </div>
-
-          <div id="filterFadeRight" class="hidden pointer-events-none absolute right-0 top-0 bottom-1 w-10 z-10 bg-gradient-to-l from-[#2b0608] via-[#2b0608]/80 to-transparent"></div>
-
-          <button type="button" id="filterArrowRight" onclick="scrollFilters(190)" aria-label="Rolar filtros para direita"
-            class="hidden absolute right-0 top-1/2 -translate-y-1/2 z-20 w-7 h-7 rounded-full bg-[#2b0608]/95 border border-[#e5b94c]/60 text-[#f5d77f] shadow-lg flex items-center justify-center text-sm font-bold hover:bg-[#4a0d12] transition">
-            ›
-          </button>
         </div>
+
+        <!-- Lista de Presentes -->
+        <div id="lotsContainer" class="space-y-3"></div>
       </div>
 
-      <div id="lotsContainer" class="space-y-3">
-        <p class="text-center text-sm text-amber-200/60 py-8">Carregando presentes...</p>
-      </div>
-    </section>
-
-    <!-- ABA 2: PARTICIPANTES -->
-    <section id="view-participants" class="hidden space-y-3">
-      <div class="card-bg rounded-2xl p-4 gold-border space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-serif-gold text-xl font-bold">Lista de Participantes</h2>
-          <span id="participantsBadge" class="text-xs bg-[#e5b94c]/20 text-[#f5d77f] px-2.5 py-1 rounded-full font-semibold"></span>
-        </div>
-        <p class="text-xs text-amber-100/75">Quem já pagou a inscrição tem direito ao maço de notas na noite do leilão!</p>
+      <!-- ABA PARTICIPANTES PÚBLICA -->
+      <div id="view-participants" class="hidden card-bg rounded-2xl p-4 gold-border space-y-2">
+        <h3 class="font-serif-gold text-base font-bold">👥 Participantes Confirmados</h3>
         <div id="publicParticipantsList" class="divide-y divide-white/10"></div>
       </div>
-    </section>
 
-    <!-- ABA 3: REGRAS DA BRINCADEIRA -->
-    <section id="view-rules" class="hidden">
-      <div class="card-bg rounded-2xl p-5 gold-border space-y-4 text-sm text-amber-100/90 leading-relaxed">
-        <h2 class="font-serif-gold text-xl font-bold">Como funciona o Leilão</h2>
-        <ul class="space-y-2.5 list-disc pl-5">
-          <li><strong>Inscrição:</strong> Cada participante paga a taxa única à leiloeira (Lucélia). Todo o dinheiro arrecadado é convertido na compra dos presentes misteriosos.</li>
-          <li><strong>Aquecimento:</strong> Antes da festa, acompanhe os presentes aqui no site, marque até <strong>3 caixas</strong> no botão <em>"🔥 De Olho"</em> e deixe seus palpites.</li>
-          <li><strong>Na Noite do Leilão:</strong> Cada participante confirmado recebe um maço igual de <strong>dinheirinho de brincadeira</strong>. Os lances são ao vivo no grito!</li>
-          <li><strong>Prestação de Contas:</strong> Ao final da brincadeira, a leiloeira destrava o site revelando o que havia em cada presente e os valores reais pagos.</li>
+      <!-- ABA REGRAS -->
+      <div id="view-rules" class="hidden card-bg rounded-2xl p-4 gold-border space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+        <h3 class="font-serif-gold text-base sm:text-lg font-bold">📜 Como Funciona o Leilão</h3>
+        <ul class="space-y-2 list-disc pl-5">
+          <li><strong>100% às Cegas:</strong> Ninguém sabe o que há dentro das caixas — apenas o apelido, pistas físicas e a faixa de valor (<code>$</code>, <code>$$</code> ou <code>$$$</code>).</li>
+          <li><strong>De Olho (Top 3):</strong> Cada participante pode marcar até 3 caixas favoritas na vitrine para aquecer a disputa.</li>
+          <li><strong>Radar Tesouro ou Cilada:</strong> Dê seu palpite nos comentários e vote se acha que a caixa guarda uma joia ou uma pegadinha.</li>
+          <li><strong>Na Hora do Martelo:</strong> A Leiloeira conduz os lances ao vivo; quem der o maior lance leva o pacote e abre na frente de todos!</li>
         </ul>
       </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- GALERIA RECORDAÇÕES: TÚNEL DO TEMPO DO LEILÃO PASSADO               -->
-    <!-- =================================================================== -->
-    <section id="memoriesSection" class="card-bg rounded-2xl p-4 gold-border shadow-xl space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <p class="text-[10px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">📸 Túnel do Tempo</p>
-          <h2 class="font-serif-gold text-xl font-bold">Recordações do Leilão Passado</h2>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" onclick="scrollMemories(-260)" aria-label="Foto anterior"
-            class="w-7 h-7 rounded-full bg-black/50 border border-[#e5b94c]/40 text-[#f5d77f] flex items-center justify-center text-sm font-bold hover:bg-[#e5b94c]/20 transition">
-            ‹
-          </button>
-          <button type="button" onclick="scrollMemories(260)" aria-label="Próxima foto"
-            class="w-7 h-7 rounded-full bg-black/50 border border-[#e5b94c]/40 text-[#f5d77f] flex items-center justify-center text-sm font-bold hover:bg-[#e5b94c]/20 transition">
-            ›
-          </button>
-        </div>
-      </div>
-
-      <div id="memoriesCarousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 scroll-smooth snap-x snap-mandatory"></div>
-    </section>
-
+    </div>
   </main>
 
-  <!-- MODAL LIGHTBOX PARA AMPLIAR FOTOS DAS RECORDAÇÕES -->
-  <div id="memoryLightbox" onclick="closeMemoryLightbox(event)" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="relative max-w-lg w-full bg-[#240406] border border-[#e5b94c]/60 rounded-2xl overflow-hidden shadow-2xl">
-      <button type="button" onclick="closeMemoryLightbox()" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/70 border border-white/20 text-white text-sm font-bold hover:bg-black">
-        ✕
-      </button>
-      <img id="lightboxImg" src="" alt="Recordação ampliada" class="w-full max-h-[70vh] object-contain bg-black" />
-      <div class="p-4 flex items-center justify-between gap-3 bg-[#1f0305]">
-        <button type="button" onclick="stepLightbox(-1)" class="px-3 py-1.5 rounded-lg bg-white/10 text-[#f5d77f] text-xs font-bold hover:bg-white/20">‹ Anterior</button>
-        <p id="lightboxCaption" class="text-xs sm:text-sm text-amber-100 text-center font-medium"></p>
-        <button type="button" onclick="stepLightbox(1)" class="px-3 py-1.5 rounded-lg bg-white/10 text-[#f5d77f] text-xs font-bold hover:bg-white/20">Próxima ›</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PÍLULA FLUTUANTE NO CANTO (Quando há enquete ativa e o modal foi minimizado) -->
-  <button id="floatingPollPill" type="button" onclick="openPollModal(true)"
-    class="hidden fixed bottom-4 right-4 z-40 gold-btn shimmer-effect px-4 py-2.5 rounded-full shadow-2xl border border-white/30 text-xs flex items-center gap-2 animate-bounce">
+  <!-- Pílula Flutuante de Enquete Ativa -->
+  <button type="button" id="floatingPollPill" onclick="openPollModal()"
+    class="hidden fixed bottom-4 right-4 z-30 px-4 py-2.5 rounded-full gold-btn shimmer-effect font-extrabold text-xs shadow-2xl flex items-center gap-2">
     <span>📊</span>
-    <span id="floatingPollPillText">Enquete Ativa • Vote!</span>
+    <span id="floatingPollPillText">Enquete Ativa • Vote agora!</span>
   </button>
 
-  <!-- JANELA FLUTUANTE DA ENQUETE -->
+  <!-- Modal de Votação da Enquete -->
   <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#2b0608] border-2 border-[#e5b94c] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-2 border-b border-[#e5b94c]/30 pb-3">
+    <form onsubmit="submitPollVote(event)" class="card-bg w-full max-w-md rounded-2xl p-5 gold-border shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="text-[10px] uppercase tracking-[0.2em] text-[#e5b94c] font-bold">📊 Sondagem da Leiloeira</span>
-          <h3 id="pollModalQuestion" class="font-serif-gold text-xl font-bold leading-snug mt-0.5"></h3>
+          <p class="text-[11px] uppercase tracking-wider text-[#f5d77f] font-bold">📊 Enquete Relâmpago</p>
+          <h3 id="pollModalQuestion" class="text-base font-bold text-white mt-0.5"></h3>
         </div>
-        <button type="button" onclick="closePollModal()" class="text-amber-200/70 hover:text-white text-lg px-1.5">✕</button>
+        <button type="button" onclick="closePollModal()" class="text-amber-200/70 hover:text-white text-lg">✕</button>
       </div>
 
-      <div id="pollUserQuickPick" class="hidden bg-black/40 p-3 rounded-xl border border-[#e5b94c]/40 space-y-1.5">
-        <label class="block text-xs text-[#f5d77f] font-semibold">👋 Primeiro, selecione seu nome:</label>
-        <select id="pollModalUserSelect" onchange="setCurrentUser(this.value)" class="w-full bg-[#1f0305] border border-[#e5b94c]/50 rounded-lg px-3 py-2 text-xs sm:text-sm text-white"></select>
+      <div id="pollUserQuickPick" class="hidden bg-black/45 p-2.5 rounded-xl border border-amber-400/40 space-y-1">
+        <label class="block text-[11px] text-amber-200">Selecione seu nome para registrar o voto:</label>
+        <select id="pollModalUserSelect" onchange="setCurrentUser(this.value)"
+          class="w-full bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
       </div>
 
-      <p class="text-xs text-amber-100/80">
-        Marque <strong>quantas opções você quiser</strong> (múltipla escolha livre).
-      </p>
+      <div id="pollModalOptions" class="space-y-2 max-h-60 overflow-y-auto"></div>
 
-      <form onsubmit="submitPollVote(event)" class="space-y-3">
-        <div id="pollModalOptions" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-
-        <div class="flex gap-2 pt-2">
-          <button type="button" onclick="closePollModal()" class="flex-1 py-2.5 rounded-xl border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/5">
-            Responder depois
-          </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl gold-btn shimmer-effect text-xs shadow-lg">
-            ✅ Enviar Meu Voto
-          </button>
-        </div>
-      </form>
-    </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closePollModal()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 text-amber-100 hover:bg-white/20">
+          Depois
+        </button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold gold-btn">
+          ✅ Confirmar Voto
+        </button>
+      </div>
+    </form>
   </div>
 
   <!-- Modal de Senha da Leiloeira -->
   <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-[#2b0608] border border-[#e5b94c] rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
-      <div class="text-center space-y-1">
-        <span class="text-3xl">🔐</span>
-        <h3 id="modalTitle" class="font-serif-gold text-xl font-bold">Acesso Exclusivo da Leiloeira</h3>
-        <p id="modalDesc" class="text-xs text-amber-200/75">Digite a senha para descriptografar os prêmios e gerenciar o caixa.</p>
+    <form onsubmit="handleAdminAuth(event)" class="card-bg w-full max-w-sm rounded-2xl p-5 gold-border shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="font-serif-gold text-base font-bold">Acesso Exclusivo da Leiloeira</h3>
+        <button type="button" onclick="closeAdminModal()" class="text-amber-200/70 hover:text-white">✕</button>
       </div>
-      <form onsubmit="handleAdminAuth(event)" class="space-y-3">
-        <input id="adminPassInput" type="password" placeholder="Senha da leiloeira..." required class="w-full bg-black/50 border border-[#e5b94c]/50 rounded-xl px-4 py-2.5 text-center text-white" />
-        <input id="adminPassConfirm" type="password" placeholder="Confirme sua senha..." class="hidden w-full bg-black/50 border border-[#e5b94c]/50 rounded-xl px-4 py-2.5 text-center text-white" />
-        <p id="passError" class="hidden text-xs text-rose-400 text-center"></p>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeAdminModal()" class="flex-1 py-2.5 rounded-xl border border-white/20 text-xs font-semibold text-amber-100">Cancelar</button>
-          <button type="submit" id="modalSubmitBtn" class="flex-1 py-2.5 rounded-xl gold-btn text-xs">Entrar</button>
+      <p id="modalDesc" class="text-xs text-amber-100/80"></p>
+      <input id="adminPassInput" type="password" required placeholder="Digite a senha secreta"
+        class="w-full bg-black/50 border border-white/20 rounded-xl px-3 py-2 text-sm text-white" />
+      <input id="adminPassConfirm" type="password" placeholder="Confirme a senha secreta"
+        class="hidden w-full bg-black/50 border border-white/20 rounded-xl px-3 py-2 text-sm text-white" />
+      <p id="passError" class="hidden text-xs text-rose-400 font-semibold"></p>
+      <button type="submit" id="modalSubmitBtn" class="w-full py-2.5 rounded-xl text-xs font-extrabold gold-btn">
+        Entrar
+      </button>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODO TV ("MOMENTO DO LEILÃO" — TELA CHEIA 100% ÀS CEGAS)              -->
+  <!-- ===================================================================== -->
+  <div id="tvAuctionView" class="hidden fixed inset-0 z-50 bg-[#140203] flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
+    <!-- Slideshow de Fundo -->
+    <div class="absolute inset-0 pointer-events-none">
+      <img src="assets/capa1.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide active" />
+      <img src="assets/capa2.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
+      <img src="assets/capa3.jpg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#140203]/85 via-[#240406]/65 to-[#140203]/95"></div>
+    </div>
+
+    <!-- Barra Superior do Modo TV -->
+    <div class="relative z-10 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🎄</span>
+        <div>
+          <h2 class="font-serif-gold text-lg sm:text-2xl font-extrabold">Momento do Leilão</h2>
+          <span id="tvStageStatusBadge" class="inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 text-[#f5d77f] font-bold">
+            🔨 Lances Abertos
+          </span>
         </div>
-      </form>
+      </div>
+
+      <!-- Controles de Áudio & Tela Cheia -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button type="button" onclick="tvTogglePlayPause()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
+          ⏯️ Trilha
+        </button>
+        <button type="button" onclick="tvNextTrack()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
+          ⏭️ Faixa
+        </button>
+        <div class="hidden sm:flex items-center gap-1.5 bg-black/60 border border-white/20 px-2.5 py-1 rounded-lg text-xs">
+          <span>🔉</span>
+          <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="35" oninput="tvChangeVolume(this.value)" class="w-20 accent-[#e5b94c]" />
+          <span id="tvBgmVolumePct" class="text-[11px] text-amber-200 w-8 text-right">35%</span>
+        </div>
+        <button type="button" id="tvFullscreenBtn" onclick="toggleTvFullscreen()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
+          ⛶ Tela Cheia
+        </button>
+        <button type="button" onclick="closeTvMode()" class="px-3 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/50 text-xs font-bold text-rose-200 hover:bg-rose-900">
+          ✕ Fechar
+        </button>
+      </div>
+    </div>
+
+    <!-- Palco Central -->
+    <div id="tvStageArea" class="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-4 space-y-4">
+      <div class="inline-flex items-center gap-3 bg-black/60 border border-[#e5b94c]/40 rounded-full px-4 py-1.5">
+        <button type="button" onclick="stepTvRound(-1)" class="text-amber-300 hover:text-white font-bold px-1">−</button>
+        <span id="tvRoundCounter" class="font-serif-gold text-base sm:text-xl font-extrabold">Caixa #1</span>
+        <button type="button" onclick="stepTvRound(1)" class="text-amber-300 hover:text-white font-bold px-1">+</button>
+      </div>
+
+      <div id="tvImpactEmoji" class="text-6xl sm:text-8xl drop-shadow-2xl select-none">🔨</div>
+      <h3 id="tvImpactText" class="font-serif-gold text-2xl sm:text-5xl font-extrabold max-w-3xl leading-tight">
+        Façam seus lances!
+      </h3>
+    </div>
+
+    <!-- Mesa de Efeitos Sonoros ao Vivo -->
+    <div class="relative z-10 max-w-3xl mx-auto w-full grid grid-cols-3 sm:grid-cols-6 gap-2">
+      <button type="button" onclick="tvTriggerEffect('drumroll')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100">
+        🥁 Tambores
+      </button>
+      <button type="button" onclick="tvTriggerEffect('gavel')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100">
+        🔨 Martelo
+      </button>
+      <button type="button" onclick="tvTriggerEffect('sold')" class="py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold">
+        🎉 VENDIDO!
+      </button>
+      <button type="button" onclick="tvTriggerEffect('coin')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100">
+        🔥 Subiu!
+      </button>
+      <button type="button" onclick="tvTriggerEffect('treasure')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200">
+        💎 Tesouro
+      </button>
+      <button type="button" onclick="tvTriggerEffect('trap')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200">
+        💣 Cilada
+      </button>
     </div>
   </div>
 
-  <!-- Ponto de entrada modular -->
-  <script type="module" src="app.js?v=20261204"></script>
+  <!-- Sincronização automática da altura fixa do cabeçalho para que a coluna esquerda nunca fique escondida -->
+  <script>
+    (function syncStickyOffset() {
+      const topBar = document.getElementById("siteTopBar");
+      const adminHeader = document.getElementById("adminMasterHeader");
+      if (!topBar || !adminHeader) return;
+      const update = () => {
+        const h1 = topBar.offsetHeight || 52;
+        const h2 = adminHeader.offsetHeight || 104;
+        document.documentElement.style.setProperty("--admin-sticky-top", `${h1 + h2 + 16}px`);
+      };
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(update);
+        ro.observe(topBar);
+        ro.observe(adminHeader);
+      }
+      window.addEventListener("resize", update, { passive: true });
+      update();
+    })();
+  </script>
+
+  <script type="module" src="app.js?v=20261206"></script>
 </body>
 </html>
