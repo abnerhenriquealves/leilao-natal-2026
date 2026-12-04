@@ -1,11 +1,13 @@
-// Módulo de Áudio Estilo Videogame: Trilha Rotativa + Memória de Mudo + Auto-Ducking + Efeitos Web Audio
+// Módulo de Áudio Estilo Videogame & Mesa de Som ao Vivo (Modo TV)
+// Trilha Rotativa + Memória de Mudo/Volume + Auto-Ducking + Efeitos Web Audio
 
 const MUTE_STORAGE_KEY = "leilao_audio_muted_v1";
 const LAST_TRACK_KEY = "leilao_last_track_idx_v1";
+const BGM_VOL_STORAGE_KEY = "leilao_bgm_volume_v1";
 
-// Volume ambiente (30%) e volume reduzido durante efeitos de botão (5%)
-const BGM_VOLUME = 0.30;
-const BGM_DUCK_VOLUME = 0.05;
+// Volume ambiente padrão (30%) e proporção reduzida durante efeitos (ducking)
+const DEFAULT_BGM_VOLUME = 0.30;
+const BGM_DUCK_RATIO = 0.16;
 
 // Slots de músicas rotativas (aceita .mp3, .mp4 e o nome antigo jingle.mp3/.mp4/.wav)
 const PLAYLIST_SLOTS = [
@@ -16,12 +18,33 @@ const PLAYLIST_SLOTS = [
 
 let audioCtx = null;
 let sfxMasterGain = null;
+let noiseBufferCache = null;
 let currentJingleAudio = null;
 let currentSlotIndex = -1;
+let isLoadingTrack = false;
 let duckTimeout = null;
 let fadeInterval = null;
 let playRequestToken = 0;
 let autoUnlockBound = false;
+
+function loadSavedBgmVolume() {
+  try {
+    const raw = localStorage.getItem(BGM_VOL_STORAGE_KEY);
+    if (raw !== null) {
+      const parsed = parseFloat(raw);
+      if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 1) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return DEFAULT_BGM_VOLUME;
+}
+
+let baseBgmVolume = loadSavedBgmVolume();
+
+function getDuckedVolume() {
+  return Math.max(0.01, Math.min(baseBgmVolume, baseBgmVolume * BGM_DUCK_RATIO));
+}
 
 function getAudioCtx() {
   if (!audioCtx) {
@@ -53,15 +76,61 @@ function getSfxOutput() {
   return ctx ? (sfxMasterGain || ctx.destination) : null;
 }
 
-// Atualiza visualmente o botão #muteToggleBtn no topo da página sempre que o estado mudar
+function getWhiteNoiseBuffer(ctx) {
+  if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
+    return noiseBufferCache;
+  }
+  const length = ctx.sampleRate * 1.0;
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  noiseBufferCache = buffer;
+  return buffer;
+}
+
+// Sincroniza visualmente os botões de mudo no topo da página e no Modo TV
 export function syncMuteButtonUI(muted = isAudioMuted()) {
-  const btn = document.getElementById("muteToggleBtn");
-  if (!btn) return;
-  btn.setAttribute("aria-pressed", muted ? "true" : "false");
-  btn.title = muted ? "Ativar som e música" : "Silenciar som e música";
-  btn.innerHTML = muted
-    ? `<span>🔇</span><span class="hidden sm:inline">Mudo</span>`
-    : `<span>🔊</span><span class="hidden sm:inline">Som</span>`;
+  const topBtn = document.getElementById("btnMuteToggle");
+  if (topBtn) {
+    topBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+    topBtn.textContent = muted ? "🔇" : "🔊";
+    topBtn.title = muted ? "Som silenciado (clique para ativar)" : "Som ativado (clique para silenciar)";
+  }
+
+  const tvBtn = document.getElementById("tvMuteToggleBtn");
+  if (tvBtn) {
+    tvBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+    tvBtn.innerHTML = muted
+      ? `<span>🔇</span><span>Som Mudo</span>`
+      : `<span>🔊</span><span>Som Ativo</span>`;
+  }
+}
+
+function updateTrackLabelsUI(slotIdx, isPlaying = true) {
+  const labelText = slotIdx >= 0
+    ? (isPlaying ? `Trilha ${slotIdx + 1} • Trocar` : `Trilha ${slotIdx + 1} (Pausada)`)
+    : "Ouvir Jingle";
+
+  const coverLabel = document.getElementById("jingleBtnLabel");
+  if (coverLabel) {
+    coverLabel.textContent = labelText;
+  }
+
+  const tvLabel = document.getElementById("tvTrackLabel");
+  if (tvLabel) {
+    tvLabel.textContent = slotIdx >= 0
+      ? `Trilha ${slotIdx + 1} de ${PLAYLIST_SLOTS.length}${isPlaying ? "" : " (Pausada)"}`
+      : "Pronta para tocar";
+  }
+
+  const tvPlayPauseBtn = document.getElementById("tvPlayPauseBtn");
+  if (tvPlayPauseBtn) {
+    tvPlayPauseBtn.innerHTML = isPlaying
+      ? `<span>⏸️</span><span>Pausar Música</span>`
+      : `<span>▶️</span><span>Tocar Música</span>`;
+  }
 }
 
 // Transição suave de volume para o auto-ducking
@@ -72,10 +141,11 @@ function fadeBackgroundTo(targetVol, durationMs = 250) {
     fadeInterval = null;
   }
 
+  const clampedTarget = Math.max(0, Math.min(1, targetVol));
   const startVol = currentJingleAudio.volume;
-  const diff = targetVol - startVol;
+  const diff = clampedTarget - startVol;
   if (Math.abs(diff) < 0.01 || durationMs <= 0) {
-    currentJingleAudio.volume = Math.max(0, Math.min(1, targetVol));
+    currentJingleAudio.volume = clampedTarget;
     return;
   }
 
@@ -90,7 +160,7 @@ function fadeBackgroundTo(targetVol, durationMs = 250) {
       fadeInterval = null;
       return;
     }
-    const nextVol = startVol + (diff * (currentStep / steps));
+    const nextVol = startVol + diff * (currentStep / steps);
     currentJingleAudio.volume = Math.max(0, Math.min(1, nextVol));
     if (currentStep >= steps) {
       clearInterval(fadeInterval);
@@ -99,7 +169,7 @@ function fadeBackgroundTo(targetVol, durationMs = 250) {
   }, stepMs);
 }
 
-// Abaixa a música de fundo durante um efeito sonoro de botão e restaura suavemente depois
+// Abaixa a música de fundo durante um efeito sonoro e restaura suavemente depois
 function duckBackgroundMusic(durationMs = 800) {
   if (!currentJingleAudio || currentJingleAudio.paused || isAudioMuted()) return;
 
@@ -107,38 +177,90 @@ function duckBackgroundMusic(durationMs = 800) {
     clearInterval(fadeInterval);
     fadeInterval = null;
   }
-  currentJingleAudio.volume = BGM_DUCK_VOLUME;
+  currentJingleAudio.volume = getDuckedVolume();
 
   if (duckTimeout) clearTimeout(duckTimeout);
   duckTimeout = setTimeout(() => {
+    duckTimeout = null;
     if (currentJingleAudio && !isAudioMuted()) {
-      fadeBackgroundTo(BGM_VOLUME, 350);
+      fadeBackgroundTo(baseBgmVolume, 350);
     }
   }, durationMs);
 }
 
 export function isAudioMuted() {
-  return localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function getBgmVolume() {
+  return baseBgmVolume;
+}
+
+export function setBgmVolume(vol) {
+  const numeric = parseFloat(vol);
+  if (Number.isNaN(numeric)) return baseBgmVolume;
+  baseBgmVolume = Math.max(0, Math.min(1, numeric));
+  try {
+    localStorage.setItem(BGM_VOL_STORAGE_KEY, String(baseBgmVolume));
+  } catch {}
+
+  if (duckTimeout) {
+    clearTimeout(duckTimeout);
+    duckTimeout = null;
+  }
+  if (fadeInterval) {
+    clearInterval(fadeInterval);
+    fadeInterval = null;
+  }
+  if (currentJingleAudio && !isAudioMuted()) {
+    currentJingleAudio.volume = baseBgmVolume;
+  }
+  return baseBgmVolume;
+}
+
+export function getAudioState() {
+  return {
+    muted: isAudioMuted(),
+    playing: Boolean(currentJingleAudio && !currentJingleAudio.paused),
+    trackIndex: currentSlotIndex,
+    totalTracks: PLAYLIST_SLOTS.length,
+    bgmVolume: baseBgmVolume
+  };
 }
 
 export function toggleMute() {
   const nextMuted = !isAudioMuted();
-  localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? "1" : "0");
+  try {
+    localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? "1" : "0");
+  } catch {}
   syncMuteButtonUI(nextMuted);
 
   if (nextMuted) {
-    // Cancela qualquer tentativa pendente de iniciar música
     playRequestToken++;
-    if (duckTimeout) clearTimeout(duckTimeout);
-    if (fadeInterval) clearInterval(fadeInterval);
+    isLoadingTrack = false;
+    if (duckTimeout) {
+      clearTimeout(duckTimeout);
+      duckTimeout = null;
+    }
+    if (fadeInterval) {
+      clearInterval(fadeInterval);
+      fadeInterval = null;
+    }
     if (currentJingleAudio) {
       currentJingleAudio.pause();
     }
+    updateTrackLabelsUI(currentSlotIndex, false);
   } else {
     getAudioCtx();
     if (currentJingleAudio) {
-      currentJingleAudio.volume = BGM_VOLUME;
-      currentJingleAudio.play().catch(() => {
+      currentJingleAudio.volume = baseBgmVolume;
+      currentJingleAudio.play().then(() => {
+        updateTrackLabelsUI(currentSlotIndex, true);
+      }).catch(() => {
         playJingle(true);
       });
     } else {
@@ -148,22 +270,68 @@ export function toggleMute() {
   return nextMuted;
 }
 
+export function pauseJingle() {
+  playRequestToken++;
+  isLoadingTrack = false;
+  if (duckTimeout) {
+    clearTimeout(duckTimeout);
+    duckTimeout = null;
+  }
+  if (fadeInterval) {
+    clearInterval(fadeInterval);
+    fadeInterval = null;
+  }
+  if (currentJingleAudio && !currentJingleAudio.paused) {
+    currentJingleAudio.pause();
+  }
+  updateTrackLabelsUI(currentSlotIndex, false);
+  return getAudioState();
+}
+
+export function resumeJingle() {
+  if (isAudioMuted()) {
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, "0");
+    } catch {}
+    syncMuteButtonUI(false);
+  }
+  getAudioCtx();
+  if (currentJingleAudio) {
+    currentJingleAudio.volume = baseBgmVolume;
+    currentJingleAudio.play().then(() => {
+      updateTrackLabelsUI(currentSlotIndex, true);
+    }).catch(() => {
+      playJingle(true);
+    });
+  } else {
+    playJingle(true);
+  }
+  return getAudioState();
+}
+
+export function toggleJinglePlayPause() {
+  if (currentJingleAudio && !currentJingleAudio.paused && !isAudioMuted()) {
+    return pauseJingle();
+  }
+  return resumeJingle();
+}
+
+export function nextJingleTrack() {
+  playJingle(true);
+  return getAudioState();
+}
+
 function pickInitialSlot() {
-  const lastRaw = localStorage.getItem(LAST_TRACK_KEY);
-  const lastIdx = lastRaw !== null ? parseInt(lastRaw, 10) : -1;
+  let lastIdx = -1;
+  try {
+    const lastRaw = localStorage.getItem(LAST_TRACK_KEY);
+    lastIdx = lastRaw !== null ? parseInt(lastRaw, 10) : -1;
+  } catch {}
   const candidates = PLAYLIST_SLOTS.map((_, i) => i).filter(i => i !== lastIdx);
   return candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
 }
 
-function updateJingleButtonLabel(slotIdx) {
-  const labelEl = document.getElementById("jingleBtnLabel");
-  if (labelEl) {
-    labelEl.textContent = `Trilha ${slotIdx + 1} • Trocar`;
-  }
-}
-
-// Se o usuário NÃO mutou o site, mas o navegador bloqueou autoplay antes do primeiro toque,
-// destrava a música automaticamente na primeira interação na tela
+// Destrava a música automaticamente na primeira interação na tela (caso autoplay tenha sido bloqueado)
 function bindAutoUnlockOnFirstGesture() {
   if (autoUnlockBound) return;
   autoUnlockBound = true;
@@ -173,11 +341,9 @@ function bindAutoUnlockOnFirstGesture() {
     document.removeEventListener("keydown", unlockHandler);
     autoUnlockBound = false;
 
-    if (!isAudioMuted()) {
+    if (!isAudioMuted() && (!currentJingleAudio || currentJingleAudio.paused) && !isLoadingTrack) {
       getAudioCtx();
-      if (!currentJingleAudio || currentJingleAudio.paused) {
-        playJingle(false);
-      }
+      playJingle(false);
     }
   };
 
@@ -186,19 +352,27 @@ function bindAutoUnlockOnFirstGesture() {
 }
 
 function playSlot(startSlot, token, slotsTried = 0) {
-  if (token !== playRequestToken || isAudioMuted()) return;
+  if (token !== playRequestToken || isAudioMuted()) {
+    isLoadingTrack = false;
+    return;
+  }
 
   if (slotsTried >= PLAYLIST_SLOTS.length) {
+    isLoadingTrack = false;
     playSynthJingle();
     return;
   }
 
+  isLoadingTrack = true;
   const slotIdx = (startSlot + slotsTried) % PLAYLIST_SLOTS.length;
   const files = PLAYLIST_SLOTS[slotIdx];
   let fileIdx = 0;
 
   const tryFile = () => {
-    if (token !== playRequestToken || isAudioMuted()) return;
+    if (token !== playRequestToken || isAudioMuted()) {
+      isLoadingTrack = false;
+      return;
+    }
 
     if (fileIdx >= files.length) {
       playSlot(startSlot, token, slotsTried + 1);
@@ -207,7 +381,7 @@ function playSlot(startSlot, token, slotsTried = 0) {
 
     const src = files[fileIdx++];
     const audio = new Audio(src);
-    audio.volume = BGM_VOLUME;
+    audio.volume = baseBgmVolume;
     audio.preload = "auto";
 
     let failed = false;
@@ -225,22 +399,26 @@ function playSlot(startSlot, token, slotsTried = 0) {
     }, { once: true });
 
     audio.play().then(() => {
-      // Se o usuário mutou enquanto o arquivo carregava, interrompe imediatamente
       if (token !== playRequestToken || isAudioMuted()) {
         audio.pause();
+        isLoadingTrack = false;
         return;
       }
+      isLoadingTrack = false;
       if (currentJingleAudio && currentJingleAudio !== audio) {
         currentJingleAudio.pause();
         currentJingleAudio.currentTime = 0;
       }
+      audio.volume = baseBgmVolume;
       currentJingleAudio = audio;
       currentSlotIndex = slotIdx;
-      localStorage.setItem(LAST_TRACK_KEY, String(slotIdx));
-      updateJingleButtonLabel(slotIdx);
+      try {
+        localStorage.setItem(LAST_TRACK_KEY, String(slotIdx));
+      } catch {}
+      updateTrackLabelsUI(slotIdx, true);
     }).catch((err) => {
+      isLoadingTrack = false;
       if (err && err.name === "NotAllowedError") {
-        // Bloqueado por política de autoplay: aguarda primeiro toque (se não estiver mudo)
         bindAutoUnlockOnFirstGesture();
         return;
       }
@@ -251,28 +429,32 @@ function playSlot(startSlot, token, slotsTried = 0) {
   tryFile();
 }
 
-// Inicia a trilha (force=false na abertura automática; force=true ao clicar no botão da capa)
+// Inicia a trilha (force=false na abertura automática; force=true ao clicar para tocar/trocar)
 export function playJingle(force = false) {
   syncMuteButtonUI();
 
   if (isAudioMuted() && !force) return;
 
   if (force && isAudioMuted()) {
-    localStorage.setItem(MUTE_STORAGE_KEY, "0");
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, "0");
+    } catch {}
     syncMuteButtonUI(false);
   }
 
   getAudioCtx();
 
-  // Se já está tocando e o usuário clicou no botão da capa, pula para a próxima música
+  // Se já está tocando e o usuário pediu troca manual, avança para a próxima música
   if (force && currentJingleAudio && !currentJingleAudio.paused && currentSlotIndex >= 0) {
     const nextSlot = (currentSlotIndex + 1) % PLAYLIST_SLOTS.length;
     playSlot(nextSlot, ++playRequestToken, 0);
     return;
   }
 
-  // Se já está tocando automaticamente, não reinicia
-  if (!force && currentJingleAudio && !currentJingleAudio.paused) return;
+  // Evita chamadas concorrentes na abertura automática
+  if (!force && ((currentJingleAudio && !currentJingleAudio.paused) || isLoadingTrack)) {
+    return;
+  }
 
   const targetSlot = currentSlotIndex >= 0 ? currentSlotIndex : pickInitialSlot();
   playSlot(targetSlot, ++playRequestToken, 0);
@@ -312,6 +494,66 @@ function playSynthJingle() {
     osc.start(now + n.t);
     osc.stop(now + n.t + n.d + 0.02);
   });
+}
+
+// 🥁 Rufar de Tambores (Suspense para o Momento do Leilão na TV)
+export function playDrumrollSound(durationSec = 2.4) {
+  if (isAudioMuted()) return;
+  const ctx = getAudioCtx();
+  const out = getSfxOutput();
+  if (!ctx || !out) return;
+  duckBackgroundMusic((durationSec + 0.45) * 1000);
+
+  const now = ctx.currentTime;
+  const noiseBuf = getWhiteNoiseBuffer(ctx);
+
+  // Batidas rápidas de caixa/tarol em crescendo até o clímax
+  let t = 0;
+  let hitIndex = 0;
+  while (t < durationSec) {
+    const progress = t / durationSec;
+    const interval = 0.048 - progress * 0.016;
+    const intensity = 0.08 + Math.pow(progress, 1.7) * 0.48;
+    const hitStart = now + t;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1050 + (hitIndex % 2) * 140, hitStart);
+    filter.Q.setValueAtTime(1.1, hitStart);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, hitStart);
+    gain.gain.exponentialRampToValueAtTime(intensity, hitStart + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, hitStart + 0.055);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+
+    noise.start(hitStart, (hitIndex * 0.07) % 0.85, 0.06);
+    t += interval;
+    hitIndex++;
+  }
+
+  // Impacto final no fechamento do rufar ("TUM!")
+  const endAt = now + durationSec;
+  const impactOsc = ctx.createOscillator();
+  const impactGain = ctx.createGain();
+  impactOsc.type = "triangle";
+  impactOsc.frequency.setValueAtTime(190, endAt);
+  impactOsc.frequency.exponentialRampToValueAtTime(65, endAt + 0.22);
+
+  impactGain.gain.setValueAtTime(0.001, endAt);
+  impactGain.gain.exponentialRampToValueAtTime(0.65, endAt + 0.01);
+  impactGain.gain.exponentialRampToValueAtTime(0.001, endAt + 0.26);
+
+  impactOsc.connect(impactGain);
+  impactGain.connect(out);
+  impactOsc.start(endAt);
+  impactOsc.stop(endAt + 0.28);
 }
 
 // 🔥 De Olho: moedinha estilo videogame ("cha-ching!")
@@ -415,7 +657,7 @@ export function playTrapSound() {
   });
 }
 
-// 💬 Palpite: batida dupla de martelo de leiloeiro ("TOC-TOC!")
+// 💬 Palpite / Lance: batida dupla de martelo de leiloeiro ("TOC-TOC!")
 export function playGavelSound() {
   if (isAudioMuted()) return;
   const ctx = getAudioCtx();
@@ -477,7 +719,7 @@ export function playPopSound() {
   osc.stop(now + 0.095);
 }
 
-// Fanfarra de comemoração (Enquete votada ou Revelação final)
+// Fanfarra de comemoração (Vendido! / Enquete votada / Revelação final)
 export function playFanfareSound() {
   if (isAudioMuted()) return;
   const ctx = getAudioCtx();
@@ -512,7 +754,13 @@ export function playFanfareSound() {
 
 // Chuva de confetes dourados e natalinos
 export function launchConfetti() {
+  const existing = document.querySelectorAll("canvas[data-leilao-confetti='1']");
+  if (existing.length >= 3) {
+    existing[0].remove();
+  }
+
   const canvas = document.createElement("canvas");
+  canvas.dataset.leilaoConfetti = "1";
   canvas.style.position = "fixed";
   canvas.style.inset = "0";
   canvas.style.width = "100vw";
