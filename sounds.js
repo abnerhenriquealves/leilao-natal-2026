@@ -487,8 +487,10 @@ export function playJingle(force = false) {
   playSlot(targetSlot, ++playRequestToken, 0);
 }
 
-// Sincroniza o botão de mudo e tenta iniciar a música automaticamente ao abrir o site
+// Sincroniza o botão de mudo e tenta iniciar a música automaticamente ao abrir o site raiz
 function bootDefaultAudio() {
+  // Na aba limpa da TV (tv.html), o tv-stage.js controla o desbloqueio e a saída de áudio
+  if (document.getElementById("tvStageRoot")) return;
   syncMuteButtonUI();
   if (!isAudioMuted()) {
     playJingle(false);
@@ -791,9 +793,10 @@ export function playFanfareSound() {
   });
 }
 
-// Chuva de confetes dourados e natalinos
+// Chuva de confetes dourados e natalinos (compatível com modo normal e Tela Cheia)
 export function launchConfetti() {
-  const existing = document.querySelectorAll("canvas[data-leilao-confetti='1']");
+  const host = document.fullscreenElement || document.body;
+  const existing = host.querySelectorAll("canvas[data-leilao-confetti='1']");
   if (existing.length >= 3) {
     existing[0].remove();
   }
@@ -806,7 +809,7 @@ export function launchConfetti() {
   canvas.style.height = "100vh";
   canvas.style.pointerEvents = "none";
   canvas.style.zIndex = "9999";
-  document.body.appendChild(canvas);
+  host.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
   canvas.width = window.innerWidth;

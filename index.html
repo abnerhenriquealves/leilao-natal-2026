@@ -239,14 +239,18 @@
             </span>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
             <button type="button" onclick="switchMainView('public')"
               class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 transition">
               👁️ Vitrine
             </button>
-            <button type="button" onclick="openTvMode()"
+            <button type="button" onclick="openTvMode(); toggleTvRemoteDrawer(true);"
               class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 transition">
-              📺 Modo TV
+              📺 Abrir TV
+            </button>
+            <button type="button" id="btnToggleTvRemote" onclick="toggleTvRemoteDrawer()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/45 text-[#f5d77f] transition">
+              🎛️ Mesa TV
             </button>
             <button type="button" onclick="lockAdmin()"
               class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 transition">
@@ -274,6 +278,115 @@
             🎁 Comprados
           </button>
         </nav>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV (CONTROLA tv.html AO VIVO)    -->
+      <!-- =================================================================== -->
+      <div id="tvRemoteControlPanel" class="hidden card-bg rounded-2xl p-4 sm:p-5 border-2 border-emerald-400/45 shadow-2xl space-y-3.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-serif-gold text-sm sm:text-base font-extrabold">🎛️ Mesa de Controle Remota — Palco da TV</h3>
+              <span id="tvTrackLabel" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
+                Saída: Caixas da TV
+              </span>
+            </div>
+            <p id="tvControllerLastAction" class="text-xs text-amber-200/80 mt-0.5">
+              🔨 Palco pronto — aguardando comando
+            </p>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openTvMode()"
+              class="px-3 py-1.5 rounded-lg text-xs font-extrabold gold-btn transition">
+              📺 Abrir / Focar Aba da TV
+            </button>
+            <button type="button" onclick="toggleTvRemoteDrawer(false)" title="Recolher Mesa da TV"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-amber-100 transition">
+              ▲ Recolher
+            </button>
+          </div>
+        </div>
+
+        <!-- Linha 1: Saída de Áudio, QR Code e Controles da Trilha Sonora -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <!-- Saída de Áudio ("Som na TV" vs "Som neste aparelho") -->
+          <div class="lg:col-span-5 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔊 Onde o som deve tocar?</p>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="tvAudioModeTvBtn" onclick="setTvAudioOutputMode('tv')"
+                class="flex-1 py-2 px-2.5 rounded-lg text-xs font-extrabold gold-btn transition">
+                📺 Som na TV
+              </button>
+              <button type="button" id="tvAudioModeControllerBtn" onclick="setTvAudioOutputMode('controller')"
+                class="flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition">
+                📱 Som neste aparelho
+              </button>
+            </div>
+            <button type="button" id="tvQrToggleBtn" onclick="toggleTvQrCode()"
+              class="w-full py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5">
+              <span>📱</span><span>QR Code: Visível na TV</span>
+            </button>
+          </div>
+
+          <!-- Trilha Sonora & Volume -->
+          <div class="lg:col-span-7 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5 flex flex-col justify-between">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎵 Trilha Sonora de Fundo</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()"
+                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
+                <span>▶️</span><span>Tocar Música</span>
+              </button>
+              <button type="button" onclick="tvNextTrack()"
+                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
+                <span>⏭️</span><span>Trocar Faixa</span>
+              </button>
+              <button type="button" id="tvMuteToggleBtn" aria-pressed="false" onclick="tvToggleMute()"
+                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
+                <span>🔊</span><span>Som Ativo</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
+              <span class="text-xs shrink-0">🔉 Volume:</span>
+              <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeVolume(this.value)"
+                class="flex-1 accent-[#e5b94c] cursor-pointer" />
+              <span id="tvBgmVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right">30%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 2: Os 6 Gatilhos de Efeitos Sonoros & Visuais no Telão -->
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <button type="button" onclick="tvTriggerEffect('drumroll')"
+              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
+              🥁 Tambores
+            </button>
+            <button type="button" onclick="tvTriggerEffect('gavel')"
+              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
+              🔨 Martelo
+            </button>
+            <button type="button" onclick="tvTriggerEffect('sold')"
+              class="py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold transition">
+              🎉 VENDIDO!
+            </button>
+            <button type="button" onclick="tvTriggerEffect('coin')"
+              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100 transition">
+              🔥 Subiu!
+            </button>
+            <button type="button" onclick="tvTriggerEffect('treasure')"
+              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition">
+              💎 Tesouro
+            </button>
+            <button type="button" onclick="tvTriggerEffect('trap')"
+              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200 transition">
+              💣 Cilada
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- ------------------------------------------------------------------- -->
@@ -1297,100 +1410,19 @@
     </form>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODO TV ("MOMENTO DO LEILÃO" — TELA CHEIA 100% ÀS CEGAS)              -->
-  <!-- ===================================================================== -->
-  <div id="tvAuctionView" class="hidden fixed inset-0 z-50 bg-[#140203] flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
-    <!-- Slideshow de Fundo -->
-    <div class="absolute inset-0 pointer-events-none">
-      <img src="capa1.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide active" />
-      <img src="capa2.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
-      <img src="capa3.jpeg" alt="" onerror="handleTvSlideError(this)" class="tv-slide" />
-      <div class="absolute inset-0 bg-gradient-to-b from-[#140203]/85 via-[#240406]/65 to-[#140203]/95"></div>
-    </div>
-
-    <!-- Barra Superior do Modo TV -->
-    <div class="relative z-10 flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-2">
-        <span class="text-2xl">🎄</span>
-        <div>
-          <h2 class="font-serif-gold text-lg sm:text-2xl font-extrabold">Momento do Leilão</h2>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="tvStageStatusBadge" class="inline-block text-[11px] px-2.5 py-0.5 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 text-[#f5d77f] font-bold">
-              🔨 Lances Abertos
-            </span>
-            <span id="tvTrackLabel" class="text-[11px] text-amber-200/75">Pronta para tocar</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Controles de Áudio & Tela Cheia -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
-          <span>▶️</span><span>Tocar Música</span>
-        </button>
-        <button type="button" onclick="tvNextTrack()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
-          ⏭️ Faixa
-        </button>
-        <div class="hidden sm:flex items-center gap-1.5 bg-black/60 border border-white/20 px-2.5 py-1 rounded-lg text-xs">
-          <span>🔉</span>
-          <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeVolume(this.value)" class="w-20 accent-[#e5b94c]" />
-          <span id="tvBgmVolumePct" class="text-[11px] text-amber-200 w-8 text-right">30%</span>
-        </div>
-        <button type="button" id="tvFullscreenBtn" onclick="toggleTvFullscreen()" class="px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/20 text-xs font-semibold text-amber-100 hover:bg-white/10">
-          ⛶ Tela Cheia
-        </button>
-        <button type="button" onclick="closeTvMode()" class="px-3 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/50 text-xs font-bold text-rose-200 hover:bg-rose-900">
-          ✕ Fechar
-        </button>
-      </div>
-    </div>
-
-    <!-- Palco Central -->
-    <div id="tvStageArea" class="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-4 space-y-4">
-      <div class="inline-flex items-center gap-3 bg-black/60 border border-[#e5b94c]/40 rounded-full px-4 py-1.5">
-        <button type="button" onclick="stepTvRound(-1)" class="text-amber-300 hover:text-white font-bold px-1">−</button>
-        <span id="tvRoundCounter" class="font-serif-gold text-base sm:text-xl font-extrabold">Caixa #1</span>
-        <button type="button" onclick="stepTvRound(1)" class="text-amber-300 hover:text-white font-bold px-1">+</button>
-      </div>
-
-      <div id="tvImpactEmoji" class="text-6xl sm:text-8xl drop-shadow-2xl select-none">🔨</div>
-      <h3 id="tvImpactText" class="font-serif-gold text-2xl sm:text-5xl font-extrabold max-w-3xl leading-tight">
-        Façam seus lances!
-      </h3>
-
-      <!-- Letreiro de Frases da Família ao Vivo no Telão -->
-      <div id="tvPhraseTickerBox"
-        class="max-w-2xl w-full bg-black/55 backdrop-blur-md border border-[#e5b94c]/35 rounded-full px-4 py-2 flex items-center justify-center gap-2 text-xs sm:text-sm text-amber-100 shadow-lg">
-        <span class="shrink-0">💬</span>
-        <p id="tvPhraseText" class="phrase-fade truncate font-medium">
-          Quem vai arrematar o maior tesouro da noite?
-        </p>
-      </div>
-    </div>
-
-    <!-- Mesa de Efeitos Sonoros ao Vivo -->
-    <div class="relative z-10 max-w-3xl mx-auto w-full grid grid-cols-3 sm:grid-cols-6 gap-2">
-      <button type="button" onclick="tvTriggerEffect('drumroll')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100">
-        🥁 Tambores
-      </button>
-      <button type="button" onclick="tvTriggerEffect('gavel')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100">
-        🔨 Martelo
-      </button>
-      <button type="button" onclick="tvTriggerEffect('sold')" class="py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold">
-        🎉 VENDIDO!
-      </button>
-      <button type="button" onclick="tvTriggerEffect('coin')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100">
-        🔥 Subiu!
-      </button>
-      <button type="button" onclick="tvTriggerEffect('treasure')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200">
-        💎 Tesouro
-      </button>
-      <button type="button" onclick="tvTriggerEffect('trap')" class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200">
-        💣 Cilada
-      </button>
-    </div>
-  </div>
+  <!-- Controle da gaveta retrátil da Mesa da TV -->
+  <script>
+    function toggleTvRemoteDrawer(forceOpen) {
+      const panel = document.getElementById("tvRemoteControlPanel");
+      const btn = document.getElementById("btnToggleTvRemote");
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !shouldOpen);
+      if (btn) {
+        btn.textContent = shouldOpen ? "🎛️ Ocultar Mesa" : "🎛️ Mesa TV";
+      }
+    }
+  </script>
 
   <!-- Sincronização automática das alturas fixas -->
   <script>
@@ -1429,7 +1461,8 @@
         "./tv-mode.js",
         "./public-view.js",
         "./admin-view.js",
-        "./sounds.js"
+        "./sounds.js",
+        "./pdf-report.js"
       ];
 
       async function fetchLatestVersion() {

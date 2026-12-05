@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>📺 Palco ao Vivo • Leilão de Natal 2026</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #140203;
+      color: #fff8eb;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      user-select: none;
+    }
+
+    .font-serif-gold {
+      font-family: 'Cinzel', serif;
+      background: linear-gradient(135deg, #fff6d1 0%, #f0c75e 45%, #c8921e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.75));
+    }
+
+    /* Slideshow de fundo com movimento lento de cinema (Ken Burns) */
+    .tv-slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 28%;
+      opacity: 0;
+      transform: scale(1.02);
+      transition: opacity 1.4s ease-in-out, transform 9s ease-out;
+      will-change: opacity, transform;
+    }
+
+    .tv-slide.active {
+      opacity: 0.44;
+      transform: scale(1.1);
+    }
+
+    /* Animações do Palco e do Emoji Central */
+    .tv-stage-shake {
+      animation: tvStageShake 0.48s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes tvStageShake {
+      10%, 90% { transform: translate3d(-3px, 0, 0); }
+      20%, 80% { transform: translate3d(5px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+      40%, 60% { transform: translate3d(8px, 0, 0); }
+    }
+
+    .tv-emoji-idle {
+      animation: tvFloatIdle 3.8s ease-in-out infinite;
+    }
+
+    @keyframes tvFloatIdle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.03); }
+    }
+
+    .tv-emoji-drum {
+      animation: tvDrumVibrate 0.14s ease-in-out infinite;
+    }
+
+    @keyframes tvDrumVibrate {
+      0%, 100% { transform: scale(1.06) rotate(-4deg); }
+      50% { transform: scale(1.12) rotate(4deg); }
+    }
+
+    .tv-emoji-pop {
+      animation: tvImpactPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes tvImpactPop {
+      0% { transform: scale(0.45); opacity: 0.4; }
+      65% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(1.05); opacity: 1; }
+    }
+
+    .tv-emoji-wobble {
+      animation: tvTrapWobble 0.85s ease-in-out;
+    }
+
+    @keyframes tvTrapWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-14deg) scale(0.95); }
+      40% { transform: rotate(12deg) scale(0.95); }
+      60% { transform: rotate(-8deg) scale(0.95); }
+      80% { transform: rotate(6deg) scale(0.95); }
+    }
+
+    /* Cartão temporizado de frases da família */
+    .tv-phrase-card {
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tv-phrase-card.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Pulso discreto de atividade da plateia */
+    .tv-crowd-pill {
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .tv-crowd-pill.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Controles locais auto-ocultáveis */
+    .tv-local-controls {
+      opacity: 1;
+      transition: opacity 0.45s ease;
+    }
+
+    .tv-local-controls.is-idle {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Cartão QR Code */
+    .tv-qr-card {
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .tv-qr-card.is-hidden {
+      opacity: 0;
+      transform: translateY(16px) scale(0.94);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Contêiner Raiz do Palco (entra em Tela Cheia mantendo Canvas, Frases e QR Code visíveis) -->
+  <div id="tvStageRoot" class="relative w-screen h-screen overflow-hidden bg-[#140203] flex flex-col justify-between p-6 sm:p-10">
+
+    <!-- Camada 1: Fotos da Família em Rotação -->
+    <div class="absolute inset-0 pointer-events-none z-0">
+      <img src="capa1.jpeg" alt="" class="tv-slide active" />
+      <img src="capa2.jpeg" alt="" class="tv-slide" />
+      <img src="capa3.jpeg" alt="" class="tv-slide" />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#140203]/80 via-[#240406]/55 to-[#140203]/90"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(10,1,2,0.78)_100%)]"></div>
+    </div>
+
+    <!-- Camada 2: Canvas de Efeitos Visuais em Tela Cheia (Neve Dourada, Confetes, Ondas, Chamas, Raios) -->
+    <canvas id="tvEffectsCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+    <!-- Camada 3: Cabeçalho Limpo do Telão -->
+    <header class="relative z-20 flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <span class="text-3xl sm:text-5xl drop-shadow-lg">🎄</span>
+        <div>
+          <h1 class="font-serif-gold text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-wide leading-tight">
+            Leilão de Natal 2026
+          </h1>
+          <div class="mt-1 flex items-center gap-2.5 flex-wrap">
+            <span id="tvStageStatusBadge"
+              class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#e5b94c]/50 text-xs sm:text-sm font-bold text-[#f5d77f] shadow-lg">
+              🔨 Lances Abertos
+            </span>
+
+            <!-- Sinal discreto de interação da galera nos celulares (sem identificar caixas) -->
+            <div id="tvCrowdPulsePill"
+              class="tv-crowd-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 backdrop-blur-md border border-emerald-400/45 text-xs sm:text-sm font-semibold text-emerald-200 shadow-lg">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+              <span id="tvCrowdPulseText">Vitrine movimentada!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controles Locais Mínimos (auto-ocultam após 4s sem mexer o mouse) -->
+      <div id="tvLocalControls" class="tv-local-controls flex items-center gap-2 shrink-0">
+        <button type="button" id="tvAudioUnlockBtn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 backdrop-blur-md border border-[#e5b94c]/70 text-xs sm:text-sm font-bold text-[#fff3c4] shadow-lg transition">
+          <span>🔊</span>
+          <span id="tvAudioUnlockLabel">Ativar Som na TV</span>
+        </button>
+
+        <button type="button" id="tvFullscreenBtn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold text-amber-100 shadow-lg transition">
+          ⛶ Tela Cheia
+        </button>
+      </div>
+    </header>
+
+    <!-- Camada 4: Palco Central (Sem identificação de rodada ou caixa) -->
+    <main id="tvStageArea" class="relative z-20 flex-1 flex flex-col items-center justify-center text-center px-4">
+      <div class="relative flex items-center justify-center mb-4 sm:mb-6">
+        <div id="tvImpactHalo"
+          class="absolute w-36 h-36 sm:w-52 sm:h-52 rounded-full bg-[#e5b94c]/15 blur-2xl transition-all duration-500"></div>
+        <div id="tvImpactEmoji"
+          class="tv-emoji-idle relative text-7xl sm:text-9xl lg:text-[10rem] leading-none drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]">
+          🔨
+        </div>
+      </div>
+
+      <h2 id="tvImpactText"
+        class="font-serif-gold text-3xl sm:text-5xl lg:text-7xl font-black max-w-5xl leading-tight tracking-wide px-2">
+        Façam seus lances!
+      </h2>
+    </main>
+
+    <!-- Camada 5: Rodapé com Frases Temporizadas da Família + QR Code no Canto Inferior Direito -->
+    <footer class="relative z-20 flex items-end justify-between gap-6 min-h-[110px]">
+      <!-- Área Esquerda/Central: Balão de Frase Temporizada (Aparece, fica por alguns segundos e some suavemente) -->
+      <div class="flex-1 flex justify-center sm:justify-start pb-1">
+        <div id="tvPhraseCard"
+          class="tv-phrase-card max-w-2xl bg-[#1c0305]/82 backdrop-blur-md border border-[#e5b94c]/55 rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 shadow-[0_12px_32px_rgba(0,0,0,0.65)]">
+          <div class="flex items-start gap-3">
+            <span class="text-xl sm:text-2xl shrink-0 mt-0.5">💬</span>
+            <div class="min-w-0">
+              <p id="tvPhraseText" class="text-base sm:text-xl lg:text-2xl font-bold text-[#fff8eb] leading-snug">
+                Quem vai arrematar o maior tesouro da noite?
+              </p>
+              <p id="tvPhraseAuthor" class="text-xs sm:text-sm font-semibold text-[#f5d77f] mt-1">
+                — Família Reunida
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canto Inferior Direito: QR Code para entrar na brincadeira pelo celular -->
+      <aside id="tvQrCard"
+        class="tv-qr-card shrink-0 bg-[#1c0305]/88 backdrop-blur-md border border-[#e5b94c]/60 rounded-2xl p-2.5 sm:p-3 shadow-[0_12px_32px_rgba(0,0,0,0.75)] flex flex-col items-center text-center">
+        <div class="bg-[#fffdf7] p-1.5 rounded-xl shadow-inner">
+          <canvas id="tvQrCanvas" aria-label="QR Code para abrir o site do Leilão de Natal"></canvas>
+        </div>
+        <p class="mt-1.5 text-[11px] sm:text-xs font-extrabold text-[#f5d77f] tracking-wide leading-tight">
+          📱 Aponte a câmera
+        </p>
+        <p class="text-[10px] text-amber-100/80 leading-tight">
+          e entre na vitrine!
+        </p>
+      </aside>
+    </footer>
+  </div>
+
+  <!-- Carregamento automático da versão mais recente (compatível com version.json) -->
+  <script>
+    (async function bootTvStage() {
+      const STORAGE_KEY = "leilao_natal_version";
+      const OLD_VER = "20261207";
+      const MODULES = [
+        "./firebase-store.js",
+        "./tv-effects.js",
+        "./sounds.js"
+      ];
+
+      let activeVersion = localStorage.getItem(STORAGE_KEY) || OLD_VER;
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.version) {
+            activeVersion = String(data.version).trim();
+            localStorage.setItem(STORAGE_KEY, activeVersion);
+          }
+        }
+      } catch (_) {}
+
+      const importsMap = {};
+      for (const file of MODULES) {
+        importsMap[`${file}?v=${OLD_VER}`] = `${file}?v=${activeVersion}`;
+        importsMap[file] = `${file}?v=${activeVersion}`;
+      }
+
+      const mapScript = document.createElement("script");
+      mapScript.type = "importmap";
+      mapScript.textContent = JSON.stringify({ imports: importsMap });
+      document.body.appendChild(mapScript);
+
+      const stageScript = document.createElement("script");
+      stageScript.type = "module";
+      stageScript.src = `./tv-stage.js?v=${activeVersion}`;
+      document.body.appendChild(stageScript);
+    })();
+  </script>
+</body>
+</html>

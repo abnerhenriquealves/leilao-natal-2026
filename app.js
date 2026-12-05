@@ -27,12 +27,16 @@ import {
   closeTvMode,
   toggleTvFullscreen,
   initTvModeListeners,
-  handleTvSlideError,
+  syncTvAudioControls,
+  setTvAudioOutputMode,
+  toggleTvQrCode,
+  tvToggleMute,
   tvTogglePlayPause,
   tvNextTrack,
   tvChangeVolume,
   stepTvRound,
-  tvTriggerEffect
+  tvTriggerEffect,
+  tvSpotlightPhrase
 } from "./tv-mode.js?v=20261207";
 import * as PublicView from "./public-view.js?v=20261207";
 import {
@@ -101,6 +105,7 @@ function renderAll() {
   if (store.adminPassword) {
     renderAdminView();
   }
+  syncTvAudioControls();
   if (typeof PublicView.checkAutoOpenPoll === "function") {
     PublicView.checkAutoOpenPoll();
   } else if (typeof PublicView.checkAutoOpenPollModal === "function") {
@@ -133,12 +138,16 @@ Object.assign(window, PublicView, {
   openTvMode,
   closeTvMode,
   toggleTvFullscreen,
-  handleTvSlideError,
+  handleTvSlideError: () => {},
+  setTvAudioOutputMode,
+  toggleTvQrCode,
+  tvToggleMute,
   tvTogglePlayPause,
   tvNextTrack,
   tvChangeVolume,
   stepTvRound,
   tvTriggerEffect,
+  tvSpotlightPhrase,
   switchMainView,
   switchAdminTab,
   switchIdeasSubSection,
