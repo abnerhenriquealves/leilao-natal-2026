@@ -8,17 +8,21 @@ import {
   mutateState,
   refreshDecryptedCaches,
   computeFinancialStats,
-  computeAudienceDistribution
-} from "./firebase-store.js?v=20261206";
+  computeAudienceDistribution,
+  getApprovedFamilyPhrases,
+  getPendingFamilyPhrases
+} from "./firebase-store.js?v=20261207";
 import {
   fmtBRL,
   escapeHTML,
   showToast,
   updateFilterScrollUI,
-  setCurrentUser
-} from "./ui-helpers.js?v=20261206";
-import { generateAccountabilityPDF } from "./pdf-report.js?v=20261206";
-import { playFanfareSound, launchConfetti } from "./sounds.js?v=20261206";
+  setCurrentUser,
+  syncHeroDockState,
+  updatePhraseDisplay
+} from "./ui-helpers.js?v=20261207";
+import { generateAccountabilityPDF } from "./pdf-report.js?v=20261207";
+import { playFanfareSound, launchConfetti, playPopSound } from "./sounds.js?v=20261207";
 
 // =========================================================================
 // ESTADO LOCAL DO PAINEL DA LEILOEIRA
@@ -30,6 +34,10 @@ let pollExtraDrafts = [];
 let onFullRenderCallback = null;
 let lastThermometerLevel = "neutral";
 let lastSimulatorLevel = "neutral";
+
+function normalizeClueText(clue) {
+  return String(clue || "").replace(/🪶/g, "🍃");
+}
 
 export function registerAdminRenderCallback(cb) {
   onFullRenderCallback = cb;
@@ -59,17 +67,19 @@ export function switchMainView(view) {
       mainContainer.classList.remove("max-w-2xl");
       mainContainer.classList.add("max-w-6xl");
     }
+    syncHeroDockState();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else {
     if (adminPanel) adminPanel.classList.add("hidden");
     if (publicView) publicView.classList.remove("hidden");
     if (adminBtn) {
-      adminBtn.textContent = store.adminPassword ? "👑 Voltar ao Painel" : "🔒 Leiloeira";
+      adminBtn.textContent = store.adminPassword ? "👑 Painel" : "🔒 Leiloeira";
     }
     if (mainContainer) {
       mainContainer.classList.remove("max-w-6xl");
       mainContainer.classList.add("max-w-2xl");
     }
+    syncHeroDockState();
     setTimeout(updateFilterScrollUI, 50);
   }
 }
@@ -83,8 +93,8 @@ export function switchAdminTab(tab) {
     if (btn) {
       btn.className =
         t === tab
-          ? "py-1.5 px-2 rounded-lg text-xs font-bold gold-btn transition truncate"
-          : "py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate";
+          ? "py-1.5 px-1.5 rounded-lg text-xs font-bold gold-btn transition truncate"
+          : "py-1.5 px-1.5 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate";
     }
   });
   if (tab === "ideias") {
@@ -109,8 +119,6 @@ export function switchIdeasSubSection(sub) {
     }
   });
 
-  // No celular, recolhe o simulador ao abrir Nova Ideia ou Enquete para dar altura total ao formulário;
-  // no computador (lg:block), permanece fixo na coluna da esquerda.
   const simBox = document.getElementById("ideaSimulatorBox");
   if (simBox) {
     if (sub === "lista") {
@@ -367,7 +375,7 @@ export function exportAccountabilityPDF() {
 }
 
 // =========================================================================
-// 4. PARTICIPANTES & TERMÔMETRO DE EQUILÍBRIO
+// 4. PARTICIPANTES, MODERAÇÃO DO MURAL DE FRASES & TERMÔMETRO DE EQUILÍBRIO
 // =========================================================================
 export async function addParticipant(e) {
   e.preventDefault();
@@ -481,6 +489,148 @@ export async function removeParticipant(id) {
   }
 }
 
+export async function approveFamilyPhrase(phraseId) {
+  if (!store.adminPassword) return;
+  try {
+    await mutateState(docState => {
+      const item = (docState.familyPhrases || []).find(p => p.id === phraseId);
+      if (!item) return false;
+      item.status = "approved";
+      item.approvedAt = Date.now();
+    });
+    updatePhraseDisplay(false);
+    playPopSound();
+    showToast("Frase aprovada! Já está rodando no carrossel e telão.", "success", 2400);
+  } catch {
+    showToast("Erro ao aprovar frase.", "error");
+  }
+}
+
+export async function rejectFamilyPhrase(phraseId) {
+  if (!store.adminPassword) return;
+  try {
+    await mutateState(docState => {
+      docState.familyPhrases = (docState.familyPhrases || []).filter(p => p.id !== phraseId);
+    });
+    updatePhraseDisplay(false);
+    showToast("Frase removida.", "info", 2000);
+  } catch {
+    showToast("Erro ao remover frase.", "error");
+  }
+}
+
+export async function addAdminApprovedPhrase(e) {
+  e.preventDefault();
+  if (!store.adminPassword) return;
+  const input = document.getElementById("admDirectPhraseInput");
+  if (!input) return;
+  const text = input.value.trim().slice(0, 100);
+  if (!text) return;
+
+  const auctioneer = (store.state.participants || []).find(p => p.isAuctioneer);
+  const authorName = auctioneer ? auctioneer.name : "Leiloeira";
+
+  try {
+    await mutateState(docState => {
+      if (!Array.isArray(docState.familyPhrases)) docState.familyPhrases = [];
+      const now = Date.now();
+      docState.familyPhrases.unshift({
+        id: "phr_" + now + "_" + Math.floor(Math.random() * 999),
+        authorId: auctioneer ? auctioneer.id : "admin",
+        authorName,
+        text,
+        status: "approved",
+        createdAt: now,
+        approvedAt: now
+      });
+    });
+    input.value = "";
+    updatePhraseDisplay(false);
+    playPopSound();
+    showToast("Frase publicada direto no carrossel e telão!", "success", 2400);
+  } catch {
+    showToast("Erro ao publicar frase.", "error");
+  }
+}
+
+function renderAdminPhrasesSection() {
+  const pending = getPendingFamilyPhrases();
+  const approved = getApprovedFamilyPhrases();
+
+  // Atualiza contador visível diretamente na aba 👥 Grupo
+  const groupTabBtn = document.getElementById("admTab-participantes");
+  if (groupTabBtn) {
+    groupTabBtn.innerHTML =
+      pending.length > 0
+        ? `👥 Grupo <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">${pending.length}</span>`
+        : "👥 Grupo";
+  }
+
+  const badgeEl = document.getElementById("admPhrasesStatusBadge");
+  if (badgeEl) {
+    if (pending.length > 0) {
+      badgeEl.textContent = `⏳ ${pending.length} pendente(s) • ${approved.length} no ar`;
+      badgeEl.className =
+        "text-[10px] px-2.5 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold shrink-0";
+    } else {
+      badgeEl.textContent = `✅ ${approved.length} frase(s) no ar`;
+      badgeEl.className =
+        "text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold shrink-0";
+    }
+  }
+
+  const pendingEl = document.getElementById("admPhrasesPendingList");
+  if (pendingEl) {
+    pendingEl.innerHTML = pending.length
+      ? pending
+          .map(
+            p => `
+            <div class="bg-amber-950/50 border border-amber-400/50 rounded-xl p-2.5 text-xs space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-amber-300">✍️ ${escapeHTML(p.authorName)}</p>
+                  <p class="text-white italic mt-0.5 break-words">“${escapeHTML(p.text)}”</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="approveFamilyPhrase('${escapeHTML(p.id)}')"
+                  class="flex-1 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 font-bold transition">
+                  ✅ Aprovar
+                </button>
+                <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')"
+                  class="flex-1 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold transition">
+                  🗑️ Recusar
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="text-[11px] text-amber-200/55">Nenhuma frase aguardando aprovação no momento.</p>`;
+  }
+
+  const approvedEl = document.getElementById("admPhrasesApprovedList");
+  if (approvedEl) {
+    approvedEl.innerHTML = approved.length
+      ? approved
+          .map(
+            p => `
+            <div class="flex items-center justify-between gap-2 bg-black/40 px-2.5 py-2 rounded-lg border border-white/10 text-xs">
+              <p class="min-w-0 text-amber-100/90 break-words">
+                <strong class="text-[#f5d77f]">${escapeHTML(p.authorName)}:</strong> “${escapeHTML(p.text)}”
+              </p>
+              <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')" title="Remover do telão"
+                class="shrink-0 text-rose-400 hover:text-rose-300 px-1.5 py-0.5">
+                🗑️
+              </button>
+            </div>
+          `
+          )
+          .join("")
+      : `<p class="text-[11px] text-amber-200/45">Nenhuma frase aprovada ainda.</p>`;
+  }
+}
+
 function evaluateGenderBalance(d) {
   const knownAudience = d.women + d.men;
   const genderedGifts = d.cMenina + d.cMenino;
@@ -489,10 +639,9 @@ function evaluateGenderBalance(d) {
     return { status: "ok", missing: null };
   }
 
-  // Compara a diferença real de presentes (cMenina - cMenino) com a diferença do público (women - men)
   const audienceGap = d.women - d.men;
   const giftGap = d.cMenina - d.cMenino;
-  const skew = audienceGap - giftGap; // > 0 faltam femininos | < 0 faltam masculinos
+  const skew = audienceGap - giftGap;
 
   if (skew >= 2) {
     return { status: "warning", missing: "fem", deficit: skew };
@@ -1481,7 +1630,7 @@ export function editLot(id) {
   document.getElementById("lotTier").value = lot.tier || "$$";
   document.getElementById("lotHint").value = lot.hint || "";
 
-  const clues = lot.clues || [];
+  const clues = (lot.clues || []).map(normalizeClueText);
   document.querySelectorAll(".clue-cb").forEach(cb => {
     cb.checked = clues.includes(cb.value);
   });
@@ -1541,7 +1690,9 @@ export async function saveLot(e) {
   const audienceCat = document.getElementById("lotAudienceCat").value || "unissex";
   const tier = document.getElementById("lotTier").value;
   const hint = document.getElementById("lotHint").value.trim();
-  const clues = Array.from(document.querySelectorAll(".clue-cb:checked")).map(cb => cb.value);
+  const clues = Array.from(document.querySelectorAll(".clue-cb:checked")).map(cb =>
+    normalizeClueText(cb.value)
+  );
 
   const secretObj = { realName, realPrice, audienceCat };
 
@@ -1638,13 +1789,11 @@ export function renderAdminView() {
   document.getElementById("admCashBreakdown").textContent =
     `Inscrições pagas: ${fmtBRL(fin.feesCollected)} (${fin.paidCount}/${fin.eligibleCount}) + Doações: ${fmtBRL(fin.donationsTotal)} • Leiloeira isenta`;
 
-  // Resumo compacto na barra retrátil de Comprados (celular)
   const buySummaryText = document.getElementById("buySummaryBarText");
   if (buySummaryText) {
     buySummaryText.textContent = `${lots.length} item(ns) • Gasto: ${fmtBRL(fin.spent)} • Livre: ${fmtBRL(fin.available)}`;
   }
 
-  // Lista de Doações
   document.getElementById("admDonationsTotal").textContent = fmtBRL(fin.donationsTotal);
   document.getElementById("admDonationsList").innerHTML = donations.length
     ? donations
@@ -1668,6 +1817,7 @@ export function renderAdminView() {
     : "🎉 Encerrar Brincadeira e Revelar Prestação de Contas";
 
   renderBalanceThermometer();
+  renderAdminPhrasesSection();
 
   const unsetPCount = participants.filter(p => !p.isAuctioneer && !p.gender).length;
   const unsetPAlert = document.getElementById("unsetGenderAlert");

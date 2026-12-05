@@ -2,8 +2,10 @@ import {
   store,
   USER_ID_STORAGE_KEY,
   mutateState,
-  getCurrentParticipant
-} from "./firebase-store.js?v=20261206";
+  getCurrentParticipant,
+  getApprovedFamilyPhrases,
+  entryMatchesUser
+} from "./firebase-store.js?v=20261207";
 
 // =========================================================================
 // 1. FORMATAÇÃO, SEGURANÇA HTML & UTILITÁRIOS DE DATA
@@ -32,7 +34,7 @@ export function getLotTimestamp(lot, fallbackIndex = 0) {
 }
 
 // =========================================================================
-// 2. NOTIFICAÇÕES DISCRETAS (TOASTS NO LUGAR DE ALERT)
+// 2. NOTIFICAÇÕES DISCRETAS (TOASTS ACIMA DO RODAPÉ FIXO)
 // =========================================================================
 function getOrCreateToastContainer() {
   let container = document.getElementById("toastContainer");
@@ -40,9 +42,12 @@ function getOrCreateToastContainer() {
     container = document.createElement("div");
     container.id = "toastContainer";
     container.className =
-      "fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 w-[92vw] max-w-md pointer-events-none";
+      "fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] flex flex-col items-center gap-2 w-[92vw] max-w-md pointer-events-none transition-all duration-200";
     document.body.appendChild(container);
   }
+  const footerRow = document.getElementById("footerDockRow");
+  const hasTwoFooterRows = footerRow && !footerRow.classList.contains("hidden");
+  container.style.bottom = hasTwoFooterRows ? "112px" : "76px";
   return container;
 }
 
@@ -82,7 +87,7 @@ export function showToast(message, type = "info", durationMs = 3400) {
 }
 
 // =========================================================================
-// 3. PARTÍCULAS DOURADAS & CARROSSEL DA CAPA
+// 3. PARTÍCULAS DOURADAS & CARROSSEL RETRÁTIL DA CAPA (FOTOS SEMPRE VISÍVEIS)
 // =========================================================================
 export function initSparkles() {
   const layer = document.getElementById("sparklesLayer");
@@ -157,6 +162,108 @@ function resetSlideTimer() {
   slideTimer = setInterval(() => goToSlide(currentSlide + 1), 5000);
 }
 
+function updateStickyCssOffsets(isDocked) {
+  const topHeader = document.getElementById("siteTopHeader");
+  const topBar = document.getElementById("siteTopBar");
+  const adminHeader = document.getElementById("adminMasterHeader");
+  const hTopBar = (topBar && topBar.offsetHeight) || 50;
+  const hHeader = (topHeader && topHeader.offsetHeight) || hTopBar;
+  const hAdmin = (adminHeader && adminHeader.offsetHeight) || 104;
+  const dockedHeroH = isDocked ? 52 : 0;
+
+  document.body.dataset.heroDocked = isDocked ? "1" : "0";
+  document.documentElement.style.setProperty("--admin-sticky-top", `${hTopBar + hAdmin + 16}px`);
+  document.documentElement.style.setProperty("--vitrine-filter-top", `${hHeader + dockedHeroH}px`);
+}
+
+export function syncHeroDockState() {
+  const outerSlot = document.getElementById("heroOuterSlot");
+  const carousel = document.getElementById("heroCarousel");
+  const topHeader = document.getElementById("siteTopHeader");
+  const expTop = document.getElementById("heroExpandedTopBar");
+  const expBottom = document.getElementById("heroExpandedBottom");
+  const dockedBar = document.getElementById("heroDockedBar");
+  const overlayGrad = document.getElementById("heroOverlayGradient");
+  if (!outerSlot || !carousel) return;
+
+  const headerBottom = (topHeader && topHeader.offsetHeight) || 50;
+  const slotRect = outerSlot.getBoundingClientRect();
+  const shouldDock =
+    store.currentMainView === "public" && slotRect.bottom <= headerBottom + 52;
+
+  store.isHeroDocked = shouldDock;
+  updateStickyCssOffsets(shouldDock);
+
+  if (shouldDock) {
+    carousel.style.position = "fixed";
+    carousel.style.top = `${headerBottom}px`;
+    carousel.style.left = `${slotRect.left}px`;
+    carousel.style.width = `${slotRect.width}px`;
+    carousel.style.height = "52px";
+    carousel.style.zIndex = "25";
+    carousel.classList.remove("rounded-2xl");
+    carousel.classList.add("rounded-b-xl", "rounded-t-none");
+
+    if (overlayGrad) overlayGrad.style.opacity = "0.25";
+    if (expTop) expTop.classList.add("hidden");
+    if (expBottom) expBottom.classList.add("hidden");
+    if (dockedBar) dockedBar.classList.remove("hidden");
+  } else {
+    carousel.style.position = "";
+    carousel.style.top = "";
+    carousel.style.left = "";
+    carousel.style.width = "";
+    carousel.style.height = "";
+    carousel.style.zIndex = "";
+    carousel.classList.add("rounded-2xl");
+    carousel.classList.remove("rounded-b-xl", "rounded-t-none");
+
+    if (overlayGrad) overlayGrad.style.opacity = "1";
+    if (expTop) expTop.classList.remove("hidden");
+    if (expBottom) expBottom.classList.remove("hidden");
+    if (dockedBar) dockedBar.classList.add("hidden");
+  }
+
+  syncFooterDockState();
+}
+
+export function syncFooterDockState() {
+  const footer = document.getElementById("publicBottomFooter");
+  const dockRow = document.getElementById("footerDockRow");
+  const cdCard = document.getElementById("countdownCard");
+  const idCard = document.getElementById("identityCard");
+  const cdPill = document.getElementById("footerCountdownPill");
+  const userPill = document.getElementById("footerUserPill");
+  const topHeader = document.getElementById("siteTopHeader");
+  if (!footer || !dockRow) return;
+
+  const isPublic = store.currentMainView === "public";
+  footer.classList.toggle("hidden", !isPublic);
+  if (!isPublic) return;
+
+  const topObstacle = ((topHeader && topHeader.offsetHeight) || 50) + (store.isHeroDocked ? 52 : 0);
+
+  let showCdPill = false;
+  if (cdCard && cdPill && !cdCard.classList.contains("hidden")) {
+    const cdRect = cdCard.getBoundingClientRect();
+    showCdPill = cdRect.bottom <= topObstacle + 10;
+    cdPill.classList.toggle("hidden", !showCdPill);
+  } else if (cdPill) {
+    cdPill.classList.add("hidden");
+  }
+
+  let showUserPill = false;
+  if (idCard && userPill && !idCard.classList.contains("hidden")) {
+    const idRect = idCard.getBoundingClientRect();
+    showUserPill = idRect.bottom <= topObstacle + 10;
+    userPill.classList.toggle("hidden", !showUserPill);
+  } else if (userPill) {
+    userPill.classList.add("hidden");
+  }
+
+  dockRow.classList.toggle("hidden", !(showCdPill || showUserPill));
+}
+
 export function initHeroCarousel() {
   const el = document.getElementById("heroCarousel");
   if (!el || el.dataset.initialized === "1") return;
@@ -174,12 +281,93 @@ export function initHeroCarousel() {
     }
   }, { passive: true });
 
+  const handleScrollOrResize = () => {
+    syncHeroDockState();
+  };
+
+  window.addEventListener("scroll", handleScrollOrResize, { passive: true });
+  window.addEventListener("resize", handleScrollOrResize, { passive: true });
+
+  const topHeader = document.getElementById("siteTopHeader");
+  if (topHeader && window.ResizeObserver) {
+    const ro = new ResizeObserver(handleScrollOrResize);
+    ro.observe(topHeader);
+  }
+
+  rebuildHeroDots();
   resetSlideTimer();
+  syncHeroDockState();
 }
 
 // =========================================================================
-// 4. BARRA DE FILTROS HORIZONTAL (SETAS, DEGRADÊ, RODA E ARRASTE)
+// 4. LETREIRO DE FRASES DA FAMÍLIA (CARROSSEL + MODO TV)
 // =========================================================================
+let currentPhraseIdx = 0;
+let phraseTickerTimer = null;
+
+export function updatePhraseDisplay(animate = false) {
+  const approved = getApprovedFamilyPhrases();
+  const heroEl = document.getElementById("heroPhraseText");
+  const dockedEl = document.getElementById("heroDockedPhraseText");
+  const tvEl = document.getElementById("tvPhraseText");
+  const targets = [heroEl, dockedEl, tvEl].filter(Boolean);
+  if (!targets.length) return;
+
+  const applyText = () => {
+    if (approved.length === 0) {
+      if (heroEl) heroEl.textContent = "Envie sua frase para aparecer aqui e no telão do leilão!";
+      if (dockedEl) dockedEl.textContent = "Leilão de Natal 2026 • Quem dá mais?";
+      if (tvEl) tvEl.textContent = "Quem vai arrematar o maior tesouro da noite?";
+      return;
+    }
+
+    currentPhraseIdx = ((currentPhraseIdx % approved.length) + approved.length) % approved.length;
+    const item = approved[currentPhraseIdx];
+    const formatted = `“${item.text}” — ${item.authorName}`;
+    targets.forEach(el => {
+      el.textContent = formatted;
+    });
+  };
+
+  if (animate && approved.length > 1) {
+    targets.forEach(el => el.classList.add("is-changing"));
+    setTimeout(() => {
+      applyText();
+      targets.forEach(el => el.classList.remove("is-changing"));
+    }, 220);
+  } else {
+    applyText();
+  }
+}
+
+export function initPhraseTicker() {
+  updatePhraseDisplay(false);
+  if (phraseTickerTimer) clearInterval(phraseTickerTimer);
+  phraseTickerTimer = setInterval(() => {
+    const approved = getApprovedFamilyPhrases();
+    if (approved.length > 1) {
+      currentPhraseIdx = (currentPhraseIdx + 1) % approved.length;
+      updatePhraseDisplay(true);
+    }
+  }, 6000);
+}
+
+// =========================================================================
+// 5. BARRA DE FILTROS HORIZONTAL & BUSCA RETRÁTIL
+// =========================================================================
+export function toggleSearchBox(forceState) {
+  const wrap = document.getElementById("searchBoxWrap");
+  const input = document.getElementById("searchInput");
+  if (!wrap) return;
+
+  const shouldOpen = typeof forceState === "boolean" ? forceState : wrap.classList.contains("hidden");
+  wrap.classList.toggle("hidden", !shouldOpen);
+
+  if (shouldOpen && input) {
+    setTimeout(() => input.focus(), 50);
+  }
+}
+
 export function updateFilterScrollUI() {
   const bar = document.getElementById("filterBar");
   const arrowL = document.getElementById("filterArrowLeft");
@@ -261,63 +449,77 @@ export function initFilterBarControls() {
 }
 
 // =========================================================================
-// 5. RELÓGIO REGRESSIVO DO LEILÃO
+// 6. RELÓGIO REGRESSIVO DO LEILÃO (CARD DEDICADO + PÍLULA NO RODAPÉ)
 // =========================================================================
 let countdownInterval = null;
 
 export function updateCountdownDisplay() {
-  const sec = document.getElementById("countdownSection");
-  if (!sec) return;
+  const cardEl = document.getElementById("countdownCard");
+  const boxesEl = document.getElementById("countdownBoxes");
+  const liveBadgeEl = document.getElementById("countdownLiveBadge");
+  const subtitleEl = document.getElementById("countdownSubtitle");
+  const daysEl = document.getElementById("cdDays");
+  const hoursEl = document.getElementById("cdHours");
+  const minsEl = document.getElementById("cdMins");
+  const secsEl = document.getElementById("cdSecs");
+  const footerTextEl = document.getElementById("footerCountdownText");
+  if (!cardEl && !footerTextEl) return;
 
   const { revealed, countdownEnabled, auctionDateTime } = store.state;
   if (revealed || !countdownEnabled || !auctionDateTime) {
-    sec.classList.add("hidden");
+    if (cardEl) cardEl.classList.add("hidden");
+    syncFooterDockState();
     return;
   }
 
   const target = new Date(auctionDateTime);
   if (Number.isNaN(target.getTime())) {
-    sec.classList.add("hidden");
+    if (cardEl) cardEl.classList.add("hidden");
+    syncFooterDockState();
     return;
   }
 
-  sec.classList.remove("hidden");
+  if (cardEl) cardEl.classList.remove("hidden");
+
   const diff = target.getTime() - Date.now();
-
-  const dateLabel =
-    target.toLocaleDateString("pt-BR", {
-      weekday: "long",
-      day: "2-digit",
-      month: "long"
-    }) +
-    " às " +
-    target.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-
-  const labelEl = document.getElementById("countdownDateLabel");
-  if (labelEl) labelEl.textContent = `📅 Previsto para ${dateLabel}`;
-
-  const headerEl = document.getElementById("countdownHeader");
-  const gridEl = document.getElementById("countdownGrid");
-  const liveEl = document.getElementById("countdownLiveMsg");
-
   if (diff <= 0) {
-    if (headerEl) headerEl.classList.add("hidden");
-    if (gridEl) gridEl.classList.add("hidden");
-    if (liveEl) liveEl.classList.remove("hidden");
-  } else {
-    if (headerEl) headerEl.classList.remove("hidden");
-    if (gridEl) gridEl.classList.remove("hidden");
-    if (liveEl) liveEl.classList.add("hidden");
-
-    const totalSec = Math.floor(diff / 1000);
-    document.getElementById("cdDays").textContent = String(Math.floor(totalSec / 86400)).padStart(2, "0");
-    document.getElementById("cdHours").textContent = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, "0");
-    document.getElementById("cdMinutes").textContent = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-    document.getElementById("cdSeconds").textContent = String(totalSec % 60).padStart(2, "0");
+    if (boxesEl) boxesEl.classList.add("hidden");
+    if (liveBadgeEl) liveBadgeEl.classList.remove("hidden");
+    if (subtitleEl) subtitleEl.textContent = "O martelo já está valendo!";
+    if (footerTextEl) footerTextEl.textContent = "🔨 Ao vivo!";
+    syncFooterDockState();
+    return;
   }
+
+  if (boxesEl) boxesEl.classList.remove("hidden");
+  if (liveBadgeEl) liveBadgeEl.classList.add("hidden");
+  if (subtitleEl) subtitleEl.textContent = "Para o primeiro martelo";
+
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+
+  const pad = n => String(n).padStart(2, "0");
+
+  if (daysEl) daysEl.textContent = pad(days);
+  if (hoursEl) hoursEl.textContent = pad(hours);
+  if (minsEl) minsEl.textContent = pad(mins);
+  if (secsEl) secsEl.textContent = pad(secs);
+
+  if (footerTextEl) {
+    footerTextEl.textContent =
+      days > 0
+        ? `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`
+        : `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+  }
+
+  syncFooterDockState();
 }
 
 export function initCountdownTimer() {
+  updateCountdownDisplay();
   if (countdownInterval) clearInterval(countdownInterval);
   countdownInterval = setInterval(updateCountdownDisplay, 1000);
 }
@@ -334,6 +536,7 @@ export async function saveCountdownSettings() {
       docState.countdownEnabled = enabled;
       docState.auctionDateTime = dt;
     });
+    updateCountdownDisplay();
     showToast("Horário do relógio atualizado!", "success", 2200);
   } catch {
     showToast("Erro ao salvar horário do relógio.", "error");
@@ -341,12 +544,22 @@ export async function saveCountdownSettings() {
 }
 
 // =========================================================================
-// 6. CRACHÁ DE IDENTIDADE DO PARTICIPANTE
+// 7. CRACHÁ DE IDENTIDADE & MODAL RÁPIDO NA ZONA DO POLEGAR
 // =========================================================================
+let pendingIdentityAction = null;
+let afterIdentityRenderCallback = null;
+
+export function registerIdentityRenderCallback(cb) {
+  afterIdentityRenderCallback = cb;
+}
+
 export function syncIdentityUI(participants = store.state.participants || []) {
   const pickerEl = document.getElementById("identityPicker");
   const badgeEl = document.getElementById("identityBadge");
   const sel = document.getElementById("currentUserSelect");
+  const quickSel = document.getElementById("quickIdentitySelect");
+  const footerUserPill = document.getElementById("footerUserPill");
+  const footerUserText = document.getElementById("footerUserText");
   if (!pickerEl || !badgeEl || !sel) return;
 
   if (!store.currentUserId && store.pendingLegacyUserName && participants.length > 0) {
@@ -360,7 +573,7 @@ export function syncIdentityUI(participants = store.state.participants || []) {
     }
   }
 
-  sel.innerHTML =
+  const optionsHTML =
     `<option value="">-- Escolha seu nome --</option>` +
     participants
       .map(
@@ -369,16 +582,45 @@ export function syncIdentityUI(participants = store.state.participants || []) {
       )
       .join("");
 
+  sel.innerHTML = optionsHTML;
+  if (quickSel) quickSel.innerHTML = optionsHTML;
+
   const me = getCurrentParticipant();
+  const favCount = me
+    ? (store.state.lots || []).filter(l =>
+        (l.interested || []).some(entry => entryMatchesUser(entry, me))
+      ).length
+    : 0;
+
   if (me && !store.isChangingUser) {
     const badgeNameEl = document.getElementById("badgeUserName");
     if (badgeNameEl) badgeNameEl.textContent = me.name;
+
+    const favCountEl = document.getElementById("badgeFavoritesCount");
+    if (favCountEl) {
+      favCountEl.textContent = `• ⭐ ${favCount}/3 De Olho`;
+    }
+
     pickerEl.classList.add("hidden");
     badgeEl.classList.remove("hidden");
   } else {
     badgeEl.classList.add("hidden");
     pickerEl.classList.remove("hidden");
   }
+
+  if (footerUserText && footerUserPill) {
+    if (me) {
+      footerUserText.textContent = `${me.name} • ⭐ ${favCount}/3`;
+      footerUserPill.classList.remove("border-amber-400", "text-[#f5d77f]", "animate-pulse");
+      footerUserPill.classList.add("border-[#e5b94c]/45", "text-amber-100");
+    } else {
+      footerUserText.textContent = "Escolher nome";
+      footerUserPill.classList.add("border-amber-400", "text-[#f5d77f]", "animate-pulse");
+      footerUserPill.classList.remove("border-[#e5b94c]/45", "text-amber-100");
+    }
+  }
+
+  syncFooterDockState();
 }
 
 export function setCurrentUser(participantId, onAfterChange) {
@@ -392,8 +634,9 @@ export function setCurrentUser(participantId, onAfterChange) {
   }
 
   syncIdentityUI();
-  if (typeof onAfterChange === "function") {
-    onAfterChange();
+  const cb = typeof onAfterChange === "function" ? onAfterChange : afterIdentityRenderCallback;
+  if (typeof cb === "function") {
+    cb();
   }
 }
 
@@ -402,4 +645,61 @@ export function changeCurrentUser() {
   syncIdentityUI();
   const sel = document.getElementById("currentUserSelect");
   if (sel) sel.focus();
+}
+
+export function openQuickIdentityModal(reasonText = "") {
+  const modal = document.getElementById("quickIdentityModal");
+  const reasonEl = document.getElementById("quickIdentityReason");
+  const quickSel = document.getElementById("quickIdentitySelect");
+  if (!modal) return;
+
+  syncIdentityUI();
+  if (reasonEl) {
+    reasonEl.textContent =
+      reasonText || "Selecione ou troque seu nome abaixo para participar:";
+  }
+  if (quickSel) {
+    quickSel.value = store.currentUserId || "";
+  }
+  modal.classList.remove("hidden");
+  setTimeout(() => {
+    if (quickSel) quickSel.focus();
+  }, 60);
+}
+
+export function closeQuickIdentityModal() {
+  const modal = document.getElementById("quickIdentityModal");
+  if (modal) modal.classList.add("hidden");
+  pendingIdentityAction = null;
+}
+
+export function confirmQuickIdentity(e) {
+  e.preventDefault();
+  const quickSel = document.getElementById("quickIdentitySelect");
+  const chosenId = quickSel ? quickSel.value : "";
+  if (!chosenId) {
+    showToast("Selecione seu nome na lista antes de confirmar!", "warning");
+    return;
+  }
+
+  const actionToRun = pendingIdentityAction;
+  pendingIdentityAction = null;
+
+  const modal = document.getElementById("quickIdentityModal");
+  if (modal) modal.classList.add("hidden");
+
+  setCurrentUser(chosenId);
+
+  if (typeof actionToRun === "function") {
+    setTimeout(() => actionToRun(), 60);
+  }
+}
+
+export function requireParticipant(reasonText, onConfirmed) {
+  const me = getCurrentParticipant();
+  if (me) return true;
+
+  pendingIdentityAction = typeof onConfirmed === "function" ? onConfirmed : null;
+  openQuickIdentityModal(reasonText);
+  return false;
 }

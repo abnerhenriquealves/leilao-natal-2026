@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore,
+  initializeFirestore,
   doc,
+  getDoc,
   setDoc,
   runTransaction,
   onSnapshot
@@ -27,7 +28,9 @@ let auctionDocRef = null;
 
 if (isFirebaseConfigured) {
   const app = initializeApp(firebaseConfig);
-  db = getFirestore(app);
+  db = initializeFirestore(app, {
+    experimentalAutoDetectLongPolling: true
+  });
   auctionDocRef = doc(db, "eventos", "leilao_natal_2026");
 }
 
@@ -53,6 +56,15 @@ export const AUDIENCE_LABELS = {
   divertido: "😂 Divertido"
 };
 
+export const DEFAULT_PHRASE_SUGGESTIONS = [
+  "Esse ano ninguém tira o meu tesouro da noite! 💎",
+  "Cuidado com as caixas grandes… nem tudo que brilha é ouro! 💣",
+  "Já separei meu lance secreto para a caixa mais misteriosa! 🔨",
+  "Quem piscar na hora do martelo vai perder o melhor presente! 👀",
+  "Pode vir cilada, eu encaro qualquer surpresa! 😂",
+  "A disputa de Natal 2026 já começou antes mesmo da ceia! 🎄"
+];
+
 export const defaultState = {
   fee: 50,
   passwordCanary: null,
@@ -65,7 +77,8 @@ export const defaultState = {
   activePoll: null,
   donations: [],
   participants: [],
-  lots: []
+  lots: [],
+  familyPhrases: []
 };
 
 const urlParams = new URLSearchParams(window.location.search);
@@ -82,6 +95,10 @@ export const store = {
   ideasCache: [],
   pollMetaCache: {},
   simulatedIdeaIds: new Set(),
+  expandedLotComments: new Set(), // IDs dos cards com palpites expandidos na vitrine
+  podiumModalCategory: "coveted", // "coveted" | "discussed" | "treasures"
+  podiumSelectedIndex: 0,         // 0 | 1 | 2
+  isHeroDocked: false,
   currentUserId: localStorage.getItem(USER_ID_STORAGE_KEY) || "",
   pendingLegacyUserName:
     urlUserParam ||
@@ -163,6 +180,7 @@ export function normalizeDocData(raw) {
   if (!Array.isArray(merged.donations)) merged.donations = [];
   if (!Array.isArray(merged.participants)) merged.participants = [];
   if (!Array.isArray(merged.lots)) merged.lots = [];
+  if (!Array.isArray(merged.familyPhrases)) merged.familyPhrases = [];
   return merged;
 }
 
@@ -179,6 +197,18 @@ export async function mutateState(mutatorFn) {
         tx.set(auctionDocRef, currentDoc);
       });
     } catch (err) {
+      // Recuperação automática caso o proxy/rede gere conflito de updateTime na transação
+      if (err && (err.code === "failed-precondition" || err.code === "aborted")) {
+        const freshSnap = await getDoc(auctionDocRef);
+        const freshDoc = freshSnap.exists()
+          ? normalizeDocData(freshSnap.data())
+          : normalizeDocData(store.state);
+        const result = await mutatorFn(freshDoc);
+        if (result === false) return;
+        await setDoc(auctionDocRef, freshDoc);
+        store.state = freshDoc;
+        return;
+      }
       console.error("Erro na transação do Firestore:", err);
       throw err;
     }
@@ -270,7 +300,7 @@ export function startSync(onUpdate) {
 }
 
 // =========================================================================
-// 5. RESOLUÇÃO DE PARTICIPANTES POR ID & CÁLCULOS DE CAIXA / EQUILÍBRIO
+// 5. RESOLUÇÃO DE PARTICIPANTES, FRASES & CÁLCULOS DE CAIXA / EQUILÍBRIO
 // =========================================================================
 export function getCurrentParticipant() {
   const participants = store.state.participants || [];
@@ -316,6 +346,14 @@ export function getParticipantPollChoices(votesObj, participant) {
     k => k.toLowerCase() === participant.name.toLowerCase()
   );
   return legacyKey && Array.isArray(votesObj[legacyKey]) ? votesObj[legacyKey] : null;
+}
+
+export function getApprovedFamilyPhrases(sourceState = store.state) {
+  return (sourceState.familyPhrases || []).filter(p => p && p.status === "approved");
+}
+
+export function getPendingFamilyPhrases(sourceState = store.state) {
+  return (sourceState.familyPhrases || []).filter(p => p && p.status === "pending");
 }
 
 export function computeFinancialStats(sourceState = store.state, lotsSecretMap = store.decryptedCache) {

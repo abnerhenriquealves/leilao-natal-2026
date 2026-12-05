@@ -14,7 +14,8 @@ import {
   toggleJinglePlayPause,
   nextJingleTrack,
   launchConfetti
-} from "./sounds.js?v=20261206";
+} from "./sounds.js?v=20261207";
+import { updatePhraseDisplay } from "./ui-helpers.js?v=20261207";
 
 // =========================================================================
 // VISÃO "MOMENTO DO LEILÃO" — MODO TV EM TELA CHEIA (100% ÀS CEGAS)
@@ -81,6 +82,7 @@ export function openTvMode() {
   document.body.style.overflow = "hidden";
   startTvSlideshow();
   syncTvAudioControls();
+  updatePhraseDisplay(false);
 
   if (!isAudioMuted()) {
     playJingle(false);
