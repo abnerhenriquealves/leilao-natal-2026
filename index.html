@@ -1418,6 +1418,91 @@
     })();
   </script>
 
-  <script type="module" src="app.js?v=20261207"></script>
+  <script>
+    (async function autoUpdateAndBoot() {
+      const STORAGE_KEY = "leilao_natal_version";
+      const RELOAD_GUARD_KEY = "leilao_natal_reloaded_to";
+      const OLD_SPECIFIER_VER = "20261207";
+      const MODULES = [
+        "./firebase-store.js",
+        "./ui-helpers.js",
+        "./tv-mode.js",
+        "./public-view.js",
+        "./admin-view.js",
+        "./sounds.js"
+      ];
+
+      async function fetchLatestVersion() {
+        const res = await fetch(`./version.json?t=${Date.now()}`, {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" }
+        });
+        if (!res.ok) throw new Error("Falha ao ler version.json");
+        const data = await res.json();
+        return String(data.version || "").trim();
+      }
+
+      async function forceHardReload(newVersion) {
+        if (sessionStorage.getItem(RELOAD_GUARD_KEY) === newVersion) return;
+        sessionStorage.setItem(RELOAD_GUARD_KEY, newVersion);
+        localStorage.setItem(STORAGE_KEY, newVersion);
+
+        if ("caches" in window) {
+          try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          } catch (_) {}
+        }
+
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("v", newVersion);
+        window.location.replace(nextUrl.toString());
+      }
+
+      let activeVersion = localStorage.getItem(STORAGE_KEY) || OLD_SPECIFIER_VER;
+
+      try {
+        const remoteVersion = await fetchLatestVersion();
+        if (remoteVersion) {
+          if (localStorage.getItem(STORAGE_KEY) && localStorage.getItem(STORAGE_KEY) !== remoteVersion) {
+            await forceHardReload(remoteVersion);
+            return;
+          }
+          activeVersion = remoteVersion;
+          localStorage.setItem(STORAGE_KEY, remoteVersion);
+        }
+      } catch (_) {
+        // Se estiver sem internet momentaneamente, segue com a versão salva
+      }
+
+      // Redireciona automaticamente todos os imports antigos (?v=20261207) para a versão atual
+      const importsMap = {};
+      for (const file of MODULES) {
+        importsMap[`${file}?v=${OLD_SPECIFIER_VER}`] = `${file}?v=${activeVersion}`;
+        importsMap[file] = `${file}?v=${activeVersion}`;
+      }
+
+      const mapScript = document.createElement("script");
+      mapScript.type = "importmap";
+      mapScript.textContent = JSON.stringify({ imports: importsMap });
+      document.body.appendChild(mapScript);
+
+      const appScript = document.createElement("script");
+      appScript.type = "module";
+      appScript.src = `./app.js?v=${activeVersion}`;
+      document.body.appendChild(appScript);
+
+      // Se a pessoa deixou a aba aberta no celular e voltou horas depois, checa de novo
+      document.addEventListener("visibilitychange", async () => {
+        if (document.visibilityState !== "visible") return;
+        try {
+          const remoteVersion = await fetchLatestVersion();
+          if (remoteVersion && remoteVersion !== activeVersion) {
+            await forceHardReload(remoteVersion);
+          }
+        } catch (_) {}
+      });
+    })();
+  </script>
 </body>
 </html>
