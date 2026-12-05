@@ -22,10 +22,11 @@ let noiseBufferCache = null;
 let currentJingleAudio = null;
 let currentSlotIndex = -1;
 let isLoadingTrack = false;
+let awaitingUserGesture = false;
 let duckTimeout = null;
 let fadeInterval = null;
 let playRequestToken = 0;
-let autoUnlockBound = false;
+let autoUnlockHandlerRef = null;
 
 function loadSavedBgmVolume() {
   try {
@@ -240,6 +241,7 @@ export function toggleMute() {
   syncMuteButtonUI(nextMuted);
 
   if (nextMuted) {
+    clearAutoUnlockListeners();
     playRequestToken++;
     isLoadingTrack = false;
     if (duckTimeout) {
@@ -255,6 +257,7 @@ export function toggleMute() {
     }
     updateTrackLabelsUI(currentSlotIndex, false);
   } else {
+    clearAutoUnlockListeners();
     getAudioCtx();
     if (currentJingleAudio) {
       currentJingleAudio.volume = baseBgmVolume;
@@ -271,6 +274,7 @@ export function toggleMute() {
 }
 
 export function pauseJingle() {
+  clearAutoUnlockListeners();
   playRequestToken++;
   isLoadingTrack = false;
   if (duckTimeout) {
@@ -289,6 +293,7 @@ export function pauseJingle() {
 }
 
 export function resumeJingle() {
+  clearAutoUnlockListeners();
   if (isAudioMuted()) {
     try {
       localStorage.setItem(MUTE_STORAGE_KEY, "0");
@@ -331,24 +336,40 @@ function pickInitialSlot() {
   return candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
 }
 
-// Destrava a música automaticamente na primeira interação na tela (caso autoplay tenha sido bloqueado)
+function clearAutoUnlockListeners() {
+  awaitingUserGesture = false;
+  if (!autoUnlockHandlerRef) return;
+  const handler = autoUnlockHandlerRef;
+  autoUnlockHandlerRef = null;
+  document.removeEventListener("pointerdown", handler);
+  document.removeEventListener("touchstart", handler);
+  document.removeEventListener("click", handler);
+  document.removeEventListener("keydown", handler);
+}
+
+// Destrava a música automaticamente na primeira interação válida na tela (caso autoplay tenha sido bloqueado)
 function bindAutoUnlockOnFirstGesture() {
-  if (autoUnlockBound) return;
-  autoUnlockBound = true;
+  awaitingUserGesture = true;
+  if (autoUnlockHandlerRef) return;
 
   const unlockHandler = () => {
-    document.removeEventListener("pointerdown", unlockHandler);
-    document.removeEventListener("keydown", unlockHandler);
-    autoUnlockBound = false;
-
-    if (!isAudioMuted() && (!currentJingleAudio || currentJingleAudio.paused) && !isLoadingTrack) {
-      getAudioCtx();
-      playJingle(false);
+    if (isAudioMuted()) {
+      clearAutoUnlockListeners();
+      return;
     }
+    if ((currentJingleAudio && !currentJingleAudio.paused) || isLoadingTrack) {
+      return;
+    }
+    awaitingUserGesture = false;
+    getAudioCtx();
+    playJingle(false);
   };
 
-  document.addEventListener("pointerdown", unlockHandler, { once: true, passive: true });
-  document.addEventListener("keydown", unlockHandler, { once: true, passive: true });
+  autoUnlockHandlerRef = unlockHandler;
+  document.addEventListener("pointerdown", unlockHandler, { passive: true });
+  document.addEventListener("touchstart", unlockHandler, { passive: true });
+  document.addEventListener("click", unlockHandler, { passive: true });
+  document.addEventListener("keydown", unlockHandler, { passive: true });
 }
 
 function playSlot(startSlot, token, slotsTried = 0) {
@@ -404,6 +425,7 @@ function playSlot(startSlot, token, slotsTried = 0) {
         isLoadingTrack = false;
         return;
       }
+      clearAutoUnlockListeners();
       isLoadingTrack = false;
       if (currentJingleAudio && currentJingleAudio !== audio) {
         currentJingleAudio.pause();
@@ -435,11 +457,16 @@ export function playJingle(force = false) {
 
   if (isAudioMuted() && !force) return;
 
-  if (force && isAudioMuted()) {
-    try {
-      localStorage.setItem(MUTE_STORAGE_KEY, "0");
-    } catch {}
-    syncMuteButtonUI(false);
+  if (force) {
+    clearAutoUnlockListeners();
+    if (isAudioMuted()) {
+      try {
+        localStorage.setItem(MUTE_STORAGE_KEY, "0");
+      } catch {}
+      syncMuteButtonUI(false);
+    }
+  } else if (awaitingUserGesture) {
+    return;
   }
 
   getAudioCtx();
@@ -460,12 +487,19 @@ export function playJingle(force = false) {
   playSlot(targetSlot, ++playRequestToken, 0);
 }
 
-// Sincroniza o botão de mudo assim que o DOM estiver pronto
+// Sincroniza o botão de mudo e tenta iniciar a música automaticamente ao abrir o site
+function bootDefaultAudio() {
+  syncMuteButtonUI();
+  if (!isAudioMuted()) {
+    playJingle(false);
+  }
+}
+
 if (typeof document !== "undefined") {
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => syncMuteButtonUI());
+    document.addEventListener("DOMContentLoaded", bootDefaultAudio, { once: true });
   } else {
-    syncMuteButtonUI();
+    bootDefaultAudio();
   }
 }
 
@@ -474,6 +508,11 @@ function playSynthJingle() {
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
+  if (ctx.state === "suspended") {
+    bindAutoUnlockOnFirstGesture();
+    return;
+  }
+  clearAutoUnlockListeners();
   const now = ctx.currentTime;
   const notes = [
     { f: 523.25, t: 0.0, d: 0.12 },

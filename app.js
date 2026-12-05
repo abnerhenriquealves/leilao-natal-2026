@@ -1,18 +1,27 @@
-import { store, startSync } from "./firebase-store.js?v=20261206";
+import { store, startSync } from "./firebase-store.js?v=20261207";
 import {
   initSparkles,
   initHeroCarousel,
   initFilterBarControls,
   initCountdownTimer,
   updateCountdownDisplay,
+  initPhraseTicker,
+  updatePhraseDisplay,
   syncIdentityUI,
   setCurrentUser,
   changeCurrentUser,
   goToSlide,
   handleSlideError,
   scrollFilters,
-  saveCountdownSettings
-} from "./ui-helpers.js?v=20261206";
+  saveCountdownSettings,
+  toggleSearchBox,
+  openQuickIdentityModal,
+  closeQuickIdentityModal,
+  confirmQuickIdentity,
+  syncHeroDockState,
+  syncFooterDockState,
+  registerIdentityRenderCallback
+} from "./ui-helpers.js?v=20261207";
 import {
   openTvMode,
   closeTvMode,
@@ -24,31 +33,13 @@ import {
   tvChangeVolume,
   stepTvRound,
   tvTriggerEffect
-} from "./tv-mode.js?v=20261206";
-import {
-  renderPublicView,
-  renderLots,
-  switchTab,
-  setFilterMode,
-  setSearchQuery,
-  toggleComments,
-  togglePodiumCollapse,
-  focusLotCard,
-  jumpToLatestGuess,
-  toggleInterest,
-  voteRadar,
-  addGuess,
-  toggleGuessReaction,
-  openPollModal,
-  closePollModal,
-  submitPollVote,
-  checkAutoOpenPollModal
-} from "./public-view.js?v=20261206";
+} from "./tv-mode.js?v=20261207";
+import * as PublicView from "./public-view.js?v=20261207";
 import {
   registerAdminRenderCallback,
   renderAdminView,
   renderAdminIdeas,
-  switchMainView,
+  switchMainView as baseSwitchMainView,
   switchAdminTab,
   switchIdeasSubSection,
   toggleBuyForm,
@@ -66,6 +57,9 @@ import {
   toggleAuctioneer,
   cycleParticipantGender,
   removeParticipant,
+  approveFamilyPhrase,
+  rejectFamilyPhrase,
+  addAdminApprovedPhrase,
   toggleIdeaSimulation,
   clearIdeaSimulation,
   addIdeaLinkDraft,
@@ -87,28 +81,53 @@ import {
   quickSetLotAudience,
   saveLot,
   removeLot
-} from "./admin-view.js?v=20261206";
-import * as Sounds from "./sounds.js?v=20261206";
+} from "./admin-view.js?v=20261207";
+import * as Sounds from "./sounds.js?v=20261207";
+
+function runPublicRender() {
+  if (typeof PublicView.renderPublicAll === "function") {
+    PublicView.renderPublicAll();
+  } else if (typeof PublicView.renderPublicView === "function") {
+    PublicView.renderPublicView();
+  }
+}
 
 function renderAll() {
   const participants = store.state.participants || [];
   syncIdentityUI(participants);
   updateCountdownDisplay();
-  renderPublicView();
+  updatePhraseDisplay(false);
+  runPublicRender();
   if (store.adminPassword) {
     renderAdminView();
   }
-  checkAutoOpenPollModal();
+  if (typeof PublicView.checkAutoOpenPoll === "function") {
+    PublicView.checkAutoOpenPoll();
+  } else if (typeof PublicView.checkAutoOpenPollModal === "function") {
+    PublicView.checkAutoOpenPollModal();
+  }
+}
+
+function switchMainView(view) {
+  baseSwitchMainView(view);
+  runPublicRender();
+  syncHeroDockState();
+  syncFooterDockState();
 }
 
 registerAdminRenderCallback(renderAll);
+registerIdentityRenderCallback(renderAll);
 
-// Expõe handlers globais usados nos atributos onclick/onsubmit do HTML
-Object.assign(window, {
+// Expõe handlers globais usados nos atributos onclick/onchange/onsubmit do HTML
+Object.assign(window, PublicView, {
   goToSlide,
   handleSlideError,
   scrollFilters,
   saveCountdownSettings,
+  toggleSearchBox,
+  openQuickIdentityModal,
+  closeQuickIdentityModal,
+  confirmQuickIdentity,
   setCurrentUser: (id) => setCurrentUser(id, renderAll),
   changeCurrentUser,
   openTvMode,
@@ -120,20 +139,6 @@ Object.assign(window, {
   tvChangeVolume,
   stepTvRound,
   tvTriggerEffect,
-  switchTab,
-  setFilterMode,
-  setSearchQuery,
-  toggleComments,
-  togglePodiumCollapse,
-  focusLotCard,
-  jumpToLatestGuess,
-  toggleInterest,
-  voteRadar,
-  addGuess,
-  toggleGuessReaction,
-  openPollModal,
-  closePollModal,
-  submitPollVote,
   switchMainView,
   switchAdminTab,
   switchIdeasSubSection,
@@ -152,6 +157,9 @@ Object.assign(window, {
   toggleAuctioneer,
   cycleParticipantGender,
   removeParticipant,
+  approveFamilyPhrase,
+  rejectFamilyPhrase,
+  addAdminApprovedPhrase,
   toggleIdeaSimulation,
   clearIdeaSimulation,
   addIdeaLinkDraft,
@@ -174,7 +182,11 @@ Object.assign(window, {
   saveLot,
   removeLot,
   renderAdminIdeas,
-  renderLots,
+  playJingle: (force = true) => {
+    if (typeof Sounds.playJingle === "function") {
+      Sounds.playJingle(force);
+    }
+  },
   toggleAudioMute: () => {
     if (typeof Sounds.toggleMute === "function") {
       Sounds.toggleMute();
@@ -189,5 +201,12 @@ initSparkles();
 initHeroCarousel();
 initFilterBarControls();
 initCountdownTimer();
+initPhraseTicker();
 initTvModeListeners();
+if (typeof Sounds.syncMuteButtonUI === "function") {
+  Sounds.syncMuteButtonUI();
+}
+if (typeof Sounds.playJingle === "function") {
+  Sounds.playJingle(false);
+}
 startSync(renderAll);
