@@ -7,6 +7,15 @@ import {
   runTransaction,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  computeBudgetState,
+  computeAudienceStats,
+  isLotActive,
+  isLotCancelled,
+  splitLotsByStatus
+} from "./finance-engine.js";
+
+export { isLotActive, isLotCancelled, splitLotsByStatus };
 
 // =========================================================================
 // 1. CONFIGURAÇÃO DO FIREBASE
@@ -357,81 +366,9 @@ export function getPendingFamilyPhrases(sourceState = store.state) {
 }
 
 export function computeFinancialStats(sourceState = store.state, lotsSecretMap = store.decryptedCache) {
-  const participants = sourceState.participants || [];
-  const donations = sourceState.donations || [];
-  const lots = sourceState.lots || [];
-  const fee = parseFloat(sourceState.fee) || 0;
-
-  const eligiblePayers = participants.filter(p => !p.isAuctioneer);
-  const paidPayers = eligiblePayers.filter(p => p.paid);
-
-  const feesCollected = paidPayers.length * fee;
-  const projectedFees = eligiblePayers.length * fee;
-  const donationsTotal = donations.reduce((acc, d) => acc + (parseFloat(d.amount) || 0), 0);
-
-  const cash = feesCollected + donationsTotal;
-  const projected = projectedFees + donationsTotal;
-  const spent = lots.reduce((acc, lot) => {
-    const dec = lotsSecretMap[lot.id] || lot.revealedData;
-    return acc + (dec ? (parseFloat(dec.realPrice) || 0) : 0);
-  }, 0);
-  const available = cash - spent;
-
-  return {
-    eligibleCount: eligiblePayers.length,
-    paidCount: paidPayers.length,
-    feesCollected,
-    projectedFees,
-    donationsTotal,
-    cash,
-    projected,
-    spent,
-    available
-  };
+  return computeBudgetState(sourceState, lotsSecretMap);
 }
 
 export function computeAudienceDistribution(extraCats = []) {
-  const audienceParticipants = (store.state.participants || []).filter(p => !p.isAuctioneer);
-  const lots = store.state.lots || [];
-
-  const women = audienceParticipants.filter(p => p.gender === "F").length;
-  const men = audienceParticipants.filter(p => p.gender === "M").length;
-  const unsetP = audienceParticipants.filter(p => !p.gender).length;
-  const totalP = audienceParticipants.length;
-
-  let cMenina = 0;
-  let cMenino = 0;
-  let cUnissex = 0;
-  let cDivertido = 0;
-  let cUnset = 0;
-
-  const countCat = (cat) => {
-    if (cat === "menina") cMenina++;
-    else if (cat === "menino") cMenino++;
-    else if (cat === "unissex") cUnissex++;
-    else if (cat === "divertido") cDivertido++;
-    else cUnset++;
-  };
-
-  lots.forEach(l => {
-    const dec = store.decryptedCache[l.id] || {};
-    countCat(dec.audienceCat || "");
-  });
-
-  extraCats.forEach(cat => countCat(cat));
-
-  const totalGifts = cMenina + cMenino + cUnissex + cDivertido + cUnset;
-
-  return {
-    audienceCount: totalP,
-    women,
-    men,
-    unsetP,
-    cMenina,
-    cMenino,
-    cUnissex,
-    cDivertido,
-    cUnset,
-    totalGifts
-  };
+  return computeAudienceStats(store.state, store.decryptedCache, extraCats);
 }

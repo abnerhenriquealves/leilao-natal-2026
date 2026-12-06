@@ -4,7 +4,8 @@ import {
   mutateState,
   getCurrentParticipant,
   getApprovedFamilyPhrases,
-  entryMatchesUser
+  entryMatchesUser,
+  isLotActive
 } from "./firebase-store.js?v=20261207";
 
 // =========================================================================
@@ -587,8 +588,8 @@ export function syncIdentityUI(participants = store.state.participants || []) {
 
   const me = getCurrentParticipant();
   const favCount = me
-    ? (store.state.lots || []).filter(l =>
-        (l.interested || []).some(entry => entryMatchesUser(entry, me))
+    ? (store.state.lots || []).filter(
+        l => isLotActive(l) && (l.interested || []).some(entry => entryMatchesUser(entry, me))
       ).length
     : 0;
 

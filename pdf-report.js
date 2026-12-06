@@ -1,11 +1,15 @@
 // Módulo isolado para geração do Boletim Oficial em PDF (WhatsApp)
-// Suporta isenção da leiloeira, doações discriminadas, destaque do presente mais valioso e limpeza de emojis
+// Suporta isenção da leiloeira, doações discriminadas, presentes cancelados, destaque do presente mais valioso e limpeza de emojis
 
 function cleanPdfText(str) {
   return String(str || "")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/gu, "")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+function isLotActive(lot) {
+  return Boolean(lot && !lot.cancelled);
 }
 
 export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
@@ -26,7 +30,9 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   const pageHeight = doc.internal.pageSize.getHeight();
 
   const participants = state.participants || [];
-  const lots = state.lots || [];
+  const allLots = state.lots || [];
+  const activeLots = allLots.filter(isLotActive);
+  const cancelledLots = allLots.filter(l => !isLotActive(l));
   const donations = Array.isArray(state.donations) ? state.donations : [];
 
   const participantNameById = Object.fromEntries(
@@ -50,7 +56,7 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   let biggestTrap = null;
   const guessCountsByPerson = {};
 
-  const rows = lots.map((lot, idx) => {
+  const rows = activeLots.map((lot, idx) => {
     const dec = decryptedCache[lot.id] || lot.revealedData || { realName: "Não identificado", realPrice: 0 };
     const price = parseFloat(dec.realPrice) || 0;
     totalSpent += price;
@@ -178,7 +184,7 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
       valColor: [21, 128, 61]
     },
     {
-      label: `INVESTIDO (${lots.length} presentes)`,
+      label: `INVESTIDO (${activeLots.length} presentes)`,
       value: fmtBRL(totalSpent),
       bg: [255, 251, 235],
       border: [217, 119, 6],
@@ -342,7 +348,7 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   doc.autoTable({
     startY: y,
     head: [["Caixa / Apelido", "O Que Era (Revelado)", "Valor Pago", "Movimento no Site"]],
-    body: rows.length > 0 ? rows : [["-", "Nenhum presente cadastrado", "R$ 0,00", "-"]],
+    body: rows.length > 0 ? rows : [["-", "Nenhum presente ativo cadastrado", "R$ 0,00", "-"]],
     theme: "grid",
     styles: {
       font: "helvetica",
@@ -368,7 +374,7 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
     },
     foot: [[
       "TOTAL GERAL",
-      `${lots.length} presente(s) adquiridos`,
+      `${activeLots.length} presente(s) adquiridos`,
       fmtBRL(totalSpent),
       balance >= 0 ? `Sobrou ${fmtBRL(balance)}` : `Inteira de ${fmtBRL(Math.abs(balance))}`
     ]],
@@ -379,6 +385,59 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
     },
     margin: { left: 14, right: 14 }
   });
+
+  // Se houver presentes cancelados/estornados, registra em seção separada para transparência
+  if (cancelledLots.length > 0) {
+    y = doc.lastAutoTable.finalY + 7;
+    if (y + 24 > pageHeight - 14) {
+      doc.addPage();
+      y = 16;
+    }
+
+    doc.setTextColor(136, 19, 55);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(`4. Presentes Cancelados / Estornados (${cancelledLots.length} — Sem Impacto no Caixa)`, 14, y);
+    y += 3;
+
+    const cancelledRows = cancelledLots.map((lot, idx) => {
+      const dec = decryptedCache[lot.id] || lot.revealedData || { realName: "Não identificado", realPrice: 0 };
+      const price = parseFloat(dec.realPrice) || 0;
+      return [
+        cleanPdfText(lot.code || `Cancelado #${idx + 1}`),
+        cleanPdfText(dec.realName || "Não identificado"),
+        fmtBRL(price),
+        cleanPdfText(lot.cancelledReason || "Cancelado / estornado pela Leiloeira")
+      ];
+    });
+
+    doc.autoTable({
+      startY: y,
+      head: [["Caixa / Apelido", "Item Original", "Valor Estornado", "Motivo / Situacao"]],
+      body: cancelledRows,
+      theme: "grid",
+      styles: {
+        font: "helvetica",
+        fontSize: 8,
+        cellPadding: 2.3,
+        textColor: [95, 65, 70],
+        lineColor: [235, 205, 210],
+        lineWidth: 0.2
+      },
+      headStyles: {
+        fillColor: [136, 19, 55],
+        textColor: [255, 241, 242],
+        fontStyle: "bold"
+      },
+      columnStyles: {
+        0: { cellWidth: 42, fontStyle: "bold" },
+        1: { cellWidth: 58 },
+        2: { cellWidth: 26, halign: "right" },
+        3: { cellWidth: 56 }
+      },
+      margin: { left: 14, right: 14 }
+    });
+  }
 
   const pageCount = doc.internal.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {

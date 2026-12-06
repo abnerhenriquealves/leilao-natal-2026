@@ -146,7 +146,6 @@
       transform: scale(1.08);
     }
 
-    /* Transição suave das frases da família no Carrossel e Modo TV */
     .phrase-fade {
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
@@ -182,9 +181,8 @@
   <!-- Partículas douradas de fundo -->
   <div id="sparklesLayer" aria-hidden="true"></div>
 
-  <!-- Cabeçalho Superior Fixo (Linha 1: Barra Mestre | Linha 2: Última Resenha / Reação ao Vivo) -->
+  <!-- Cabeçalho Superior Fixo -->
   <header id="siteTopHeader" class="sticky top-0 z-40 bg-[#1c0204]/95 backdrop-blur-md border-b border-[#e5b94c]/25 shadow-lg">
-    <!-- Linha 1: Card 01 -->
     <div id="siteTopBar" class="max-w-6xl mx-auto px-3 sm:px-5 h-[50px] flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span class="text-lg sm:text-xl shrink-0">🎄</span>
@@ -206,7 +204,6 @@
       </div>
     </div>
 
-    <!-- Linha 2: Card 06 — Última Resenha ou Reação ao Vivo (Fixa no Topo da Vitrine) -->
     <button type="button" id="latestActivityBanner" onclick="jumpToLatestGuess()"
       class="hidden w-full border-t border-[#e5b94c]/25 bg-gradient-to-r from-amber-950/90 via-[#38090c]/95 to-amber-950/90 hover:brightness-110 transition">
       <div class="max-w-2xl mx-auto px-3 sm:px-5 h-[34px] flex items-center justify-between gap-2 text-[11px] sm:text-xs text-amber-100">
@@ -219,7 +216,7 @@
     </button>
   </header>
 
-  <!-- Contêiner Principal (max-w-2xl na Vitrine | max-w-6xl no Painel da Leiloeira) -->
+  <!-- Contêiner Principal -->
   <main id="mainContainer" class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-32 transition-all duration-300">
 
     <!-- ===================================================================== -->
@@ -280,9 +277,7 @@
         </nav>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV (CONTROLA tv.html AO VIVO)    -->
-      <!-- =================================================================== -->
+      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV -->
       <div id="tvRemoteControlPanel" class="hidden card-bg rounded-2xl p-4 sm:p-5 border-2 border-emerald-400/45 shadow-2xl space-y-3.5">
         <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
           <div class="min-w-0">
@@ -309,9 +304,7 @@
           </div>
         </div>
 
-        <!-- Linha 1: Saída de Áudio, QR Code e Controles da Trilha Sonora -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <!-- Saída de Áudio ("Som na TV" vs "Som neste aparelho") -->
           <div class="lg:col-span-5 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
             <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔊 Onde o som deve tocar?</p>
             <div class="flex items-center gap-1.5">
@@ -330,7 +323,6 @@
             </button>
           </div>
 
-          <!-- Trilha Sonora & Volume -->
           <div class="lg:col-span-7 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5 flex flex-col justify-between">
             <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎵 Trilha Sonora de Fundo</p>
             <div class="grid grid-cols-3 gap-2">
@@ -357,7 +349,6 @@
           </div>
         </div>
 
-        <!-- Linha 2: Os 6 Gatilhos de Efeitos Sonoros & Visuais no Telão -->
         <div class="space-y-1.5">
           <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -389,12 +380,9 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------------------------------- -->
-      <!-- ABA 1: CAIXA, DOAÇÕES & ENCERRAMENTO                                -->
-      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 1: CAIXA, DOAÇÕES & ENCERRAMENTO -->
       <div id="admView-caixa">
         <div class="space-y-5">
-          <!-- Faixa Superior: Indicadores Financeiros -->
           <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3.5">
             <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
               <div>
@@ -428,9 +416,7 @@
             </div>
           </div>
 
-          <!-- Grade Inferior Equilibrada (2 Colunas no PC) -->
           <div class="space-y-5 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-            <!-- Esquerda: Patrocínios & Doações Extras -->
             <div class="lg:col-span-6 card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                 <h3 class="text-sm font-bold text-emerald-300">💝 Patrocínios & Doações Extras</h3>
@@ -456,7 +442,6 @@
               <div id="admDonationsList" class="space-y-2 max-h-52 overflow-y-auto pt-1"></div>
             </div>
 
-            <!-- Direita: Relógio Regressivo + Encerramento -->
             <div class="lg:col-span-6 space-y-5">
               <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
                 <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -496,12 +481,9 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------------------------------- -->
-      <!-- ABA 2: GRUPO (PARTICIPANTES, TERMÔMETRO & MODERAÇÃO DE FRASES)      -->
-      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 2: GRUPO (PARTICIPANTES, TERMÔMETRO & MODERAÇÃO DE FRASES) -->
       <div id="admView-participantes" class="hidden">
         <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-          <!-- Coluna Esquerda Fixa: Termômetro + Novo Participante -->
           <div class="lg:col-span-5 lg:sticky admin-sticky-col space-y-4">
             <div id="balanceThermometerBox" data-level="neutral" class="alert-card card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3 transition-all duration-300">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
@@ -532,7 +514,6 @@
               <div id="balanceAdviceBox" data-level="neutral" class="alert-banner text-xs sm:text-[13px] text-amber-100/90 bg-black/45 p-3 rounded-xl border border-[#e5b94c]/25 leading-snug transition-all duration-300"></div>
             </div>
 
-            <!-- Adicionar Participante -->
             <form onsubmit="addParticipant(event)" class="card-bg rounded-2xl p-4 gold-border shadow-lg space-y-3">
               <div class="border-b border-white/10 pb-2">
                 <h3 class="text-xs sm:text-sm font-bold text-[#f5d77f]">➕ Adicionar Participante</h3>
@@ -558,9 +539,7 @@
             </form>
           </div>
 
-          <!-- Coluna Direita Rolável: Moderação de Frases + Lista de Inscritos -->
           <div class="lg:col-span-7 space-y-4">
-            <!-- Bloco de Moderação de Frases da Família -->
             <div id="admPhrasesCard" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
                 <div class="flex items-center gap-2">
@@ -571,7 +550,6 @@
                 </span>
               </div>
 
-              <!-- Publicação Rápida pela Leiloeira -->
               <form onsubmit="addAdminApprovedPhrase(event)" class="flex gap-2">
                 <input id="admDirectPhraseInput" type="text" maxlength="100" required
                   placeholder="Publicar frase oficial direto no telão (máx. 100 caracteres)..."
@@ -582,10 +560,8 @@
                 </button>
               </form>
 
-              <!-- Fila Pendente -->
               <div id="admPhrasesPendingList" class="space-y-2"></div>
 
-              <!-- Frases Aprovadas no Ar -->
               <details class="bg-black/35 rounded-xl border border-white/10 p-2.5">
                 <summary class="cursor-pointer text-xs font-semibold text-emerald-300 select-none flex items-center justify-between">
                   <span>✅ Frases aprovadas no ar</span>
@@ -595,7 +571,6 @@
               </details>
             </div>
 
-            <!-- Lista de Participantes -->
             <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
                 <h3 class="text-sm font-bold text-[#f5d77f]">👥 Lista de Participantes</h3>
@@ -612,15 +587,10 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------------------------------- -->
-      <!-- ABA 3: IDEIAS & SIMULADOR (COCKPIT FIXO NO TOPO / ESQUERDA NO PC)   -->
-      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 3: IDEIAS & SIMULADOR -->
       <div id="admView-ideias" class="hidden">
         <div class="space-y-3.5 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-
-          <!-- Bloco Fixo: Simulador em Tempo Real + Sub-abas (Caderno / Nova Ideia / Enquete) -->
           <div class="sticky admin-sticky-col z-20 lg:col-span-5 space-y-3">
-            <!-- Simulador em Tempo Real -->
             <div id="ideaSimulatorBox" data-level="neutral" class="alert-card card-bg rounded-2xl p-3.5 sm:p-4 gold-border shadow-xl space-y-2.5 transition-all duration-300">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
                 <div class="flex items-center gap-1.5 min-w-0">
@@ -665,7 +635,6 @@
               <div id="simBalanceAdvice" data-level="neutral" class="alert-banner text-xs sm:text-[13px] text-amber-100/90 bg-black/45 p-2.5 sm:p-3 rounded-xl border border-[#e5b94c]/25 leading-snug transition-all duration-300"></div>
             </div>
 
-            <!-- Linha de Sub-abas (Caderno / Nova Ideia / Enquete) -->
             <div class="card-bg rounded-xl p-1.5 gold-border shadow-lg grid grid-cols-3 gap-1.5">
               <button type="button" id="ideasSubBtn-lista" onclick="switchIdeasSubSection('lista')"
                 class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-[#e5b94c]/25 text-[#f5d77f] border border-[#e5b94c]/40 transition">
@@ -682,9 +651,7 @@
             </div>
           </div>
 
-          <!-- Coluna Direita / Área Rolável das Sub-abas de Ideias -->
           <div class="lg:col-span-7">
-            <!-- Sub-aba 1: Lista de Ideias Anotadas -->
             <div id="ideasSubView-lista" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
                 <h3 class="text-sm font-bold text-[#f5d77f]">📒 Ideias Anotadas</h3>
@@ -696,7 +663,6 @@
               <div id="admIdeasList" class="space-y-2.5"></div>
             </div>
 
-            <!-- Sub-aba 2: Cadastrar / Editar Ideia + Categorias -->
             <div id="ideasSubView-nova" class="hidden space-y-4">
               <form id="ideaForm" onsubmit="saveIdea(event)" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
                 <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -720,7 +686,6 @@
                     class="sm:col-span-2 bg-black/50 border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder-amber-200/40" />
                 </div>
 
-                <!-- Links de Lojas -->
                 <div class="bg-black/35 p-3 rounded-xl border border-white/10 space-y-2">
                   <p class="text-[11px] font-semibold text-amber-200/90">🔗 Links de Referência (Shopee, Mercado Livre, Amazon...)</p>
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -741,7 +706,6 @@
                 </button>
               </form>
 
-              <!-- Gerenciar Categorias Personalizadas -->
               <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
                 <h4 class="text-xs font-bold text-[#f5d77f] border-b border-white/10 pb-2">🏷️ Categorias do Caderno</h4>
                 <div id="ideaCategoriesTags" class="flex flex-wrap gap-1.5"></div>
@@ -759,10 +723,8 @@
               </div>
             </div>
 
-            <!-- Sub-aba 3: Enquete Camuflada -->
             <div id="ideasSubView-enquete" class="hidden">
               <div class="space-y-4">
-                <!-- Resultado da Enquete Ativa -->
                 <div id="activePollAdminBox" class="hidden card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
                   <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                     <h4 id="admPollQuestion" class="text-sm font-bold text-[#f5d77f]"></h4>
@@ -775,7 +737,6 @@
                   <div id="admPollResultsList" class="space-y-2"></div>
                 </div>
 
-                <!-- Criador de Nova Enquete -->
                 <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
                   <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                     <h3 class="text-sm font-bold text-[#f5d77f]">📊 Enquete Camuflada para a Família</h3>
@@ -821,15 +782,10 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------------------------------- -->
-      <!-- ABA 4: PRESENTES COMPRADOS (RETRÁTIL NO CELULAR / 2 COLUNAS NO PC)  -->
-      <!-- ------------------------------------------------------------------- -->
+      <!-- ABA 4: PRESENTES COMPRADOS -->
       <div id="admView-presentes" class="hidden">
         <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
-
-          <!-- Coluna Esquerda Fixa: Barra Retrátil (Mobile) + Formulário de Nova Compra -->
           <div id="lotFormSection" class="lg:col-span-5 lg:sticky admin-sticky-col space-y-2.5">
-            <!-- Barra Compacta Visível Apenas no Celular quando Formulário Estiver Recolhido -->
             <div id="buyFormCollapsedBar" class="lg:hidden card-bg rounded-2xl p-3 gold-border flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="text-xs font-bold text-[#f5d77f]">🎁 Presentes Criptografados</p>
@@ -841,7 +797,6 @@
               </button>
             </div>
 
-            <!-- Formulário Completo (Sempre aberto no PC | Retrátil no Celular) -->
             <div id="lotFormWrapper" class="hidden lg:block card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3.5">
               <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
                 <h3 id="lotFormTitle" class="text-sm font-bold text-[#f5d77f]">🎁 Registrar Nova Compra</h3>
@@ -931,7 +886,6 @@
             </div>
           </div>
 
-          <!-- Coluna Direita Rolável: Lista de Presentes Comprados -->
           <div class="lg:col-span-7 card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
             <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
               <h3 class="text-sm font-bold text-[#f5d77f]">🔐 Presentes Comprados (Visão Exclusiva)</h3>
@@ -942,6 +896,18 @@
             </div>
 
             <div id="admLotsList" class="space-y-2.5"></div>
+
+            <!-- Seção Recolhível de Presentes Cancelados / Estornados -->
+            <details id="admCancelledLotsSection" class="hidden bg-black/40 rounded-xl border border-rose-500/35 p-3 mt-3">
+              <summary class="cursor-pointer text-xs font-bold text-rose-300 select-none flex items-center justify-between gap-2">
+                <span>🚫 Presentes Cancelados / Estornados (<span id="admCancelledLotsCount">0</span>)</span>
+                <span class="text-[10px] text-amber-200/65 font-normal">Toque para expandir ou restaurar</span>
+              </summary>
+              <p class="text-[11px] text-amber-200/75 mt-2">
+                Itens cancelados não somam no valor gasto e ficam ocultos na vitrine dos convidados, mas preservam o histórico financeiro.
+              </p>
+              <div id="admCancelledLotsList" class="space-y-2 pt-2.5 mt-2 border-t border-white/10"></div>
+            </details>
           </div>
         </div>
       </div>
@@ -951,8 +917,6 @@
     <!-- ÁREA PÚBLICA DOS CONVIDADOS (VITRINE INTERATIVA)                      -->
     <!-- ===================================================================== -->
     <div id="publicMainView" class="space-y-3">
-
-      <!-- Card 02A — Carrossel de Fotos da Família (Maior ao abrir; compacto no topo com fotos visíveis ao rolar) -->
       <div id="heroOuterSlot" class="relative h-48 sm:h-60">
         <div id="heroCarousel"
           class="relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
@@ -961,7 +925,6 @@
           <img src="capa3.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
           <div id="heroOverlayGradient" class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/40 to-black/25 transition-opacity"></div>
 
-          <!-- Topo do Carrossel Expandido: Botão Mandar Frase -->
           <div id="heroExpandedTopBar" class="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-end gap-2">
             <button type="button" onclick="openPhraseModal()"
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[11px] font-semibold text-amber-100 shadow transition">
@@ -970,7 +933,6 @@
             </button>
           </div>
 
-          <!-- Rodapé do Carrossel Expandido: Letreiro de Frases + Título + Indicadores -->
           <div id="heroExpandedBottom" class="absolute inset-x-0 bottom-0 z-10 p-3.5 sm:p-4 space-y-1.5">
             <div id="heroPhraseBox"
               class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm border border-white/15 text-[11px] text-amber-100/95">
@@ -991,7 +953,6 @@
             </div>
           </div>
 
-          <!-- Faixa Compacta ao Rolar (Mantém as fotos da família visíveis passando ao fundo!) -->
           <div id="heroDockedBar" class="hidden relative z-10 h-full px-3 flex items-center justify-between gap-2 bg-gradient-to-r from-[#1c0204]/80 via-[#1c0204]/35 to-[#1c0204]/80">
             <div class="flex items-center gap-2 min-w-0 flex-1 bg-black/45 backdrop-blur-[2px] px-2.5 py-1 rounded-full border border-white/15">
               <span class="shrink-0 text-xs">💬</span>
@@ -1008,7 +969,6 @@
         </div>
       </div>
 
-      <!-- Card 02B — Contagem Regressiva Dedicada (Dias, Horas, Minutos, Segundos; vira pílula no rodapé ao rolar) -->
       <div id="countdownCard" class="hidden card-bg rounded-2xl px-3.5 py-2.5 gold-border shadow-lg">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 min-w-0">
@@ -1044,7 +1004,6 @@
         </div>
       </div>
 
-      <!-- Card 03 — Crachá de Identificação (Vira pílula na Linha 2 do rodapé ao rolar) -->
       <div id="identityCard" class="card-bg rounded-2xl px-3.5 py-2.5 gold-border shadow-md">
         <div id="identityPicker" class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-xs font-semibold text-amber-100">👤 Quem é você?</span>
@@ -1066,7 +1025,6 @@
         </div>
       </div>
 
-      <!-- Card 05 — Banner de Prestação de Contas (Oculto até o comando da Leiloeira) -->
       <div id="revealedBanner" class="hidden card-bg rounded-2xl p-4 border-2 border-emerald-400/70 space-y-3">
         <h3 class="font-serif-gold text-lg font-extrabold text-center">🎉 Prestação de Contas Oficial</h3>
         <div class="grid grid-cols-3 gap-2 text-center">
@@ -1089,19 +1047,15 @@
         </div>
       </div>
 
-      <!-- Card 07 + Card 08: ABA VITRINE -->
       <div id="view-lots" class="space-y-3">
-        <!-- Card 07 — Barra Compacta de Filtros + Busca Retrátil (Somente na Vitrine) -->
         <div id="vitrineFilterSticky" class="sticky vitrine-filter-sticky z-20 bg-[#230406]/95 backdrop-blur-md py-1.5 -mx-1 px-1 rounded-xl space-y-1.5 border-b border-white/10 shadow-md">
           <div class="flex items-center gap-1.5">
-            <!-- Botão Lupa Retrátil -->
             <button type="button" id="btnToggleSearch" onclick="toggleSearchBox()" title="Pesquisar caixa ou pista"
               class="relative shrink-0 w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 border border-white/15 text-xs flex items-center justify-center text-amber-100 transition">
               <span>🔍</span>
               <span id="searchActiveDot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#e5b94c]"></span>
             </button>
 
-            <!-- Trilho Horizontal de Filtros -->
             <div class="relative flex items-center flex-1 min-w-0">
               <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 inset-y-0 w-6 bg-gradient-to-r from-[#230406] to-transparent z-10"></div>
               <button type="button" id="filterArrowLeft" onclick="scrollFilters(-140)"
@@ -1144,7 +1098,6 @@
             </div>
           </div>
 
-          <!-- Campo de Busca Retrátil -->
           <div id="searchBoxWrap" class="hidden flex items-center gap-1.5 pt-0.5">
             <input id="searchInput" type="search" oninput="setSearchQuery(this.value)"
               placeholder="Buscar caixa, faixa ($, $$, $$$) ou pista..."
@@ -1156,17 +1109,14 @@
           </div>
         </div>
 
-        <!-- Card 08 — Lista de Presentes -->
         <div id="lotsContainer" class="space-y-3"></div>
       </div>
 
-      <!-- Card 09 — ABA PARTICIPANTES PÚBLICA -->
       <div id="view-participants" class="hidden card-bg rounded-2xl p-4 gold-border space-y-2">
         <h3 class="font-serif-gold text-base font-bold">👥 Participantes Confirmados</h3>
         <div id="publicParticipantsList" class="divide-y divide-white/10"></div>
       </div>
 
-      <!-- Card 10 — ABA REGRAS -->
       <div id="view-rules" class="hidden card-bg rounded-2xl p-4 gold-border space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
         <h3 class="font-serif-gold text-base sm:text-lg font-bold">📜 Como Funciona o Leilão</h3>
         <ul class="space-y-2 list-disc pl-5">
@@ -1180,23 +1130,17 @@
     </div>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- RODAPÉ FIXO EM 2 LINHAS (ZONA DO POLEGAR — CELULAR & DESKTOP)         -->
-  <!-- ===================================================================== -->
+  <!-- RODAPÉ FIXO EM 2 LINHAS -->
   <footer id="publicBottomFooter" aria-label="Barra inferior do participante"
     class="fixed bottom-0 inset-x-0 z-30 bg-[#1a0204]/95 backdrop-blur-md border-t border-[#e5b94c]/35 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
     <div class="max-w-2xl mx-auto space-y-1.5">
-
-      <!-- Linha 2 do Rodapé: Pílulas Dinâmicas (Aparecem quando Contagem ou Crachá rolam para fora da tela) -->
       <div id="footerDockRow" class="hidden flex items-center justify-between gap-1.5">
-        <!-- Pílula da Contagem Regressiva -->
         <div id="footerCountdownPill"
           class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-[#e5b94c]/40 text-[11px] font-bold text-[#f5d77f] shrink-0">
           <span>⏳</span>
           <span id="footerCountdownText">--d --h --m --s</span>
         </div>
 
-        <!-- Pílula do Crachá do Usuário (Clicável para escolher/trocar de qualquer lugar) -->
         <button type="button" id="footerUserPill" onclick="openQuickIdentityModal()"
           class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 hover:bg-white/10 border border-white/20 text-[11px] font-semibold text-amber-100 min-w-0 ml-auto transition">
           <span class="shrink-0">👤</span>
@@ -1204,14 +1148,12 @@
           <span class="shrink-0 text-[#f5d77f] text-[10px]">⇄</span>
         </button>
 
-        <!-- Atalho rápido para Mandar Frase pro Telão -->
         <button type="button" id="footerPhraseBtn" onclick="openPhraseModal()" title="Mandar frase pro telão"
           class="shrink-0 w-7 h-7 rounded-full bg-[#e5b94c]/20 hover:bg-[#e5b94c]/35 border border-[#e5b94c]/45 text-xs flex items-center justify-center text-[#f5d77f] transition">
           ✍️
         </button>
       </div>
 
-      <!-- Linha 1 do Rodapé (Card 04 — Fixa o tempo todo com os 5 botões principais) -->
       <nav aria-label="Navegação principal" class="grid grid-cols-5 gap-1">
         <button type="button" id="mNav-lots" onclick="switchTab('lots')"
           class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[#240406] gold-btn font-extrabold transition">
@@ -1247,7 +1189,7 @@
     </div>
   </footer>
 
-  <!-- Modal Rápido de Identificação (Evita voltar ao topo ao interagir na vitrine) -->
+  <!-- Modal Rápido de Identificação -->
   <div id="quickIdentityModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
     <form onsubmit="confirmQuickIdentity(event)" class="card-bg w-full max-w-sm rounded-2xl p-4 sm:p-5 gold-border shadow-2xl space-y-3.5">
       <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -1279,7 +1221,7 @@
     </form>
   </div>
 
-  <!-- Card 11 — Modal Interativo do Pódio -->
+  <!-- Modal Interativo do Pódio -->
   <div id="podiumModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
     <div class="card-bg w-full max-w-md rounded-2xl p-4 sm:p-5 gold-border shadow-2xl space-y-3.5 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -1290,7 +1232,6 @@
         <button type="button" onclick="closePodiumModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center">✕</button>
       </div>
 
-      <!-- Seletor de Qual Pódio Visualizar -->
       <div class="grid grid-cols-3 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
         <button type="button" id="podiumCat-coveted" onclick="setPodiumModalCategory('coveted')"
           class="py-1.5 px-1.5 rounded-lg text-[11px] font-bold gold-btn transition truncate">
@@ -1306,15 +1247,12 @@
         </button>
       </div>
 
-      <!-- Os 3 Degraus Clicáveis -->
       <div id="podiumModalCards" class="grid grid-cols-3 gap-2"></div>
-
-      <!-- Cartão Detalhado do Degrau Selecionado -->
       <div id="podiumModalDetail" class="bg-black/45 rounded-xl p-3.5 border border-[#e5b94c]/35 space-y-2.5 text-xs"></div>
     </div>
   </div>
 
-  <!-- Card 12 — Modal de Envio de Frase para o Telão -->
+  <!-- Modal de Envio de Frase para o Telão -->
   <div id="phraseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
     <form onsubmit="submitFamilyPhrase(event)" class="card-bg w-full max-w-md rounded-2xl p-4 sm:p-5 gold-border shadow-2xl space-y-3.5">
       <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
@@ -1360,7 +1298,7 @@
     </form>
   </div>
 
-  <!-- Card 13 — Modal de Votação da Enquete -->
+  <!-- Modal de Votação da Enquete -->
   <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form onsubmit="submitPollVote(event)" class="card-bg w-full max-w-md rounded-2xl p-5 gold-border shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-2">
@@ -1410,7 +1348,44 @@
     </form>
   </div>
 
-  <!-- Controle da gaveta retrátil da Mesa da TV -->
+  <!-- Modal de Decisão Financeira ao Remover Participante Pagante -->
+  <div id="participantRemovalModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-bg w-full max-w-md rounded-2xl p-5 gold-border shadow-2xl space-y-3.5">
+      <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">⚠️ Participante com Pagamento Confirmado</p>
+          <h3 id="partRemovalTitle" class="font-serif-gold text-base font-extrabold">Saída de Participante</h3>
+        </div>
+        <button type="button" onclick="closeParticipantRemovalModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center">✕</button>
+      </div>
+
+      <p id="partRemovalDesc" class="text-xs text-amber-100/85 leading-relaxed"></p>
+
+      <div id="partRemovalWarning" class="hidden bg-rose-950/80 border border-rose-500/50 rounded-xl p-3 text-xs text-rose-200 leading-relaxed"></div>
+
+      <div class="space-y-2 pt-1">
+        <button type="button" onclick="confirmParticipantRemoval('refund')"
+          class="w-full text-left p-3 rounded-xl bg-black/45 hover:bg-rose-950/60 border border-rose-500/35 transition">
+          <p class="text-xs font-bold text-rose-200">💸 Estornar valor ao participante</p>
+          <p class="text-[11px] text-amber-200/70 mt-0.5">O dinheiro foi devolvido e será abatido do saldo em caixa.</p>
+        </button>
+
+        <button type="button" onclick="confirmParticipantRemoval('keep_as_donation')"
+          class="w-full text-left p-3 rounded-xl bg-black/45 hover:bg-emerald-950/60 border border-emerald-500/40 transition">
+          <p class="text-xs font-bold text-emerald-300">💝 Converter em Patrocínio / Doação Extra</p>
+          <p class="text-[11px] text-amber-200/70 mt-0.5">O participante desistiu de concorrer, mas deixou o valor no caixa do leilão.</p>
+        </button>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeParticipantRemovalModal()"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 text-amber-100 hover:bg-white/20">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     function toggleTvRemoteDrawer(forceOpen) {
       const panel = document.getElementById("tvRemoteControlPanel");
@@ -1424,7 +1399,6 @@
     }
   </script>
 
-  <!-- Sincronização automática das alturas fixas -->
   <script>
     (function syncStickyOffsets() {
       const topHeader = document.getElementById("siteTopHeader");
@@ -1457,6 +1431,7 @@
       const OLD_SPECIFIER_VER = "20261207";
       const MODULES = [
         "./firebase-store.js",
+        "./finance-engine.js",
         "./ui-helpers.js",
         "./tv-mode.js",
         "./public-view.js",
@@ -1504,11 +1479,8 @@
           activeVersion = remoteVersion;
           localStorage.setItem(STORAGE_KEY, remoteVersion);
         }
-      } catch (_) {
-        // Se estiver sem internet momentaneamente, segue com a versão salva
-      }
+      } catch (_) {}
 
-      // Redireciona automaticamente todos os imports antigos (?v=20261207) para a versão atual
       const importsMap = {};
       for (const file of MODULES) {
         importsMap[`${file}?v=${OLD_SPECIFIER_VER}`] = `${file}?v=${activeVersion}`;
@@ -1525,7 +1497,6 @@
       appScript.src = `./app.js?v=${activeVersion}`;
       document.body.appendChild(appScript);
 
-      // Se a pessoa deixou a aba aberta no celular e voltou horas depois, checa de novo
       document.addEventListener("visibilitychange", async () => {
         if (document.visibilityState !== "visible") return;
         try {

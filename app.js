@@ -61,6 +61,8 @@ import {
   toggleAuctioneer,
   cycleParticipantGender,
   removeParticipant,
+  confirmParticipantRemoval,
+  closeParticipantRemovalModal,
   approveFamilyPhrase,
   rejectFamilyPhrase,
   addAdminApprovedPhrase,
@@ -84,6 +86,8 @@ import {
   cancelEditLot,
   quickSetLotAudience,
   saveLot,
+  cancelLot,
+  restoreLot,
   removeLot
 } from "./admin-view.js?v=20261207";
 import * as Sounds from "./sounds.js?v=20261207";
@@ -166,6 +170,8 @@ Object.assign(window, PublicView, {
   toggleAuctioneer,
   cycleParticipantGender,
   removeParticipant,
+  confirmParticipantRemoval,
+  closeParticipantRemovalModal,
   approveFamilyPhrase,
   rejectFamilyPhrase,
   addAdminApprovedPhrase,
@@ -189,6 +195,8 @@ Object.assign(window, PublicView, {
   cancelEditLot,
   quickSetLotAudience,
   saveLot,
+  cancelLot,
+  restoreLot,
   removeLot,
   renderAdminIdeas,
   playJingle: (force = true) => {

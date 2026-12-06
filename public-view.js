@@ -5,7 +5,8 @@ import {
   entryMatchesUser,
   getParticipantVoteForLot,
   getParticipantPollChoices,
-  computeFinancialStats
+  computeFinancialStats,
+  isLotActive
 } from "./firebase-store.js?v=20261207";
 import * as Sounds from "./sounds.js?v=20261207";
 import {
@@ -24,6 +25,15 @@ import {
 const MAX_FAVORITES = 3;
 const LAST_SEEN_KEY = "leilao_natal_2026_last_seen";
 const LAST_SEEN_POLL_KEY = "leilao_natal_2026_poll_seen";
+
+function isActiveLot(lot) {
+  if (!lot) return false;
+  return typeof isLotActive === "function" ? isLotActive(lot) : lot.status !== "cancelled";
+}
+
+function getActiveLots() {
+  return (store.state.lots || []).filter(isActiveLot);
+}
 
 function playSfx(name) {
   if (name === "coin" && typeof Sounds.playCoinSound === "function") {
@@ -155,7 +165,7 @@ export async function toggleInterest(lotId) {
   const me = getCurrentParticipant();
   if (!me) return;
 
-  const lots = store.state.lots || [];
+  const lots = getActiveLots();
   const targetLot = lots.find(l => l.id === lotId);
   if (!targetLot) return;
 
@@ -172,7 +182,7 @@ export async function toggleInterest(lotId) {
   try {
     await mutateState(docState => {
       const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot) return;
+      if (!lot || !isActiveLot(lot)) return false;
       if (!Array.isArray(lot.interested)) lot.interested = [];
 
       const existingIdx = lot.interested.findIndex(e => matchesAnyEntry(e, me));
@@ -202,7 +212,7 @@ export async function toggleVote(lotId, type) {
   try {
     await mutateState(docState => {
       const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot) return;
+      if (!lot || !isActiveLot(lot)) return false;
       if (!lot.votes || typeof lot.votes !== "object") lot.votes = {};
 
       const currentVote = getParticipantVoteForLot(lot.votes, me);
@@ -243,6 +253,9 @@ export async function addGuess(e, lotId) {
   const text = input ? input.value.trim() : "";
   if (!text) return;
 
+  const targetLot = getActiveLots().find(l => l.id === lotId);
+  if (!targetLot) return;
+
   if (!requireParticipant("Escolha seu nome para enviar seu palpite:", () => {
     const retryInput = document.getElementById(`guessInput_${lotId}`);
     if (retryInput && !retryInput.value) retryInput.value = text;
@@ -258,7 +271,7 @@ export async function addGuess(e, lotId) {
     const now = Date.now();
     await mutateState(docState => {
       const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot) return;
+      if (!lot || !isActiveLot(lot)) return false;
       if (!Array.isArray(lot.guesses)) lot.guesses = [];
       lot.guesses.push({
         id: `g_${now}_${Math.random().toString(36).slice(2, 6)}`,
@@ -297,13 +310,13 @@ export async function toggleGuessReaction(lotId, guessKey, reactionType) {
 
     await mutateState(docState => {
       const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot || !Array.isArray(lot.guesses)) return;
+      if (!lot || !isActiveLot(lot) || !Array.isArray(lot.guesses)) return false;
 
       const guessIdx = lot.guesses.findIndex((g, idx) => {
         const candidate = String(g.id || g.at || g.createdAt || idx);
         return candidate === String(guessKey);
       });
-      if (guessIdx < 0) return;
+      if (guessIdx < 0) return false;
 
       const guess = lot.guesses[guessIdx];
       if (!guess.id) {
@@ -317,7 +330,7 @@ export async function toggleGuessReaction(lotId, guessKey, reactionType) {
       if (!Array.isArray(guess.reactions.agree)) guess.reactions.agree = [];
 
       const list = guess.reactions[reactionType];
-      if (!list) return;
+      if (!list) return false;
 
       const idx = list.findIndex(e => matchesAnyEntry(e, me));
       if (idx >= 0) {
@@ -360,7 +373,7 @@ function updateLatestActivityBanner() {
 
   let latestEvent = null;
 
-  (store.state.lots || []).forEach(lot => {
+  getActiveLots().forEach(lot => {
     (lot.guesses || []).forEach(g => {
       const guessAt = Number(g.at || g.createdAt) || 0;
       if (!latestEvent || guessAt > latestEvent.at) {
@@ -415,6 +428,9 @@ export function jumpToLatestGuess() {
 }
 
 function jumpToLotCard(lotId, openCommentsSection = false) {
+  const target = getActiveLots().find(l => l.id === lotId);
+  if (!target) return;
+
   switchTab("lots");
 
   if (store.searchQuery) {
@@ -454,7 +470,7 @@ let podiumCategory = "coveted";
 let podiumSelectedRank = 0;
 
 function getPodiumRanking(cat) {
-  const lots = [...(store.state.lots || [])];
+  const lots = getActiveLots();
   if (cat === "discussed") {
     return lots
       .map(l => ({ lot: l, score: (l.guesses || []).length, label: `${(l.guesses || []).length} palpite(s)` }))
@@ -873,7 +889,7 @@ function renderPublicLots() {
   const lastSeen = Number(localStorage.getItem(LAST_SEEN_KEY)) || 0;
   const commentsSet = getCommentsSet();
 
-  let items = (store.state.lots || []).map((lot, idx) => ({
+  let items = getActiveLots().map((lot, idx) => ({
     lot,
     ts: getLotTimestamp(lot, idx)
   }));

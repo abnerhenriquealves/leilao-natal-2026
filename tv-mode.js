@@ -282,9 +282,18 @@ export function tvToggleMute() {
 
 export function tvTogglePlayPause() {
   if (controllerTvSettings.audioOutputMode === "controller") {
-    const state = toggleJinglePlayPause();
-    controllerTvSettings.bgmMuted = state.muted;
-    controllerBgmPlaying = state.playing;
+    const current = getAudioState();
+    if (current.playing) {
+      pauseJingle();
+      controllerBgmPlaying = false;
+    } else {
+      if (isAudioMuted()) {
+        toggleMute();
+      }
+      resumeJingle();
+      controllerBgmPlaying = true;
+    }
+    controllerTvSettings.bgmMuted = isAudioMuted();
     saveTvSettingsLocally();
     syncTvControllerUI();
     dispatchTvCommand("settings", { settings: { ...controllerTvSettings } }, false);

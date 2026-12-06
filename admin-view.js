@@ -10,8 +10,24 @@ import {
   computeFinancialStats,
   computeAudienceDistribution,
   getApprovedFamilyPhrases,
-  getPendingFamilyPhrases
+  getPendingFamilyPhrases,
+  isLotActive,
+  splitLotsByStatus
 } from "./firebase-store.js?v=20261207";
+import {
+  LOT_STATUS,
+  roundMoney,
+  evaluateGenderBalance,
+  mapIdeaCategoryToAudience,
+  simulateIdeasBudget,
+  previewCancelLot,
+  previewRestoreLot,
+  previewLotPriceChange,
+  applyLotStatusTransition,
+  previewParticipantRemoval,
+  previewPaymentReversal,
+  applyParticipantRemoval
+} from "./finance-engine.js?v=20261207";
 import {
   fmtBRL,
   escapeHTML,
@@ -34,6 +50,7 @@ let pollExtraDrafts = [];
 let onFullRenderCallback = null;
 let lastThermometerLevel = "neutral";
 let lastSimulatorLevel = "neutral";
+let pendingRemovalParticipantId = null;
 
 function normalizeClueText(clue) {
   return String(clue || "").replace(/🪶/g, "🍃");
@@ -248,6 +265,7 @@ export function lockAdmin() {
   store.ideasCache = [];
   store.pollMetaCache = {};
   store.simulatedIdeaIds.clear();
+  closeParticipantRemovalModal();
   cancelEditLot();
   cancelEditIdea();
   switchMainView("public");
@@ -259,7 +277,7 @@ export function lockAdmin() {
 // =========================================================================
 export async function updateFee(val) {
   if (!store.adminPassword) return;
-  const nextFee = Math.max(0, parseFloat(val) || 0);
+  const nextFee = Math.max(0, roundMoney(parseFloat(val) || 0));
   try {
     await mutateState(docState => {
       docState.fee = nextFee;
@@ -278,7 +296,7 @@ export async function addDonation(e) {
   const noteInput = document.getElementById("donationNote");
 
   const donorName = donorInput.value.trim();
-  const amount = parseFloat(amountInput.value);
+  const amount = roundMoney(parseFloat(amountInput.value));
   const note = noteInput.value.trim();
 
   if (!donorName || Number.isNaN(amount) || amount <= 0) {
@@ -292,7 +310,7 @@ export async function addDonation(e) {
       docState.donations.unshift({
         id: "don_" + Date.now() + "_" + Math.floor(Math.random() * 999),
         donorName,
-        amount: Math.round(amount * 100) / 100,
+        amount,
         note,
         createdAt: Date.now()
       });
@@ -323,7 +341,7 @@ export async function toggleRevealAuction() {
   if (!store.adminPassword) return;
   if (!store.state.revealed) {
     const ok = confirm(
-      "Tem certeza que deseja encerrar a brincadeira e revelar TODOS os presentes e preços reais para a família?"
+      "Tem certeza que deseja encerrar a brincadeira e revelar TODOS os presentes ativos e preços reais para a família?"
     );
     if (!ok) return;
 
@@ -333,8 +351,12 @@ export async function toggleRevealAuction() {
     try {
       await mutateState(docState => {
         (docState.lots || []).forEach(lot => {
-          const data = store.decryptedCache[lot.id];
-          lot.revealedData = data || null;
+          if (isLotActive(lot)) {
+            const data = store.decryptedCache[lot.id];
+            lot.revealedData = data || null;
+          } else {
+            lot.revealedData = null;
+          }
         });
 
         const fin = computeFinancialStats(docState, store.decryptedCache);
@@ -415,6 +437,16 @@ export async function addParticipant(e) {
 
 export async function togglePaid(id) {
   if (!store.adminPassword) return;
+  const person = (store.state.participants || []).find(x => x.id === id);
+  if (!person || person.isAuctioneer) return;
+
+  if (person.paid) {
+    const rev = previewPaymentReversal(store.state, id, store.decryptedCache, "unpay");
+    if (rev.requiresConfirmation && !confirm(rev.confirmMessage)) {
+      return;
+    }
+  }
+
   try {
     await mutateState(docState => {
       const p = (docState.participants || []).find(x => x.id === id);
@@ -429,17 +461,28 @@ export async function togglePaid(id) {
 
 export async function toggleAuctioneer(id) {
   if (!store.adminPassword) return;
+  const target = (store.state.participants || []).find(x => x.id === id);
+  if (!target) return;
+
+  const nextState = !target.isAuctioneer;
+  if (nextState) {
+    const rev = previewPaymentReversal(store.state, id, store.decryptedCache, "auctioneer");
+    if (rev.requiresConfirmation && !confirm(rev.confirmMessage)) {
+      return;
+    }
+  }
+
   try {
     await mutateState(docState => {
-      const target = (docState.participants || []).find(x => x.id === id);
-      if (!target) return false;
-      const nextState = !target.isAuctioneer;
+      const t = (docState.participants || []).find(x => x.id === id);
+      if (!t) return false;
+      const promote = !t.isAuctioneer;
       (docState.participants || []).forEach(p => {
         p.isAuctioneer = false;
       });
-      target.isAuctioneer = nextState;
-      if (nextState) {
-        target.paid = false;
+      t.isAuctioneer = promote;
+      if (promote) {
+        t.paid = false;
       }
     });
   } catch {
@@ -462,31 +505,101 @@ export async function cycleParticipantGender(id) {
   }
 }
 
-export async function removeParticipant(id) {
+async function executeParticipantRemoval(id, financialAction = "refund") {
   if (!store.adminPassword) return;
-  if (!confirm("Remover este participante?")) return;
   try {
+    let outcome = { removed: false };
     await mutateState(docState => {
-      docState.participants = (docState.participants || []).filter(x => x.id !== id);
-      (docState.lots || []).forEach(lot => {
-        if (Array.isArray(lot.interested)) {
-          lot.interested = lot.interested.filter(x => x !== id);
-        }
-        if (lot.votes && lot.votes[id]) {
-          delete lot.votes[id];
-        }
-      });
-      if (docState.activePoll && docState.activePoll.votes && docState.activePoll.votes[id]) {
-        delete docState.activePoll.votes[id];
-      }
+      outcome = applyParticipantRemoval(docState, id, { financialAction });
+      if (!outcome.removed) return false;
     });
+
+    if (!outcome.removed) return;
+
     if (store.currentUserId === id) {
       setCurrentUser("", triggerFullRender);
     }
-    showToast("Participante removido.", "info", 2200);
+
+    if (outcome.convertedToDonation) {
+      showToast(
+        `${outcome.participantName} removido(a) e ${fmtBRL(outcome.amount)} mantido no caixa como doação!`,
+        "success",
+        3200
+      );
+    } else if (outcome.hadPaidFee) {
+      showToast(
+        `${outcome.participantName} removido(a) e ${fmtBRL(outcome.amount)} estornado do caixa.`,
+        "info",
+        2800
+      );
+    } else {
+      showToast("Participante removido.", "info", 2200);
+    }
   } catch {
     showToast("Erro ao remover participante.", "error");
   }
+}
+
+export function closeParticipantRemovalModal() {
+  pendingRemovalParticipantId = null;
+  const modal = document.getElementById("participantRemovalModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+export async function confirmParticipantRemoval(financialAction) {
+  const id = pendingRemovalParticipantId;
+  closeParticipantRemovalModal();
+  if (!id) return;
+  await executeParticipantRemoval(id, financialAction);
+}
+
+export async function removeParticipant(id) {
+  if (!store.adminPassword) return;
+  const preview = previewParticipantRemoval(store.state, id, store.decryptedCache);
+  if (!preview.ok) return;
+
+  if (!preview.hasPaidContribution) {
+    if (!confirm(preview.confirmMessage)) return;
+    await executeParticipantRemoval(id, "refund");
+    return;
+  }
+
+  const modal = document.getElementById("participantRemovalModal");
+  if (!modal) {
+    const keepAsDonation = confirm(
+      `"${preview.participantName}" já pagou ${fmtBRL(preview.refundAmount)}.\n\n` +
+      `Clique em OK para MANTER o valor no caixa como Doação, ou em Cancelar para abortar.`
+    );
+    if (!keepAsDonation) return;
+    await executeParticipantRemoval(id, "keep_as_donation");
+    return;
+  }
+
+  pendingRemovalParticipantId = id;
+  const titleEl = document.getElementById("partRemovalTitle");
+  const descEl = document.getElementById("partRemovalDesc");
+  const warnEl = document.getElementById("partRemovalWarning");
+
+  if (titleEl) {
+    titleEl.textContent = `Saída de ${preview.participantName}`;
+  }
+  if (descEl) {
+    descEl.innerHTML =
+      `<strong>${escapeHTML(preview.participantName)}</strong> já pagou <strong>${fmtBRL(preview.refundAmount)}</strong> de inscrição. ` +
+      `O que você deseja fazer com esse valor ao removê-lo(a) da lista?`;
+  }
+  if (warnEl) {
+    if (preview.refundCausesNegative) {
+      warnEl.innerHTML =
+        `⚠️ <strong>Atenção:</strong> Se você optar por reembolsar ${fmtBRL(preview.refundAmount)}, ` +
+        `o saldo livre atual (${fmtBRL(preview.currentAvailable)}) ficará <strong>NEGATIVO em ${fmtBRL(preview.deficit)}</strong>!`;
+      warnEl.classList.remove("hidden");
+    } else {
+      warnEl.classList.add("hidden");
+    }
+  }
+
+  modal.classList.remove("hidden");
 }
 
 export async function approveFamilyPhrase(phraseId) {
@@ -557,7 +670,6 @@ function renderAdminPhrasesSection() {
   const pending = getPendingFamilyPhrases();
   const approved = getApprovedFamilyPhrases();
 
-  // Atualiza contador visível diretamente na aba 👥 Grupo
   const groupTabBtn = document.getElementById("admTab-participantes");
   if (groupTabBtn) {
     groupTabBtn.innerHTML =
@@ -629,27 +741,6 @@ function renderAdminPhrasesSection() {
           .join("")
       : `<p class="text-[11px] text-amber-200/45">Nenhuma frase aprovada ainda.</p>`;
   }
-}
-
-function evaluateGenderBalance(d) {
-  const knownAudience = d.women + d.men;
-  const genderedGifts = d.cMenina + d.cMenino;
-
-  if (knownAudience === 0 || genderedGifts === 0) {
-    return { status: "ok", missing: null };
-  }
-
-  const audienceGap = d.women - d.men;
-  const giftGap = d.cMenina - d.cMenino;
-  const skew = audienceGap - giftGap;
-
-  if (skew >= 2) {
-    return { status: "warning", missing: "fem", deficit: skew };
-  }
-  if (skew <= -2) {
-    return { status: "warning", missing: "masc", deficit: Math.abs(skew) };
-  }
-  return { status: "ok", missing: null };
 }
 
 function setAlertVisuals(cardEl, bannerEl, level, prevLevel) {
@@ -738,50 +829,28 @@ function renderBalanceThermometer() {
 // =========================================================================
 // 5. SIMULADOR EM TEMPO REAL & CADERNO SECRETO DE IDEIAS
 // =========================================================================
-function mapIdeaCategoryToAudience(idea) {
-  const mapCore = {
-    cat_menina: "menina",
-    cat_menino: "menino",
-    cat_unissex: "unissex",
-    cat_divertido: "divertido"
-  };
-  if (mapCore[idea.categoryId]) return mapCore[idea.categoryId];
-
-  const cat = (store.state.ideaCategories || []).find(c => c.id === idea.categoryId);
-  const nameLower = String((cat && cat.name) || "").toLowerCase();
-  if (nameLower.includes("menina") || nameLower.includes("mulher") || nameLower.includes("fem")) {
-    return "menina";
-  }
-  if (nameLower.includes("menino") || nameLower.includes("homem") || nameLower.includes("masc")) {
-    return "menino";
-  }
-  if (nameLower.includes("divert") || nameLower.includes("zoeira") || nameLower.includes("piada")) {
-    return "divertido";
-  }
-  return "unissex";
-}
-
 export function renderIdeaSimulator() {
-  const fin = computeFinancialStats();
-  const selectedIdeas = store.ideasCache.filter(i => store.simulatedIdeaIds.has(i.id));
-  const simCost = selectedIdeas.reduce((acc, i) => acc + (parseFloat(i.estPrice) || 0), 0);
-  const projectedRemaining = fin.available - simCost;
+  const sim = simulateIdeasBudget(
+    store.state,
+    store.decryptedCache,
+    store.ideasCache,
+    store.simulatedIdeaIds
+  );
 
-  document.getElementById("simSelectedCount").textContent = `${selectedIdeas.length} marcada(s)`;
-  document.getElementById("btnClearSimulation").classList.toggle("hidden", selectedIdeas.length === 0);
+  document.getElementById("simSelectedCount").textContent = `${sim.selectedCount} marcada(s)`;
+  document.getElementById("btnClearSimulation").classList.toggle("hidden", sim.selectedCount === 0);
 
-  document.getElementById("simCurrentAvailable").textContent = fmtBRL(fin.available);
-  document.getElementById("simSimulatedCost").textContent = `- ${fmtBRL(simCost)}`;
+  document.getElementById("simCurrentAvailable").textContent = fmtBRL(sim.currentAvailable);
+  document.getElementById("simSimulatedCost").textContent = `- ${fmtBRL(sim.simCost)}`;
 
   const projEl = document.getElementById("simProjectedAvailable");
-  projEl.textContent = fmtBRL(projectedRemaining);
+  projEl.textContent = fmtBRL(sim.projectedRemaining);
   projEl.className =
-    projectedRemaining >= 0
+    !sim.isOverBudget
       ? "text-xs sm:text-sm font-bold text-emerald-400 mt-0.5"
       : "text-xs sm:text-sm font-bold text-rose-400 mt-0.5";
 
-  const extraAudienceCats = selectedIdeas.map(mapIdeaCategoryToAudience);
-  const dist = computeAudienceDistribution(extraAudienceCats);
+  const dist = sim.distribution;
   const denom = dist.totalGifts || 1;
 
   document.getElementById("simGiftDistSummary").textContent =
@@ -798,13 +867,13 @@ export function renderIdeaSimulator() {
   const adviceEl = document.getElementById("simBalanceAdvice");
   let level = "neutral";
 
-  if (selectedIdeas.length === 0) {
+  if (sim.selectedCount === 0) {
     if (badgeEl) {
       badgeEl.textContent = "Aguardando";
       badgeEl.className = "text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold";
     }
     adviceEl.innerHTML = `<p>Toque em <strong>🧮 Simular</strong> nas ideias ao lado para testar o impacto no caixa e no equilíbrio.</p>`;
-  } else if (projectedRemaining < 0) {
+  } else if (sim.isOverBudget) {
     level = "danger";
     if (badgeEl) {
       badgeEl.textContent = "🚨 SEM SALDO";
@@ -812,10 +881,10 @@ export function renderIdeaSimulator() {
     }
     adviceEl.innerHTML = `
       <p class="font-extrabold uppercase tracking-wide text-rose-300 mb-0.5">🚨 Estouro de caixa na simulação</p>
-      <p>Essa seleção ultrapassa o saldo em mãos em <strong>${fmtBRL(Math.abs(projectedRemaining))}</strong>.</p>
+      <p>Essa seleção ultrapassa o saldo em mãos em <strong>${fmtBRL(sim.deficit)}</strong>.</p>
     `;
   } else {
-    const evalRes = evaluateGenderBalance(dist);
+    const evalRes = sim.balance;
     if (evalRes.status === "warning" && evalRes.missing === "fem") {
       level = "warning";
       if (badgeEl) {
@@ -844,7 +913,7 @@ export function renderIdeaSimulator() {
       }
       adviceEl.innerHTML = `
         <p class="font-extrabold uppercase tracking-wide text-emerald-300 mb-0.5">✅ Combinação aprovada</p>
-        <p>Cabe no caixa (sobra <strong>${fmtBRL(projectedRemaining)}</strong>) e mantém a proporção com o grupo.</p>
+        <p>Cabe no caixa (sobra <strong>${fmtBRL(sim.projectedRemaining)}</strong>) e mantém a proporção com o grupo.</p>
       `;
     }
   }
@@ -1134,7 +1203,7 @@ export async function saveIdea(e) {
 
   const title = document.getElementById("ideaTitleInput").value.trim();
   const categoryId = document.getElementById("ideaCategorySelect").value;
-  const estPrice = parseFloat(document.getElementById("ideaPriceInput").value) || 0;
+  const estPrice = roundMoney(parseFloat(document.getElementById("ideaPriceInput").value) || 0);
   const notes = document.getElementById("ideaNotesInput").value.trim();
   const links = ideaLinksDraft.map(x => ({ url: x.url, label: x.label || "" }));
 
@@ -1243,7 +1312,10 @@ export async function convertIdeaToPurchase(id) {
     autoSelectTier(idea.estPrice);
   }
 
-  document.getElementById("lotAudienceCat").value = mapIdeaCategoryToAudience(idea);
+  document.getElementById("lotAudienceCat").value = mapIdeaCategoryToAudience(
+    idea,
+    store.state.ideaCategories
+  );
   document.getElementById("lotRealPrice").focus();
 }
 
@@ -1602,7 +1674,7 @@ function renderAdminPollSection() {
 }
 
 // =========================================================================
-// 7. PRESENTES COMPRADOS (CADASTRO, EDIÇÃO & LISTA)
+// 7. PRESENTES COMPRADOS (CADASTRO, EDIÇÃO & CANCELAMENTO REVERSÍVEL)
 // =========================================================================
 export function autoSelectTier(val) {
   const price = parseFloat(val);
@@ -1671,7 +1743,7 @@ export async function quickSetLotAudience(lotId, audienceCat) {
       const lot = (docState.lots || []).find(x => x.id === lotId);
       if (!lot) return false;
       lot.encryptedPayload = encryptedPayload;
-      if (docState.revealed && lot.revealedData) {
+      if (docState.revealed && isLotActive(lot) && lot.revealedData) {
         lot.revealedData = updatedSecret;
       }
     });
@@ -1686,13 +1758,34 @@ export async function saveLot(e) {
   if (!store.adminPassword) return;
   const code = document.getElementById("lotCode").value.trim();
   const realName = document.getElementById("lotRealName").value.trim();
-  const realPrice = parseFloat(document.getElementById("lotRealPrice").value) || 0;
+  const realPrice = roundMoney(parseFloat(document.getElementById("lotRealPrice").value) || 0);
   const audienceCat = document.getElementById("lotAudienceCat").value || "unissex";
   const tier = document.getElementById("lotTier").value;
   const hint = document.getElementById("lotHint").value.trim();
   const clues = Array.from(document.querySelectorAll(".clue-cb:checked")).map(cb =>
     normalizeClueText(cb.value)
   );
+
+  if (editingLotId) {
+    const priceCheck = previewLotPriceChange(
+      store.state,
+      editingLotId,
+      realPrice,
+      store.decryptedCache
+    );
+    if (priceCheck.requiresWarning && !confirm(priceCheck.confirmMessage)) {
+      return;
+    }
+  } else {
+    const fin = computeFinancialStats();
+    const nextAvailable = roundMoney(fin.available - realPrice);
+    if (realPrice > 0 && nextAvailable < 0) {
+      const proceed = confirm(
+        `Registrar "${code}" por ${fmtBRL(realPrice)} deixará o caixa NEGATIVO em ${fmtBRL(Math.abs(nextAvailable))}.\n\nDeseja salvar mesmo assim?`
+      );
+      if (!proceed) return;
+    }
+  }
 
   const secretObj = { realName, realPrice, audienceCat };
 
@@ -1707,14 +1800,23 @@ export async function saveLot(e) {
       await mutateState(docState => {
         const idx = (docState.lots || []).findIndex(x => x.id === targetId);
         if (idx >= 0) {
+          const targetLot = docState.lots[idx];
           docState.lots[idx] = {
-            ...docState.lots[idx],
+            ...targetLot,
             code,
             tier,
             clues,
             hint,
             encryptedPayload,
-            revealedData: docState.revealed ? secretObj : null
+            revealedData: docState.revealed && isLotActive(targetLot) ? secretObj : null
+          };
+        }
+        if (docState.revealed) {
+          const updatedFin = computeFinancialStats(docState, store.decryptedCache);
+          docState.financialSummary = {
+            collected: updatedFin.cash,
+            spent: updatedFin.spent,
+            balance: updatedFin.available
           };
         }
       });
@@ -1731,6 +1833,7 @@ export async function saveLot(e) {
         docState.lots.push({
           id,
           code,
+          status: LOT_STATUS.ACTIVE,
           tier,
           clues,
           hint,
@@ -1742,6 +1845,14 @@ export async function saveLot(e) {
           votes: {},
           guesses: []
         });
+        if (docState.revealed) {
+          const updatedFin = computeFinancialStats(docState, store.decryptedCache);
+          docState.financialSummary = {
+            collected: updatedFin.cash,
+            spent: updatedFin.spent,
+            balance: updatedFin.available
+          };
+        }
       });
       showToast("Novo presente criptografado e salvo!", "success");
     }
@@ -1750,20 +1861,70 @@ export async function saveLot(e) {
   }
 }
 
-export async function removeLot(id) {
+export async function cancelLot(id) {
   if (!store.adminPassword) return;
-  if (!confirm("Excluir este presente?")) return;
+  const preview = previewCancelLot(store.state, id, store.decryptedCache);
+  if (!preview.ok) return;
+  if (!confirm(preview.confirmMessage)) return;
+
   if (editingLotId === id) cancelEditLot();
-  delete store.decryptedCache[id];
+
   try {
     await mutateState(docState => {
-      docState.lots = (docState.lots || []).filter(x => x.id !== id);
+      const res = applyLotStatusTransition(docState, id, LOT_STATUS.CANCELLED);
+      if (!res.changed) return false;
+      res.lot.revealedData = null;
+      if (docState.revealed) {
+        const updatedFin = computeFinancialStats(docState, store.decryptedCache);
+        docState.financialSummary = {
+          collected: updatedFin.cash,
+          spent: updatedFin.spent,
+          balance: updatedFin.available
+        };
+      }
     });
-    showToast("Presente excluído.", "info", 2200);
+    showToast(
+      `Presente cancelado e ${fmtBRL(preview.price)} estornado ao caixa!`,
+      "info",
+      2800
+    );
   } catch {
-    showToast("Erro ao excluir presente.", "error");
+    showToast("Erro ao cancelar presente.", "error");
   }
 }
+
+export async function restoreLot(id) {
+  if (!store.adminPassword) return;
+  const preview = previewRestoreLot(store.state, id, store.decryptedCache);
+  if (!preview.ok) return;
+  if (!confirm(preview.confirmMessage)) return;
+
+  try {
+    await mutateState(docState => {
+      const res = applyLotStatusTransition(docState, id, LOT_STATUS.ACTIVE);
+      if (!res.changed) return false;
+      if (docState.revealed) {
+        res.lot.revealedData = store.decryptedCache[id] || null;
+        const updatedFin = computeFinancialStats(docState, store.decryptedCache);
+        docState.financialSummary = {
+          collected: updatedFin.cash,
+          spent: updatedFin.spent,
+          balance: updatedFin.available
+        };
+      }
+    });
+    showToast(
+      `Presente restaurado para a vitrine (${fmtBRL(preview.price)})!`,
+      "success",
+      2800
+    );
+  } catch {
+    showToast("Erro ao restaurar presente.", "error");
+  }
+}
+
+// Mantido como alias retrocompatível
+export const removeLot = cancelLot;
 
 // =========================================================================
 // 8. RENDERIZAÇÃO COMPLETA DO PAINEL DA LEILOEIRA
@@ -1773,6 +1934,7 @@ export function renderAdminView() {
 
   const participants = store.state.participants || [];
   const lots = store.state.lots || [];
+  const { activeLots, cancelledLots } = splitLotsByStatus(lots);
   const donations = store.state.donations || [];
   const fin = computeFinancialStats();
 
@@ -1791,7 +1953,7 @@ export function renderAdminView() {
 
   const buySummaryText = document.getElementById("buySummaryBarText");
   if (buySummaryText) {
-    buySummaryText.textContent = `${lots.length} item(ns) • Gasto: ${fmtBRL(fin.spent)} • Livre: ${fmtBRL(fin.available)}`;
+    buySummaryText.textContent = `${activeLots.length} ativo(s) • Gasto: ${fmtBRL(fin.spent)} • Livre: ${fmtBRL(fin.available)}`;
   }
 
   document.getElementById("admDonationsTotal").textContent = fmtBRL(fin.donationsTotal);
@@ -1882,7 +2044,9 @@ export function renderAdminView() {
   renderAdminPollSection();
   syncBuyFormCollapseUI();
 
-  const unsetLotsCount = lots.filter(l => !(store.decryptedCache[l.id] || {}).audienceCat).length;
+  const unsetLotsCount = activeLots.filter(
+    l => !(store.decryptedCache[l.id] || {}).audienceCat
+  ).length;
   const unsetLotAlert = document.getElementById("unsetLotCatAlert");
   if (unsetLotsCount > 0) {
     document.getElementById("unsetLotCatCount").textContent = unsetLotsCount;
@@ -1891,8 +2055,8 @@ export function renderAdminView() {
     unsetLotAlert.classList.add("hidden");
   }
 
-  document.getElementById("admLotsList").innerHTML = lots.length
-    ? [...lots]
+  document.getElementById("admLotsList").innerHTML = activeLots.length
+    ? [...activeLots]
         .reverse()
         .map(l => {
           const dec = store.decryptedCache[l.id] || {
@@ -1921,11 +2085,51 @@ export function renderAdminView() {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="editLot('${escapeHTML(l.id)}')" class="text-amber-300 hover:text-amber-200 bg-amber-500/10 border border-amber-500/30 px-2 py-1 rounded-lg whitespace-nowrap">✏️ Editar</button>
-                <button type="button" onclick="removeLot('${escapeHTML(l.id)}')" class="text-rose-400 hover:text-rose-300 px-1.5 py-1">Excluir</button>
+                <button type="button" onclick="cancelLot('${escapeHTML(l.id)}')" class="text-rose-300 hover:text-rose-200 bg-rose-950/70 border border-rose-500/35 px-2 py-1 rounded-lg whitespace-nowrap">🗑️ Cancelar</button>
               </div>
             </div>
           `;
         })
         .join("")
-    : `<p class="text-xs text-amber-200/50">Nenhum presente cadastrado ainda.</p>`;
+    : `<p class="text-xs text-amber-200/50">Nenhum presente ativo na vitrine.</p>`;
+
+  const cancelledWrapper = document.getElementById("admCancelledLotsSection");
+  const cancelledCountEl = document.getElementById("admCancelledLotsCount");
+  const cancelledListEl = document.getElementById("admCancelledLotsList");
+  if (cancelledWrapper && cancelledListEl) {
+    if (cancelledLots.length > 0) {
+      cancelledWrapper.classList.remove("hidden");
+      if (cancelledCountEl) cancelledCountEl.textContent = cancelledLots.length;
+      cancelledListEl.innerHTML = [...cancelledLots]
+        .reverse()
+        .map(l => {
+          const dec = store.decryptedCache[l.id] || {
+            realName: "Item cancelado",
+            realPrice: 0
+          };
+          return `
+            <div class="flex items-center justify-between gap-2 bg-black/45 px-3 py-2.5 rounded-xl border border-rose-500/30 text-xs opacity-90">
+              <div class="min-w-0 space-y-0.5">
+                <p class="font-bold text-rose-200 truncate line-through">${escapeHTML(l.code)} <span class="text-[10px] font-normal">(${escapeHTML(l.tier)})</span></p>
+                <p class="text-amber-100/80 truncate">🔓 ${escapeHTML(dec.realName)} — <span class="text-emerald-300 font-semibold">${fmtBRL(dec.realPrice)} estornado</span></p>
+              </div>
+              <button type="button" onclick="restoreLot('${escapeHTML(l.id)}')"
+                class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-emerald-200 font-bold whitespace-nowrap transition">
+                ♻️ Restaurar
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    } else {
+      cancelledWrapper.classList.add("hidden");
+      cancelledListEl.innerHTML = "";
+    }
+  }
 }
+
+// Exposição global garantida para os handlers inline
+window.cancelLot = cancelLot;
+window.restoreLot = restoreLot;
+window.confirmParticipantRemoval = confirmParticipantRemoval;
+window.closeParticipantRemovalModal = closeParticipantRemovalModal;
