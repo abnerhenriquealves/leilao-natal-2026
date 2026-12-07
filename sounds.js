@@ -1,13 +1,25 @@
-// Módulo de Áudio Estilo Videogame & Mesa de Som ao Vivo (Modo TV)
-// Trilha Rotativa + Memória de Mudo/Volume + Auto-Ducking + Efeitos Web Audio
+// Módulo de Áudio Estilo Videogame & Mesa de Som ao Vivo em 2 Canais (Modo TV)
+// Canais Independentes (Música + Efeitos) + Cenas Salváveis com Fade + Auto-Ducking
 
 const MUTE_STORAGE_KEY = "leilao_audio_muted_v1";
+const BGM_MUTE_STORAGE_KEY = "leilao_bgm_muted_v2";
+const SFX_MUTE_STORAGE_KEY = "leilao_sfx_muted_v2";
 const LAST_TRACK_KEY = "leilao_last_track_idx_v1";
 const BGM_VOL_STORAGE_KEY = "leilao_bgm_volume_v1";
+const SFX_VOL_STORAGE_KEY = "leilao_sfx_volume_v2";
+const AUDIO_SCENES_STORAGE_KEY = "leilao_audio_scenes_v1";
 
-// Volume ambiente padrão (30%) e proporção reduzida durante efeitos (ducking)
+// Volumes padrão e proporção de recuo automático (ducking)
 const DEFAULT_BGM_VOLUME = 0.30;
-const BGM_DUCK_RATIO = 0.16;
+const DEFAULT_SFX_VOLUME = 0.85;
+const SFX_GAIN_MULTIPLIER = 1.85;
+const BGM_DUCK_RATIO = 0.15;
+
+// Cenas padrão da Mesa TV (customizáveis pela Leiloeira)
+const DEFAULT_AUDIO_SCENES = {
+  auction: { bgmVolume: 0.14, sfxVolume: 0.95 }, // 🎙️ Lance / Voz
+  party: { bgmVolume: 0.65, sfxVolume: 0.75 }    // 🥂 Festa / Intervalo
+};
 
 // Slots de músicas rotativas (aceita .mp3, .mp4 e o nome antigo jingle.mp3/.mp4/.wav)
 const PLAYLIST_SLOTS = [
@@ -28,9 +40,9 @@ let fadeInterval = null;
 let playRequestToken = 0;
 let autoUnlockHandlerRef = null;
 
-function loadSavedBgmVolume() {
+function loadSavedFloat(key, fallback) {
   try {
-    const raw = localStorage.getItem(BGM_VOL_STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (raw !== null) {
       const parsed = parseFloat(raw);
       if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 1) {
@@ -38,10 +50,60 @@ function loadSavedBgmVolume() {
       }
     }
   } catch {}
-  return DEFAULT_BGM_VOLUME;
+  return fallback;
 }
 
-let baseBgmVolume = loadSavedBgmVolume();
+function loadSavedBool(key, legacyKey = null) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) return raw === "1";
+    if (legacyKey) {
+      const legacy = localStorage.getItem(legacyKey);
+      if (legacy !== null) return legacy === "1";
+    }
+  } catch {}
+  return false;
+}
+
+function loadSavedScenes() {
+  const base = structuredClone(DEFAULT_AUDIO_SCENES);
+  try {
+    const raw = localStorage.getItem(AUDIO_SCENES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      ["auction", "party"].forEach(k => {
+        if (parsed && parsed[k]) {
+          const b = parseFloat(parsed[k].bgmVolume);
+          const s = parseFloat(parsed[k].sfxVolume);
+          if (!Number.isNaN(b) && b >= 0 && b <= 1) base[k].bgmVolume = b;
+          if (!Number.isNaN(s) && s >= 0 && s <= 1) base[k].sfxVolume = s;
+        }
+      });
+    }
+  } catch {}
+  return base;
+}
+
+let baseBgmVolume = loadSavedFloat(BGM_VOL_STORAGE_KEY, DEFAULT_BGM_VOLUME);
+let baseSfxVolume = loadSavedFloat(SFX_VOL_STORAGE_KEY, DEFAULT_SFX_VOLUME);
+let bgmMutedState = loadSavedBool(BGM_MUTE_STORAGE_KEY, MUTE_STORAGE_KEY);
+let sfxMutedState = loadSavedBool(SFX_MUTE_STORAGE_KEY, MUTE_STORAGE_KEY);
+let audioScenesState = loadSavedScenes();
+let activeSceneKey = null;
+
+function detectMatchingScene() {
+  for (const key of ["auction", "party"]) {
+    const preset = audioScenesState[key];
+    if (
+      Math.abs(preset.bgmVolume - baseBgmVolume) <= 0.015 &&
+      Math.abs(preset.sfxVolume - baseSfxVolume) <= 0.015
+    ) {
+      return key;
+    }
+  }
+  return null;
+}
+activeSceneKey = detectMatchingScene();
 
 function getDuckedVolume() {
   return Math.max(0.01, Math.min(baseBgmVolume, baseBgmVolume * BGM_DUCK_RATIO));
@@ -60,7 +122,7 @@ function getAudioCtx() {
       compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
 
       sfxMasterGain = audioCtx.createGain();
-      sfxMasterGain.gain.setValueAtTime(1.65, audioCtx.currentTime);
+      sfxMasterGain.gain.setValueAtTime(baseSfxVolume * SFX_GAIN_MULTIPLIER, audioCtx.currentTime);
 
       sfxMasterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
@@ -91,7 +153,15 @@ function getWhiteNoiseBuffer(ctx) {
   return buffer;
 }
 
-// Sincroniza visualmente os botões de mudo no topo da página e no Modo TV
+function persistMuteFlags() {
+  try {
+    localStorage.setItem(BGM_MUTE_STORAGE_KEY, bgmMutedState ? "1" : "0");
+    localStorage.setItem(SFX_MUTE_STORAGE_KEY, sfxMutedState ? "1" : "0");
+    localStorage.setItem(MUTE_STORAGE_KEY, bgmMutedState && sfxMutedState ? "1" : "0");
+  } catch {}
+}
+
+// Sincroniza visualmente os botões de mudo no topo da página e na Mesa TV
 export function syncMuteButtonUI(muted = isAudioMuted()) {
   const topBtn = document.getElementById("btnMuteToggle");
   if (topBtn) {
@@ -102,10 +172,24 @@ export function syncMuteButtonUI(muted = isAudioMuted()) {
 
   const tvBtn = document.getElementById("tvMuteToggleBtn");
   if (tvBtn) {
-    tvBtn.setAttribute("aria-pressed", muted ? "true" : "false");
-    tvBtn.innerHTML = muted
-      ? `<span>🔇</span><span>Som Mudo</span>`
-      : `<span>🔊</span><span>Som Ativo</span>`;
+    tvBtn.setAttribute("aria-pressed", bgmMutedState ? "true" : "false");
+    tvBtn.innerHTML = bgmMutedState
+      ? `<span>🔇</span><span>Música Muda</span>`
+      : `<span>🔊</span><span>Música Ativa</span>`;
+  }
+
+  const tvBgmMuteBtn = document.getElementById("tvBgmMuteBtn");
+  if (tvBgmMuteBtn) {
+    tvBgmMuteBtn.setAttribute("aria-pressed", bgmMutedState ? "true" : "false");
+    tvBgmMuteBtn.textContent = bgmMutedState ? "🔇" : "🎵";
+    tvBgmMuteBtn.title = bgmMutedState ? "Ativar música" : "Silenciar música";
+  }
+
+  const tvSfxMuteBtn = document.getElementById("tvSfxMuteBtn");
+  if (tvSfxMuteBtn) {
+    tvSfxMuteBtn.setAttribute("aria-pressed", sfxMutedState ? "true" : "false");
+    tvSfxMuteBtn.textContent = sfxMutedState ? "🔇" : "🔔";
+    tvSfxMuteBtn.title = sfxMutedState ? "Ativar efeitos" : "Silenciar efeitos";
   }
 }
 
@@ -129,13 +213,13 @@ function updateTrackLabelsUI(slotIdx, isPlaying = true) {
   const tvPlayPauseBtn = document.getElementById("tvPlayPauseBtn");
   if (tvPlayPauseBtn) {
     tvPlayPauseBtn.innerHTML = isPlaying
-      ? `<span>⏸️</span><span>Pausar Música</span>`
-      : `<span>▶️</span><span>Tocar Música</span>`;
+      ? `<span>⏸️</span><span>Pausar</span>`
+      : `<span>▶️</span><span>Tocar</span>`;
   }
 }
 
-// Transição suave de volume para o auto-ducking
-function fadeBackgroundTo(targetVol, durationMs = 250) {
+// Transição suave de volume para cenas e auto-ducking
+function fadeBackgroundTo(targetVol, durationMs = 300) {
   if (!currentJingleAudio) return;
   if (fadeInterval) {
     clearInterval(fadeInterval);
@@ -145,18 +229,18 @@ function fadeBackgroundTo(targetVol, durationMs = 250) {
   const clampedTarget = Math.max(0, Math.min(1, targetVol));
   const startVol = currentJingleAudio.volume;
   const diff = clampedTarget - startVol;
-  if (Math.abs(diff) < 0.01 || durationMs <= 0) {
+  if (Math.abs(diff) < 0.008 || durationMs <= 0) {
     currentJingleAudio.volume = clampedTarget;
     return;
   }
 
-  const steps = 10;
+  const steps = Math.max(8, Math.round(durationMs / 35));
   const stepMs = durationMs / steps;
   let currentStep = 0;
 
   fadeInterval = setInterval(() => {
     currentStep++;
-    if (!currentJingleAudio || isAudioMuted()) {
+    if (!currentJingleAudio || bgmMutedState) {
       clearInterval(fadeInterval);
       fadeInterval = null;
       return;
@@ -172,7 +256,9 @@ function fadeBackgroundTo(targetVol, durationMs = 250) {
 
 // Abaixa a música de fundo durante um efeito sonoro e restaura suavemente depois
 function duckBackgroundMusic(durationMs = 800) {
-  if (!currentJingleAudio || currentJingleAudio.paused || isAudioMuted()) return;
+  if (!currentJingleAudio || currentJingleAudio.paused || bgmMutedState || baseBgmVolume <= 0.02) {
+    return;
+  }
 
   if (fadeInterval) {
     clearInterval(fadeInterval);
@@ -183,28 +269,38 @@ function duckBackgroundMusic(durationMs = 800) {
   if (duckTimeout) clearTimeout(duckTimeout);
   duckTimeout = setTimeout(() => {
     duckTimeout = null;
-    if (currentJingleAudio && !isAudioMuted()) {
-      fadeBackgroundTo(baseBgmVolume, 350);
+    if (currentJingleAudio && !bgmMutedState) {
+      fadeBackgroundTo(baseBgmVolume, 480);
     }
   }, durationMs);
 }
 
+export function isBgmMuted() {
+  return bgmMutedState;
+}
+
+export function isSfxMuted() {
+  return sfxMutedState;
+}
+
 export function isAudioMuted() {
-  try {
-    return localStorage.getItem(MUTE_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return bgmMutedState && sfxMutedState;
 }
 
 export function getBgmVolume() {
   return baseBgmVolume;
 }
 
-export function setBgmVolume(vol) {
+export function getSfxVolume() {
+  return baseSfxVolume;
+}
+
+export function setBgmVolume(vol, fadeDurationMs = 0) {
   const numeric = parseFloat(vol);
   if (Number.isNaN(numeric)) return baseBgmVolume;
   baseBgmVolume = Math.max(0, Math.min(1, numeric));
+  activeSceneKey = detectMatchingScene();
+
   try {
     localStorage.setItem(BGM_VOL_STORAGE_KEY, String(baseBgmVolume));
   } catch {}
@@ -213,34 +309,80 @@ export function setBgmVolume(vol) {
     clearTimeout(duckTimeout);
     duckTimeout = null;
   }
-  if (fadeInterval) {
-    clearInterval(fadeInterval);
-    fadeInterval = null;
-  }
-  if (currentJingleAudio && !isAudioMuted()) {
-    currentJingleAudio.volume = baseBgmVolume;
+
+  if (currentJingleAudio && !bgmMutedState) {
+    if (fadeDurationMs > 0 && !currentJingleAudio.paused) {
+      fadeBackgroundTo(baseBgmVolume, fadeDurationMs);
+    } else {
+      if (fadeInterval) {
+        clearInterval(fadeInterval);
+        fadeInterval = null;
+      }
+      currentJingleAudio.volume = baseBgmVolume;
+    }
   }
   return baseBgmVolume;
 }
 
-export function getAudioState() {
+export function setSfxVolume(vol) {
+  const numeric = parseFloat(vol);
+  if (Number.isNaN(numeric)) return baseSfxVolume;
+  baseSfxVolume = Math.max(0, Math.min(1, numeric));
+  activeSceneKey = detectMatchingScene();
+
+  try {
+    localStorage.setItem(SFX_VOL_STORAGE_KEY, String(baseSfxVolume));
+  } catch {}
+
+  if (sfxMasterGain && audioCtx) {
+    sfxMasterGain.gain.setTargetAtTime(
+      baseSfxVolume * SFX_GAIN_MULTIPLIER,
+      audioCtx.currentTime,
+      0.02
+    );
+  }
+  return baseSfxVolume;
+}
+
+export function getAudioScenes() {
   return {
-    muted: isAudioMuted(),
-    playing: Boolean(currentJingleAudio && !currentJingleAudio.paused),
-    trackIndex: currentSlotIndex,
-    totalTracks: PLAYLIST_SLOTS.length,
-    bgmVolume: baseBgmVolume
+    auction: { ...audioScenesState.auction },
+    party: { ...audioScenesState.party },
+    activeScene: activeSceneKey
   };
 }
 
-export function toggleMute() {
-  const nextMuted = !isAudioMuted();
-  try {
-    localStorage.setItem(MUTE_STORAGE_KEY, nextMuted ? "1" : "0");
-  } catch {}
-  syncMuteButtonUI(nextMuted);
+export function applyAudioScene(sceneKey, fadeDurationMs = 800) {
+  if (sceneKey !== "auction" && sceneKey !== "party") return getAudioState();
+  const preset = audioScenesState[sceneKey] || DEFAULT_AUDIO_SCENES[sceneKey];
+  setBgmVolume(preset.bgmVolume, fadeDurationMs);
+  setSfxVolume(preset.sfxVolume);
+  activeSceneKey = sceneKey;
+  return getAudioState();
+}
 
-  if (nextMuted) {
+export function saveAudioScenePreset(
+  sceneKey,
+  bgmVol = baseBgmVolume,
+  sfxVol = baseSfxVolume
+) {
+  if (sceneKey !== "auction" && sceneKey !== "party") return getAudioScenes();
+  const b = Math.max(0, Math.min(1, Number(bgmVol) || 0));
+  const s = Math.max(0, Math.min(1, Number(sfxVol) || 0));
+  audioScenesState[sceneKey] = { bgmVolume: b, sfxVolume: s };
+  activeSceneKey = sceneKey;
+  try {
+    localStorage.setItem(AUDIO_SCENES_STORAGE_KEY, JSON.stringify(audioScenesState));
+  } catch {}
+  return getAudioScenes();
+}
+
+export function setBgmMuted(nextMuted) {
+  bgmMutedState = Boolean(nextMuted);
+  persistMuteFlags();
+  syncMuteButtonUI();
+
+  if (bgmMutedState) {
     clearAutoUnlockListeners();
     playRequestToken++;
     isLoadingTrack = false;
@@ -270,7 +412,44 @@ export function toggleMute() {
       playJingle(true);
     }
   }
-  return nextMuted;
+  return bgmMutedState;
+}
+
+export function setSfxMuted(nextMuted) {
+  sfxMutedState = Boolean(nextMuted);
+  persistMuteFlags();
+  syncMuteButtonUI();
+  return sfxMutedState;
+}
+
+export function toggleBgmMute() {
+  return setBgmMuted(!bgmMutedState);
+}
+
+export function toggleSfxMute() {
+  return setSfxMuted(!sfxMutedState);
+}
+
+// Mudo mestre (silencia ou reativa ambos os canais de uma vez)
+export function toggleMute() {
+  const shouldMute = !(bgmMutedState && sfxMutedState);
+  setSfxMuted(shouldMute);
+  setBgmMuted(shouldMute);
+  return shouldMute;
+}
+
+export function getAudioState() {
+  return {
+    muted: isAudioMuted(),
+    bgmMuted: bgmMutedState,
+    sfxMuted: sfxMutedState,
+    playing: Boolean(currentJingleAudio && !currentJingleAudio.paused && !bgmMutedState),
+    trackIndex: currentSlotIndex,
+    totalTracks: PLAYLIST_SLOTS.length,
+    bgmVolume: baseBgmVolume,
+    sfxVolume: baseSfxVolume,
+    scenes: getAudioScenes()
+  };
 }
 
 export function pauseJingle() {
@@ -294,11 +473,10 @@ export function pauseJingle() {
 
 export function resumeJingle() {
   clearAutoUnlockListeners();
-  if (isAudioMuted()) {
-    try {
-      localStorage.setItem(MUTE_STORAGE_KEY, "0");
-    } catch {}
-    syncMuteButtonUI(false);
+  if (bgmMutedState) {
+    bgmMutedState = false;
+    persistMuteFlags();
+    syncMuteButtonUI();
   }
   getAudioCtx();
   if (currentJingleAudio) {
@@ -315,7 +493,7 @@ export function resumeJingle() {
 }
 
 export function toggleJinglePlayPause() {
-  if (currentJingleAudio && !currentJingleAudio.paused && !isAudioMuted()) {
+  if (currentJingleAudio && !currentJingleAudio.paused && !bgmMutedState) {
     return pauseJingle();
   }
   return resumeJingle();
@@ -353,7 +531,7 @@ function bindAutoUnlockOnFirstGesture() {
   if (autoUnlockHandlerRef) return;
 
   const unlockHandler = () => {
-    if (isAudioMuted()) {
+    if (bgmMutedState) {
       clearAutoUnlockListeners();
       return;
     }
@@ -373,7 +551,7 @@ function bindAutoUnlockOnFirstGesture() {
 }
 
 function playSlot(startSlot, token, slotsTried = 0) {
-  if (token !== playRequestToken || isAudioMuted()) {
+  if (token !== playRequestToken || bgmMutedState) {
     isLoadingTrack = false;
     return;
   }
@@ -390,7 +568,7 @@ function playSlot(startSlot, token, slotsTried = 0) {
   let fileIdx = 0;
 
   const tryFile = () => {
-    if (token !== playRequestToken || isAudioMuted()) {
+    if (token !== playRequestToken || bgmMutedState) {
       isLoadingTrack = false;
       return;
     }
@@ -415,12 +593,12 @@ function playSlot(startSlot, token, slotsTried = 0) {
     audio.addEventListener("error", handleMissing, { once: true });
 
     audio.addEventListener("ended", () => {
-      if (token !== playRequestToken || isAudioMuted()) return;
+      if (token !== playRequestToken || bgmMutedState) return;
       playSlot((slotIdx + 1) % PLAYLIST_SLOTS.length, ++playRequestToken, 0);
     }, { once: true });
 
     audio.play().then(() => {
-      if (token !== playRequestToken || isAudioMuted()) {
+      if (token !== playRequestToken || bgmMutedState) {
         audio.pause();
         isLoadingTrack = false;
         return;
@@ -455,15 +633,14 @@ function playSlot(startSlot, token, slotsTried = 0) {
 export function playJingle(force = false) {
   syncMuteButtonUI();
 
-  if (isAudioMuted() && !force) return;
+  if (bgmMutedState && !force) return;
 
   if (force) {
     clearAutoUnlockListeners();
-    if (isAudioMuted()) {
-      try {
-        localStorage.setItem(MUTE_STORAGE_KEY, "0");
-      } catch {}
-      syncMuteButtonUI(false);
+    if (bgmMutedState) {
+      bgmMutedState = false;
+      persistMuteFlags();
+      syncMuteButtonUI();
     }
   } else if (awaitingUserGesture) {
     return;
@@ -492,7 +669,7 @@ function bootDefaultAudio() {
   // Na aba limpa da TV (tv.html), o tv-stage.js controla o desbloqueio e a saída de áudio
   if (document.getElementById("tvStageRoot")) return;
   syncMuteButtonUI();
-  if (!isAudioMuted()) {
+  if (!bgmMutedState) {
     playJingle(false);
   }
 }
@@ -505,8 +682,12 @@ if (typeof document !== "undefined") {
   }
 }
 
+function canPlaySfx() {
+  return !sfxMutedState && baseSfxVolume > 0.005;
+}
+
 function playSynthJingle() {
-  if (isAudioMuted()) return;
+  if (bgmMutedState) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
@@ -539,16 +720,15 @@ function playSynthJingle() {
 
 // 🥁 Rufar de Tambores (Suspense para o Momento do Leilão na TV)
 export function playDrumrollSound(durationSec = 2.4) {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic((durationSec + 0.45) * 1000);
+  duckBackgroundMusic((durationSec + 0.6) * 1000);
 
   const now = ctx.currentTime;
   const noiseBuf = getWhiteNoiseBuffer(ctx);
 
-  // Batidas rápidas de caixa/tarol em crescendo até o clímax
   let t = 0;
   let hitIndex = 0;
   while (t < durationSec) {
@@ -579,7 +759,6 @@ export function playDrumrollSound(durationSec = 2.4) {
     hitIndex++;
   }
 
-  // Impacto final no fechamento do rufar ("TUM!")
   const endAt = now + durationSec;
   const impactOsc = ctx.createOscillator();
   const impactGain = ctx.createGain();
@@ -599,11 +778,11 @@ export function playDrumrollSound(durationSec = 2.4) {
 
 // 🔥 De Olho: moedinha estilo videogame ("cha-ching!")
 export function playCoinSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(650);
+  duckBackgroundMusic(750);
   const now = ctx.currentTime;
 
   [987.77, 1318.51].forEach((freq, i) => {
@@ -634,11 +813,11 @@ export function playCoinSound() {
 
 // 💎 Tesouro: arpejo brilhante de item raro
 export function playTreasureSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(800);
+  duckBackgroundMusic(950);
   const now = ctx.currentTime;
 
   [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((freq, i) => {
@@ -658,11 +837,11 @@ export function playTreasureSound() {
 
 // 💣 Cilada: trombone triste cômico ("uó-uó-uó-uóóó")
 export function playTrapSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(1400);
+  duckBackgroundMusic(1550);
   const now = ctx.currentTime;
 
   const steps = [
@@ -700,11 +879,11 @@ export function playTrapSound() {
 
 // 💬 Palpite / Lance: batida dupla de martelo de leiloeiro ("TOC-TOC!")
 export function playGavelSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(550);
+  duckBackgroundMusic(650);
   const now = ctx.currentTime;
 
   [0, 0.14].forEach(offset => {
@@ -737,11 +916,11 @@ export function playGavelSound() {
 
 // Bolha rápida para reações nos palpites (😂 / 🎯)
 export function playPopSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(350);
+  duckBackgroundMusic(380);
   const now = ctx.currentTime;
 
   const osc = ctx.createOscillator();
@@ -762,11 +941,11 @@ export function playPopSound() {
 
 // Fanfarra de comemoração (Vendido! / Enquete votada / Revelação final)
 export function playFanfareSound() {
-  if (isAudioMuted()) return;
+  if (!canPlaySfx()) return;
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(1200);
+  duckBackgroundMusic(2800);
   const now = ctx.currentTime;
 
   const chord = [

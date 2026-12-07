@@ -28,12 +28,20 @@ import {
   toggleTvFullscreen,
   initTvModeListeners,
   syncTvAudioControls,
+  setTvStageAct,
+  setTvLeftOffset,
   setTvAudioOutputMode,
   toggleTvQrCode,
   tvToggleMute,
+  tvToggleBgmMute,
+  tvToggleSfxMute,
   tvTogglePlayPause,
   tvNextTrack,
   tvChangeVolume,
+  tvChangeBgmVolume,
+  tvChangeSfxVolume,
+  tvApplyAudioScene,
+  tvSaveAudioScene,
   stepTvRound,
   tvTriggerEffect,
   tvSpotlightPhrase
@@ -143,12 +151,20 @@ Object.assign(window, PublicView, {
   closeTvMode,
   toggleTvFullscreen,
   handleTvSlideError: () => {},
+  setTvStageAct,
+  setTvLeftOffset,
   setTvAudioOutputMode,
   toggleTvQrCode,
   tvToggleMute,
+  tvToggleBgmMute,
+  tvToggleSfxMute,
   tvTogglePlayPause,
   tvNextTrack,
   tvChangeVolume,
+  tvChangeBgmVolume,
+  tvChangeSfxVolume,
+  tvApplyAudioScene,
+  tvSaveAudioScene,
   stepTvRound,
   tvTriggerEffect,
   tvSpotlightPhrase,
@@ -205,7 +221,9 @@ Object.assign(window, PublicView, {
     }
   },
   toggleAudioMute: () => {
-    if (typeof Sounds.toggleMute === "function") {
+    if (typeof Sounds.toggleBgmMute === "function") {
+      Sounds.toggleBgmMute();
+    } else if (typeof Sounds.toggleMute === "function") {
       Sounds.toggleMute();
     } else if (typeof Sounds.toggleAudioMute === "function") {
       Sounds.toggleAudioMute();

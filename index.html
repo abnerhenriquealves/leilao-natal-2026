@@ -277,8 +277,8 @@
         </nav>
       </div>
 
-      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV -->
-      <div id="tvRemoteControlPanel" class="hidden card-bg rounded-2xl p-4 sm:p-5 border-2 border-emerald-400/45 shadow-2xl space-y-3.5">
+      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV (2 ATOS + RECUO ESQUERDO + SOM 2 CANAIS) -->
+      <div id="tvRemoteControlPanel" class="hidden card-bg rounded-2xl p-4 sm:p-5 border-2 border-emerald-400/45 shadow-2xl space-y-4">
         <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
@@ -288,7 +288,7 @@
               </span>
             </div>
             <p id="tvControllerLastAction" class="text-xs text-amber-200/80 mt-0.5">
-              🔨 Palco pronto — aguardando comando
+              📸 Ato 1: Pré-Leilão ativo — aguardando comando
             </p>
           </div>
 
@@ -304,9 +304,64 @@
           </div>
         </div>
 
+        <!-- Linha 1: Dois Atos do Telão + Faixa de Proteção Esquerda -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div class="lg:col-span-5 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔊 Onde o som deve tocar?</p>
+          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎭 Ato Atual do Telão</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="tvActPreBtn" onclick="setTvStageAct('pre')"
+                class="py-2.5 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition text-center">
+                📸 Ato 1: Pré-Leilão
+              </button>
+              <button type="button" id="tvActAuctionBtn" onclick="setTvStageAct('auction')"
+                class="py-2.5 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition text-center">
+                🔨 Ato 2: Palco do Leilão
+              </button>
+            </div>
+            <p class="text-[11px] text-amber-200/70 leading-snug">
+              <strong>Pré-Leilão:</strong> fotos da família nítidas + frases + contagem. <strong>Palco:</strong> lances, tambores e martelo.
+            </p>
+          </div>
+
+          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🖥️ Borda Esquerda da TV (Recuo)</p>
+              <span id="tvLeftOffsetPct" class="text-xs font-extrabold text-[#f5d77f] bg-black/60 px-2 py-0.5 rounded-md border border-[#e5b94c]/35">
+                0%
+              </span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-offset="0" onclick="setTvLeftOffset(0)"
+                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-extrabold gold-btn transition">
+                0%
+              </button>
+              <button type="button" data-offset="15" onclick="setTvLeftOffset(15)"
+                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
+                15%
+              </button>
+              <button type="button" data-offset="18" onclick="setTvLeftOffset(18)"
+                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
+                18%
+              </button>
+              <button type="button" data-offset="20" onclick="setTvLeftOffset(20)"
+                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
+                20%
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10">
+              <span class="text-[11px] text-amber-200/75 shrink-0">Ajuste fino:</span>
+              <input id="tvLeftOffsetSlider" type="range" min="0" max="35" value="0" oninput="setTvLeftOffset(this.value)"
+                class="flex-1 accent-[#e5b94c] cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Linha 2: Saída de Áudio, QR Code & Cenas Sonoras -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔊 Saída de Áudio & QR Code</p>
             <div class="flex items-center gap-1.5">
               <button type="button" id="tvAudioModeTvBtn" onclick="setTvAudioOutputMode('tv')"
                 class="flex-1 py-2 px-2.5 rounded-lg text-xs font-extrabold gold-btn transition">
@@ -323,32 +378,69 @@
             </button>
           </div>
 
-          <div class="lg:col-span-7 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5 flex flex-col justify-between">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎵 Trilha Sonora de Fundo</p>
+          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2 flex flex-col justify-between">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎚️ Cenas Sonoras (Fade Suave)</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="tvSceneAuctionBtn" onclick="tvApplyAudioScene('auction')"
+                class="py-2 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition">
+                🔨 Modo Leilão
+              </button>
+              <button type="button" id="tvScenePartyBtn" onclick="tvApplyAudioScene('party')"
+                class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
+                🎉 Modo Festa
+              </button>
+            </div>
+            <button type="button" onclick="tvSaveAudioScene()"
+              class="w-full py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-amber-100 transition">
+              💾 Memorizar volumes atuais na cena selecionada
+            </button>
+          </div>
+        </div>
+
+        <!-- Linha 3: Mesa de Som em 2 Canais Independentes (Música + Efeitos) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-7 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎵 Canal 1 — Música de Fundo (BGM)</p>
             <div class="grid grid-cols-3 gap-2">
               <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()"
                 class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>▶️</span><span>Tocar Música</span>
+                <span>▶️</span><span>Tocar</span>
               </button>
               <button type="button" onclick="tvNextTrack()"
                 class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>⏭️</span><span>Trocar Faixa</span>
+                <span>⏭️</span><span>Faixa</span>
               </button>
-              <button type="button" id="tvMuteToggleBtn" aria-pressed="false" onclick="tvToggleMute()"
+              <button type="button" id="tvBgmMuteBtn" aria-pressed="false" onclick="tvToggleBgmMute()"
                 class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>🔊</span><span>Som Ativo</span>
+                <span>🔊</span><span>Música</span>
               </button>
             </div>
 
             <div class="flex items-center gap-2.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
-              <span class="text-xs shrink-0">🔉 Volume:</span>
-              <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeVolume(this.value)"
+              <span class="text-xs shrink-0">🔉 Vol. Música:</span>
+              <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeBgmVolume(this.value)"
                 class="flex-1 accent-[#e5b94c] cursor-pointer" />
               <span id="tvBgmVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right">30%</span>
             </div>
           </div>
+
+          <div class="lg:col-span-5 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5 flex flex-col justify-between">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔔 Canal 2 — Efeitos Sonoros (SFX)</p>
+            <button type="button" id="tvSfxMuteBtn" aria-pressed="false" onclick="tvToggleSfxMute()"
+              class="w-full py-2 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
+              <span>🔔</span><span>Efeitos Ativos</span>
+            </button>
+
+            <div class="flex items-center gap-2.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
+              <span class="text-xs shrink-0">🔊 Vol. Efeitos:</span>
+              <input id="tvSfxVolumeSlider" type="range" min="0" max="100" value="85" oninput="tvChangeSfxVolume(this.value)"
+                class="flex-1 accent-[#e5b94c] cursor-pointer" />
+              <span id="tvSfxVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right">85%</span>
+            </div>
+          </div>
         </div>
 
+        <!-- Linha 4: Efeitos ao Vivo no Telão -->
         <div class="space-y-1.5">
           <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -565,7 +657,7 @@
               <details class="bg-black/35 rounded-xl border border-white/10 p-2.5">
                 <summary class="cursor-pointer text-xs font-semibold text-emerald-300 select-none flex items-center justify-between">
                   <span>✅ Frases aprovadas no ar</span>
-                  <span class="text-[10px] text-amber-200/60">Toque para ver / remover</span>
+                  <span class="text-[10px] text-amber-200/60">Toque para destacar ou remover</span>
                 </summary>
                 <div id="admPhrasesApprovedList" class="space-y-2 pt-2.5 mt-2 border-t border-white/10"></div>
               </details>

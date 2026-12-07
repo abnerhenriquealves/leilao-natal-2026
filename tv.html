@@ -20,7 +20,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #140203;
+      background-color: #000000;
       color: #fff8eb;
       font-family: 'Plus Jakarta Sans', sans-serif;
       user-select: none;
@@ -32,26 +32,74 @@
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.75));
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.85));
     }
 
-    /* Slideshow de fundo com movimento lento de cinema (Ken Burns) */
+    /* Área útil da TV (desloca para a direita conforme o recuo da borda esquerda defeituosa) */
+    #tvUsableViewport {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0%;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Slideshow de fotos com movimento lento de cinema (Ken Burns) */
     .tv-slide {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 28%;
+      object-position: center 25%;
       opacity: 0;
       transform: scale(1.02);
-      transition: opacity 1.4s ease-in-out, transform 9s ease-out;
+      transition: opacity 1.35s ease-in-out, transform 9s ease-out;
       will-change: opacity, transform;
     }
 
-    .tv-slide.active {
+    /* Ato 1: Pré-Leilão -> Fotos nítidas e vibrantes em destaque */
+    #tvUsableViewport.is-pre-act .tv-slide.active {
+      opacity: 0.96;
+      transform: scale(1.08);
+    }
+
+    /* Ato 2: Palco do Leilão -> Fotos em marca d'água sutil ao fundo */
+    #tvUsableViewport.is-auction-act .tv-slide.active {
       opacity: 0.44;
       transform: scale(1.1);
+    }
+
+    /* Sobreposições de contraste adaptadas a cada Ato */
+    .tv-overlay-pre {
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    #tvUsableViewport.is-pre-act .tv-overlay-pre {
+      opacity: 1;
+    }
+
+    .tv-overlay-auction {
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    #tvUsableViewport.is-auction-act .tv-overlay-auction {
+      opacity: 1;
+    }
+
+    /* Visibilidade do Palco Central do Martelo (ativo no Ato 2) */
+    #tvStageArea {
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #tvUsableViewport.is-pre-act #tvStageArea {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+    #tvUsableViewport.is-auction-act #tvStageArea {
+      opacity: 1;
+      transform: scale(1);
     }
 
     /* Animações do Palco e do Emoji Central */
@@ -111,12 +159,17 @@
       opacity: 0;
       transform: translateY(18px) scale(0.97);
       pointer-events: none;
-      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease, box-shadow 0.4s ease;
     }
 
     .tv-phrase-card.is-visible {
       opacity: 1;
       transform: translateY(0) scale(1);
+    }
+
+    .tv-phrase-card.is-spotlight {
+      border-color: rgba(245, 215, 127, 0.95);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8), 0 0 28px rgba(229, 185, 76, 0.45);
     }
 
     /* Pulso discreto de atividade da plateia */
@@ -155,111 +208,142 @@
   </style>
 </head>
 <body>
-  <!-- Contêiner Raiz do Palco (entra em Tela Cheia mantendo Canvas, Frases e QR Code visíveis) -->
-  <div id="tvStageRoot" class="relative w-screen h-screen overflow-hidden bg-[#140203] flex flex-col justify-between p-6 sm:p-10">
+  <!-- Contêiner Raiz em Preto Puro (protege a borda esquerda defeituosa da TV) -->
+  <div id="tvStageRoot" class="relative w-screen h-screen overflow-hidden bg-black">
 
-    <!-- Camada 1: Fotos da Família em Rotação -->
-    <div class="absolute inset-0 pointer-events-none z-0">
-      <img src="capa1.jpeg" alt="" class="tv-slide active" />
-      <img src="capa2.jpeg" alt="" class="tv-slide" />
-      <img src="capa3.jpeg" alt="" class="tv-slide" />
-      <div class="absolute inset-0 bg-gradient-to-b from-[#140203]/80 via-[#240406]/55 to-[#140203]/90"></div>
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(10,1,2,0.78)_100%)]"></div>
+    <!-- Área Útil da Tela (re-enquadrada conforme o recuo esquerdo configurado na Mesa TV) -->
+    <div id="tvUsableViewport" class="is-pre-act overflow-hidden bg-[#140203] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+
+      <!-- Camada 1: Fotos da Família em Rotação -->
+      <div class="absolute inset-0 pointer-events-none z-0">
+        <img src="capa1.jpeg" alt="" class="tv-slide active" />
+        <img src="capa2.jpeg" alt="" class="tv-slide" />
+        <img src="capa3.jpeg" alt="" class="tv-slide" />
+
+        <!-- Gradientes leves do Ato 1 (Pré-Leilão): mantêm o centro das fotos 100% nítido -->
+        <div class="tv-overlay-pre absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/75"></div>
+
+        <!-- Gradientes dramáticos do Ato 2 (Palco do Leilão): alto contraste para o martelo -->
+        <div class="tv-overlay-auction absolute inset-0 bg-gradient-to-b from-[#140203]/80 via-[#240406]/55 to-[#140203]/90"></div>
+        <div class="tv-overlay-auction absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_35%,rgba(10,1,2,0.78)_100%)]"></div>
+      </div>
+
+      <!-- Camada 2: Canvas de Efeitos Visuais (Neve Dourada, Confetes, Ondas, Chamas, Raios) -->
+      <canvas id="tvEffectsCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+      <!-- Camada 3: Cabeçalho Limpo do Telão -->
+      <header class="relative z-20 flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+          <span class="text-3xl sm:text-5xl drop-shadow-lg shrink-0">🎄</span>
+          <div class="min-w-0">
+            <h1 class="font-serif-gold text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-wide leading-tight truncate">
+              Leilão de Natal 2026
+            </h1>
+            <div class="mt-1 flex items-center gap-2 flex-wrap">
+              <span id="tvStageStatusBadge"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-[#e5b94c]/55 text-xs sm:text-sm font-bold text-[#f5d77f] shadow-lg">
+                📸 Pré-Leilão • Aquecimento
+              </span>
+
+              <!-- Sinal discreto de interação da galera nos celulares (sem identificar caixas) -->
+              <div id="tvCrowdPulsePill"
+                class="tv-crowd-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/85 backdrop-blur-md border border-emerald-400/45 text-xs sm:text-sm font-semibold text-emerald-200 shadow-lg">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span id="tvCrowdPulseText">Vitrine movimentada!</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lado Direito do Topo: Contagem Regressiva (Pré-Leilão) + Controles Locais -->
+        <div class="flex flex-col items-end gap-2 shrink-0">
+          <!-- Controles Locais Mínimos (auto-ocultam após 4s sem mexer o mouse) -->
+          <div id="tvLocalControls" class="tv-local-controls flex items-center gap-2">
+            <button type="button" id="tvAudioUnlockBtn"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 backdrop-blur-md border border-[#e5b94c]/70 text-xs sm:text-sm font-bold text-[#fff3c4] shadow-lg transition">
+              <span>🔊</span>
+              <span id="tvAudioUnlockLabel">Ativar Som na TV</span>
+            </button>
+
+            <button type="button" id="tvFullscreenBtn"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/65 hover:bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold text-amber-100 shadow-lg transition">
+              ⛶ Tela Cheia
+            </button>
+          </div>
+
+          <!-- Selo de Contagem Regressiva (exibido no Pré-Leilão quando habilitado) -->
+          <div id="tvPreCountdownBadge"
+            class="hidden items-center gap-2 px-3.5 py-1.5 rounded-2xl bg-black/65 backdrop-blur-md border border-[#e5b94c]/50 shadow-lg">
+            <span class="text-sm sm:text-base">⏳</span>
+            <div class="text-right">
+              <p class="text-[10px] uppercase tracking-wider font-bold text-amber-200/75 leading-none">
+                Primeiro Martelo em
+              </p>
+              <p id="tvPreCountdownValue" class="text-xs sm:text-sm font-extrabold text-[#f5d77f] tabular-nums mt-0.5 leading-none">
+                --:--:--
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Camada 4: Palco Central (Visível no Ato 2 - Palco do Leilão) -->
+      <main id="tvStageArea" class="relative z-20 flex-1 flex flex-col items-center justify-center text-center px-4">
+        <div class="relative flex items-center justify-center mb-4 sm:mb-6">
+          <div id="tvImpactHalo"
+            class="absolute w-36 h-36 sm:w-52 sm:h-52 rounded-full bg-[#e5b94c]/15 blur-2xl transition-all duration-500"></div>
+          <div id="tvImpactEmoji"
+            class="tv-emoji-idle relative text-7xl sm:text-9xl lg:text-[10rem] leading-none drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]">
+            🔨
+          </div>
+        </div>
+
+        <h2 id="tvImpactText"
+          class="font-serif-gold text-3xl sm:text-5xl lg:text-7xl font-black max-w-5xl leading-tight tracking-wide px-2">
+          Façam seus lances!
+        </h2>
+      </main>
+
+      <!-- Camada 5: Rodapé com Frases Temporizadas da Família + QR Code Direto para Frases -->
+      <footer class="relative z-20 flex items-end justify-between gap-5 min-h-[115px]">
+        <!-- Área Esquerda/Central: Balão de Frase Temporizada -->
+        <div class="flex-1 flex justify-center sm:justify-start pb-1 min-w-0">
+          <div id="tvPhraseCard"
+            class="tv-phrase-card max-w-2xl bg-[#1c0305]/85 backdrop-blur-md border border-[#e5b94c]/55 rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 shadow-[0_12px_32px_rgba(0,0,0,0.75)]">
+            <div class="flex items-start gap-3">
+              <span class="text-xl sm:text-2xl shrink-0 mt-0.5">💬</span>
+              <div class="min-w-0">
+                <div id="tvPhraseSpotlightTag" class="hidden mb-1">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-[#f5d77f]/60 text-[10px] font-extrabold uppercase tracking-wider text-[#fff3c4]">
+                    ✨ Nova no Telão
+                  </span>
+                </div>
+                <p id="tvPhraseText" class="text-base sm:text-xl lg:text-2xl font-bold text-[#fff8eb] leading-snug break-words">
+                  Quem vai arrematar o maior tesouro da noite?
+                </p>
+                <p id="tvPhraseAuthor" class="text-xs sm:text-sm font-semibold text-[#f5d77f] mt-1">
+                  — Família Reunida
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canto Inferior Direito: QR Code Direto para Mandar Frase -->
+        <aside id="tvQrCard"
+          class="tv-qr-card shrink-0 bg-[#1c0305]/88 backdrop-blur-md border border-[#e5b94c]/60 rounded-2xl p-2.5 sm:p-3 shadow-[0_12px_32px_rgba(0,0,0,0.8)] flex flex-col items-center text-center">
+          <div class="bg-[#fffdf7] p-1.5 rounded-xl shadow-inner">
+            <canvas id="tvQrCanvas" aria-label="QR Code para mandar sua frase no telão"></canvas>
+          </div>
+          <p class="mt-1.5 text-[11px] sm:text-xs font-extrabold text-[#f5d77f] tracking-wide leading-tight">
+            📱 Aponte a câmera
+          </p>
+          <p class="text-[10px] text-amber-100/85 leading-tight">
+            e mande sua frase!
+          </p>
+        </aside>
+      </footer>
     </div>
-
-    <!-- Camada 2: Canvas de Efeitos Visuais em Tela Cheia (Neve Dourada, Confetes, Ondas, Chamas, Raios) -->
-    <canvas id="tvEffectsCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
-
-    <!-- Camada 3: Cabeçalho Limpo do Telão -->
-    <header class="relative z-20 flex items-start justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <span class="text-3xl sm:text-5xl drop-shadow-lg">🎄</span>
-        <div>
-          <h1 class="font-serif-gold text-xl sm:text-3xl lg:text-4xl font-extrabold tracking-wide leading-tight">
-            Leilão de Natal 2026
-          </h1>
-          <div class="mt-1 flex items-center gap-2.5 flex-wrap">
-            <span id="tvStageStatusBadge"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-[#e5b94c]/50 text-xs sm:text-sm font-bold text-[#f5d77f] shadow-lg">
-              🔨 Lances Abertos
-            </span>
-
-            <!-- Sinal discreto de interação da galera nos celulares (sem identificar caixas) -->
-            <div id="tvCrowdPulsePill"
-              class="tv-crowd-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/80 backdrop-blur-md border border-emerald-400/45 text-xs sm:text-sm font-semibold text-emerald-200 shadow-lg">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-              <span id="tvCrowdPulseText">Vitrine movimentada!</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Controles Locais Mínimos (auto-ocultam após 4s sem mexer o mouse) -->
-      <div id="tvLocalControls" class="tv-local-controls flex items-center gap-2 shrink-0">
-        <button type="button" id="tvAudioUnlockBtn"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 backdrop-blur-md border border-[#e5b94c]/70 text-xs sm:text-sm font-bold text-[#fff3c4] shadow-lg transition">
-          <span>🔊</span>
-          <span id="tvAudioUnlockLabel">Ativar Som na TV</span>
-        </button>
-
-        <button type="button" id="tvFullscreenBtn"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/60 hover:bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold text-amber-100 shadow-lg transition">
-          ⛶ Tela Cheia
-        </button>
-      </div>
-    </header>
-
-    <!-- Camada 4: Palco Central (Sem identificação de rodada ou caixa) -->
-    <main id="tvStageArea" class="relative z-20 flex-1 flex flex-col items-center justify-center text-center px-4">
-      <div class="relative flex items-center justify-center mb-4 sm:mb-6">
-        <div id="tvImpactHalo"
-          class="absolute w-36 h-36 sm:w-52 sm:h-52 rounded-full bg-[#e5b94c]/15 blur-2xl transition-all duration-500"></div>
-        <div id="tvImpactEmoji"
-          class="tv-emoji-idle relative text-7xl sm:text-9xl lg:text-[10rem] leading-none drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]">
-          🔨
-        </div>
-      </div>
-
-      <h2 id="tvImpactText"
-        class="font-serif-gold text-3xl sm:text-5xl lg:text-7xl font-black max-w-5xl leading-tight tracking-wide px-2">
-        Façam seus lances!
-      </h2>
-    </main>
-
-    <!-- Camada 5: Rodapé com Frases Temporizadas da Família + QR Code no Canto Inferior Direito -->
-    <footer class="relative z-20 flex items-end justify-between gap-6 min-h-[110px]">
-      <!-- Área Esquerda/Central: Balão de Frase Temporizada (Aparece, fica por alguns segundos e some suavemente) -->
-      <div class="flex-1 flex justify-center sm:justify-start pb-1">
-        <div id="tvPhraseCard"
-          class="tv-phrase-card max-w-2xl bg-[#1c0305]/82 backdrop-blur-md border border-[#e5b94c]/55 rounded-2xl px-5 py-3.5 sm:px-6 sm:py-4 shadow-[0_12px_32px_rgba(0,0,0,0.65)]">
-          <div class="flex items-start gap-3">
-            <span class="text-xl sm:text-2xl shrink-0 mt-0.5">💬</span>
-            <div class="min-w-0">
-              <p id="tvPhraseText" class="text-base sm:text-xl lg:text-2xl font-bold text-[#fff8eb] leading-snug">
-                Quem vai arrematar o maior tesouro da noite?
-              </p>
-              <p id="tvPhraseAuthor" class="text-xs sm:text-sm font-semibold text-[#f5d77f] mt-1">
-                — Família Reunida
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Canto Inferior Direito: QR Code para entrar na brincadeira pelo celular -->
-      <aside id="tvQrCard"
-        class="tv-qr-card shrink-0 bg-[#1c0305]/88 backdrop-blur-md border border-[#e5b94c]/60 rounded-2xl p-2.5 sm:p-3 shadow-[0_12px_32px_rgba(0,0,0,0.75)] flex flex-col items-center text-center">
-        <div class="bg-[#fffdf7] p-1.5 rounded-xl shadow-inner">
-          <canvas id="tvQrCanvas" aria-label="QR Code para abrir o site do Leilão de Natal"></canvas>
-        </div>
-        <p class="mt-1.5 text-[11px] sm:text-xs font-extrabold text-[#f5d77f] tracking-wide leading-tight">
-          📱 Aponte a câmera
-        </p>
-        <p class="text-[10px] text-amber-100/80 leading-tight">
-          e entre na vitrine!
-        </p>
-      </aside>
-    </footer>
   </div>
 
   <!-- Carregamento automático da versão mais recente (compatível com version.json) -->

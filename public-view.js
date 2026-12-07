@@ -26,6 +26,10 @@ const MAX_FAVORITES = 3;
 const LAST_SEEN_KEY = "leilao_natal_2026_last_seen";
 const LAST_SEEN_POLL_KEY = "leilao_natal_2026_poll_seen";
 
+let deepLinkPhraseHandled = false;
+let suppressAutoPollThisVisit = false;
+const deepLinkBootAt = Date.now();
+
 function isActiveLot(lot) {
   if (!lot) return false;
   return typeof isLotActive === "function" ? isLotActive(lot) : lot.status !== "cancelled";
@@ -107,6 +111,39 @@ function getRevealedInfo(lot) {
 registerIdentityRenderCallback(() => {
   renderPublicAll();
 });
+
+// =========================================================================
+// 0. ABERTURA DIRETA VIA QR CODE DA TV (?acao=frase)
+// =========================================================================
+function checkDeepLinkAction() {
+  if (deepLinkPhraseHandled) return;
+
+  const url = new URL(window.location.href);
+  const action = (url.searchParams.get("acao") || "").toLowerCase();
+  if (action !== "frase") {
+    deepLinkPhraseHandled = true;
+    return;
+  }
+
+  // Impede que a enquete automática sobreponha o modal de frase vindo do QR Code
+  suppressAutoPollThisVisit = true;
+
+  const participants = store.state.participants || [];
+  const waitedEnough = Date.now() - deepLinkBootAt > 1200;
+  if (participants.length === 0 && !waitedEnough) {
+    return;
+  }
+
+  deepLinkPhraseHandled = true;
+
+  // Limpa o parâmetro da barra de endereço para evitar reabertura ao atualizar a página
+  url.searchParams.delete("acao");
+  window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+
+  setTimeout(() => {
+    openPhraseModal();
+  }, 120);
+}
 
 // =========================================================================
 // 1. NAVEGAÇÃO ENTRE ABAS (RODAPÉ FIXO) & FILTROS DA VITRINE
@@ -638,6 +675,14 @@ export function openPhraseModal() {
   if (input) input.value = "";
   updatePhraseCharCount();
   modal.classList.remove("hidden");
+
+  setTimeout(() => {
+    if (!me && userSel) {
+      userSel.focus();
+    } else if (input) {
+      input.focus();
+    }
+  }, 60);
 }
 
 export function closePhraseModal() {
@@ -722,7 +767,7 @@ export function checkAutoOpenPoll() {
     dot.classList.toggle("hidden", Boolean(alreadyVoted));
   }
 
-  if (store.currentMainView !== "public" || alreadyVoted) return;
+  if (store.currentMainView !== "public" || alreadyVoted || suppressAutoPollThisVisit) return;
 
   const seenKey = `${LAST_SEEN_POLL_KEY}_${poll.id || "default"}`;
   if (!sessionStorage.getItem(seenKey)) {
@@ -1175,6 +1220,7 @@ export function renderPublicAll() {
   if (!document.getElementById("podiumModal")?.classList.contains("hidden")) {
     renderPodiumModal();
   }
+  checkDeepLinkAction();
   checkAutoOpenPoll();
   syncHeroDockState();
   syncFooterDockState();

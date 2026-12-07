@@ -3,7 +3,6 @@ import {
   mutateState
 } from "./firebase-store.js?v=20261207";
 import {
-  playJingle,
   pauseJingle,
   resumeJingle,
   nextJingleTrack,
@@ -14,10 +13,19 @@ import {
   playGavelSound,
   playFanfareSound,
   isAudioMuted,
+  isBgmMuted,
+  isSfxMuted,
   toggleMute,
+  toggleBgmMute,
+  toggleSfxMute,
   syncMuteButtonUI,
   getBgmVolume,
   setBgmVolume,
+  getSfxVolume,
+  setSfxVolume,
+  getAudioScenes,
+  applyAudioScene,
+  saveAudioScenePreset,
   getAudioState
 } from "./sounds.js?v=20261207";
 import { showToast } from "./ui-helpers.js?v=20261207";
@@ -26,7 +34,7 @@ import { showToast } from "./ui-helpers.js?v=20261207";
 // MESA DE CONTROLE REMOTA DO PALCO DA TV (ENVIA COMANDOS PARA tv.html)
 // =========================================================================
 const TV_CHANNEL_NAME = "leilao_natal_tv_channel_v1";
-const TV_SETTINGS_STORAGE_KEY = "leilao_tv_settings_v1";
+const TV_SETTINGS_STORAGE_KEY = "leilao_tv_settings_v2";
 
 let broadcastChannel = null;
 let tvWindowRef = null;
@@ -40,11 +48,35 @@ function loadSavedTvSettings() {
     if (raw) saved = JSON.parse(raw) || {};
   } catch {}
 
+  const soundScenes = getAudioScenes();
+  const mergedScenes = {
+    auction: {
+      bgmVolume: saved.scenes?.auction?.bgmVolume ?? soundScenes.auction.bgmVolume,
+      sfxVolume: saved.scenes?.auction?.sfxVolume ?? soundScenes.auction.sfxVolume
+    },
+    party: {
+      bgmVolume: saved.scenes?.party?.bgmVolume ?? soundScenes.party.bgmVolume,
+      sfxVolume: saved.scenes?.party?.sfxVolume ?? soundScenes.party.sfxVolume
+    }
+  };
+
+  const parsedOffset = Number(saved.leftOffsetPct);
+
   return {
+    stageAct: saved.stageAct === "auction" ? "auction" : "pre",
+    leftOffsetPct: Number.isFinite(parsedOffset) && parsedOffset >= 0 && parsedOffset <= 35
+      ? Math.round(parsedOffset)
+      : 0,
     audioOutputMode: saved.audioOutputMode === "controller" ? "controller" : "tv",
     showQrCode: saved.showQrCode !== false,
-    bgmMuted: isAudioMuted(),
-    bgmVolume: typeof saved.bgmVolume === "number" ? saved.bgmVolume : getBgmVolume()
+    bgmMuted: typeof saved.bgmMuted === "boolean" ? saved.bgmMuted : isBgmMuted(),
+    sfxMuted: typeof saved.sfxMuted === "boolean" ? saved.sfxMuted : isSfxMuted(),
+    bgmVolume: typeof saved.bgmVolume === "number" ? saved.bgmVolume : getBgmVolume(),
+    sfxVolume: typeof saved.sfxVolume === "number" ? saved.sfxVolume : getSfxVolume(),
+    activeScene: saved.activeScene === "auction" || saved.activeScene === "party"
+      ? saved.activeScene
+      : soundScenes.activeScene,
+    scenes: mergedScenes
   };
 }
 
@@ -69,7 +101,7 @@ function buildCommandPayload(type, extra = {}) {
     id: "cmd_" + Date.now() + "_" + Math.floor(Math.random() * 99999),
     ts: Date.now(),
     type,
-    settings: { ...controllerTvSettings },
+    settings: structuredClone(controllerTvSettings),
     ...extra
   };
 }
@@ -89,7 +121,9 @@ async function dispatchTvCommand(type, extra = {}, persistToCloud = true) {
   if (persistToCloud) {
     try {
       await mutateState((docState) => {
-        docState.tvSettings = { ...controllerTvSettings };
+        docState.tvStageAct = controllerTvSettings.stageAct;
+        docState.tvLeftOffsetPct = controllerTvSettings.leftOffsetPct;
+        docState.tvSettings = structuredClone(controllerTvSettings);
         docState.tvCommand = cmd;
       });
     } catch (err) {
@@ -106,7 +140,10 @@ function setControllerStageFeedback(labelText, resetAfterMs = 3600) {
   if (controllerStatusResetTimer) clearTimeout(controllerStatusResetTimer);
   if (resetAfterMs > 0) {
     controllerStatusResetTimer = setTimeout(() => {
-      statusEl.textContent = "🔨 Palco pronto — aguardando comando";
+      const isPre = controllerTvSettings.stageAct === "pre";
+      statusEl.textContent = isPre
+        ? "📸 Pré-Leilão ativo — fotos e frases no telão"
+        : "🔨 Palco do Leilão ativo — pronto para lances";
     }, resetAfterMs);
   }
 }
@@ -115,12 +152,43 @@ function setControllerStageFeedback(labelText, resetAfterMs = 3600) {
 // SINCRONIZAÇÃO VISUAL DA MESA DE CONTROLE NA PÁGINA RAIZ
 // -------------------------------------------------------------------------
 export function syncTvControllerUI() {
+  const isPreAct = controllerTvSettings.stageAct !== "auction";
+  const leftOffset = Number(controllerTvSettings.leftOffsetPct) || 0;
   const isTvAudio = controllerTvSettings.audioOutputMode === "tv";
   const isQrVisible = controllerTvSettings.showQrCode !== false;
-  const muted = Boolean(controllerTvSettings.bgmMuted);
-  const pct = Math.round((controllerTvSettings.bgmVolume ?? 0.30) * 100);
+  const bgmMuted = Boolean(controllerTvSettings.bgmMuted);
+  const sfxMuted = Boolean(controllerTvSettings.sfxMuted);
+  const bgmPct = Math.round((controllerTvSettings.bgmVolume ?? 0.30) * 100);
+  const sfxPct = Math.round((controllerTvSettings.sfxVolume ?? 0.85) * 100);
 
-  // Botões de Saída de Áudio ("Som na TV" vs "Som neste aparelho")
+  // 1. Seletor dos Dois Atos ("📸 Pré-Leilão" vs "🔨 Palco do Leilão")
+  const btnActPre = document.getElementById("tvActPreBtn");
+  const btnActAuction = document.getElementById("tvActAuctionBtn");
+  if (btnActPre) {
+    btnActPre.className = isPreAct
+      ? "flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold gold-btn transition flex items-center justify-center gap-1.5 shadow-md"
+      : "flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition flex items-center justify-center gap-1.5";
+  }
+  if (btnActAuction) {
+    btnActAuction.className = !isPreAct
+      ? "flex-1 py-2.5 px-3 rounded-xl text-xs font-extrabold gold-btn transition flex items-center justify-center gap-1.5 shadow-md"
+      : "flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition flex items-center justify-center gap-1.5";
+  }
+
+  // 2. Compensação da Borda Esquerda da TV (0%, 15%, 18%, 20%)
+  const offsetLabel = document.getElementById("tvLeftOffsetPctLabel");
+  if (offsetLabel) {
+    offsetLabel.textContent = leftOffset > 0 ? `${leftOffset}%` : "0% (Tela Cheia)";
+  }
+  document.querySelectorAll("[data-tv-offset]").forEach((btn) => {
+    const val = Number(btn.getAttribute("data-tv-offset"));
+    const isActive = val === leftOffset;
+    btn.className = isActive
+      ? "flex-1 py-1.5 px-2 rounded-lg text-xs font-extrabold gold-btn transition"
+      : "flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition";
+  });
+
+  // 3. Botões de Saída de Áudio ("Som na TV" vs "Som neste aparelho")
   const btnModeTv = document.getElementById("tvAudioModeTvBtn");
   const btnModeCtrl = document.getElementById("tvAudioModeControllerBtn");
   if (btnModeTv) {
@@ -134,39 +202,84 @@ export function syncTvControllerUI() {
       : "flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition";
   }
 
-  // Botão Mostrar / Ocultar QR Code na TV
+  // 4. Botão Mostrar / Ocultar QR Code na TV
   const qrBtn = document.getElementById("tvQrToggleBtn");
   if (qrBtn) {
     qrBtn.innerHTML = isQrVisible
-      ? `<span>📱</span><span>QR Code: Visível na TV</span>`
-      : `<span>🙈</span><span>QR Code: Oculto na TV</span>`;
+      ? `<span>📱</span><span>QR Code Frases: Visível na TV</span>`
+      : `<span>🙈</span><span>QR Code Frases: Oculto na TV</span>`;
     qrBtn.className = isQrVisible
       ? "w-full py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5"
       : "w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-semibold text-amber-100/80 transition flex items-center justify-center gap-1.5";
   }
 
-  // Slider de volume e botões de música
-  const slider = document.getElementById("tvBgmVolumeSlider");
-  const pctLabel = document.getElementById("tvBgmVolumePct");
-  if (slider) slider.value = String(pct);
-  if (pctLabel) pctLabel.textContent = `${pct}%`;
+  // 5. Sliders e botões independentes de Música e Efeitos
+  const bgmSlider = document.getElementById("tvBgmVolumeSlider");
+  const bgmPctLabel = document.getElementById("tvBgmVolumePct");
+  if (bgmSlider) bgmSlider.value = String(bgmPct);
+  if (bgmPctLabel) bgmPctLabel.textContent = `${bgmPct}%`;
+
+  const sfxSlider = document.getElementById("tvSfxVolumeSlider");
+  const sfxPctLabel = document.getElementById("tvSfxVolumePct");
+  if (sfxSlider) sfxSlider.value = String(sfxPct);
+  if (sfxPctLabel) sfxPctLabel.textContent = `${sfxPct}%`;
+
+  const bgmMuteBtn = document.getElementById("tvBgmMuteBtn");
+  if (bgmMuteBtn) {
+    bgmMuteBtn.setAttribute("aria-pressed", bgmMuted ? "true" : "false");
+    bgmMuteBtn.textContent = bgmMuted ? "🔇" : "🎵";
+    bgmMuteBtn.title = bgmMuted ? "Ativar música" : "Silenciar música";
+  }
+
+  const sfxMuteBtn = document.getElementById("tvSfxMuteBtn");
+  if (sfxMuteBtn) {
+    sfxMuteBtn.setAttribute("aria-pressed", sfxMuted ? "true" : "false");
+    sfxMuteBtn.textContent = sfxMuted ? "🔇" : "🔔";
+    sfxMuteBtn.title = sfxMuted ? "Ativar efeitos" : "Silenciar efeitos";
+  }
 
   const muteBtn = document.getElementById("tvMuteToggleBtn");
   if (muteBtn) {
-    muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
-    muteBtn.innerHTML = muted
-      ? `<span>🔇</span><span>Som Mudo</span>`
-      : `<span>🔊</span><span>Som Ativo</span>`;
+    muteBtn.setAttribute("aria-pressed", bgmMuted ? "true" : "false");
+    muteBtn.innerHTML = bgmMuted
+      ? `<span>🔇</span><span>Música Muda</span>`
+      : `<span>🔊</span><span>Música Ativa</span>`;
   }
 
   const playPauseBtn = document.getElementById("tvPlayPauseBtn");
   if (playPauseBtn) {
     const localState = getAudioState();
-    const activePlaying = isTvAudio ? controllerBgmPlaying && !muted : localState.playing && !muted;
+    const activePlaying = isTvAudio ? controllerBgmPlaying && !bgmMuted : localState.playing && !bgmMuted;
     playPauseBtn.innerHTML = activePlaying
-      ? `<span>⏸️</span><span>Pausar Música</span>`
-      : `<span>▶️</span><span>Tocar Música</span>`;
+      ? `<span>⏸️</span><span>Pausar</span>`
+      : `<span>▶️</span><span>Tocar</span>`;
   }
+
+  // 6. Cenas Sonoras Salváveis ("Lance / Voz" e "Festa / Intervalo")
+  const scenes = controllerTvSettings.scenes || getAudioScenes();
+  const activeScene = controllerTvSettings.activeScene;
+
+  ["auction", "party"].forEach((sceneKey) => {
+    const applyBtn = document.getElementById(
+      sceneKey === "auction" ? "tvSceneAuctionBtn" : "tvScenePartyBtn"
+    );
+    const metaEl = document.getElementById(
+      sceneKey === "auction" ? "tvSceneAuctionMeta" : "tvScenePartyMeta"
+    );
+    const preset = scenes[sceneKey] || { bgmVolume: 0.3, sfxVolume: 0.85 };
+    const bPct = Math.round(preset.bgmVolume * 100);
+    const sPct = Math.round(preset.sfxVolume * 100);
+
+    if (metaEl) {
+      metaEl.textContent = `🎵 ${bPct}% • 🔔 ${sPct}%`;
+    }
+    if (applyBtn) {
+      const isSelected = activeScene === sceneKey;
+      applyBtn.className = isSelected
+        ? "w-full py-2 px-2.5 rounded-xl text-left transition border border-[#e5b94c] bg-amber-500/25 text-[#fff3c4] shadow-md"
+        : "w-full py-2 px-2.5 rounded-xl text-left transition border border-white/15 bg-white/5 hover:bg-white/10 text-amber-100/90";
+    }
+  });
 
   const trackLabel = document.getElementById("tvTrackLabel");
   if (trackLabel) {
@@ -177,11 +290,23 @@ export function syncTvControllerUI() {
 }
 
 export function syncTvAudioControls() {
-  if (store.state && store.state.tvSettings) {
-    controllerTvSettings = {
-      ...controllerTvSettings,
-      ...store.state.tvSettings
-    };
+  if (store.state) {
+    if (store.state.tvSettings && !volumeSyncDebounce) {
+      controllerTvSettings = {
+        ...controllerTvSettings,
+        ...store.state.tvSettings,
+        scenes: {
+          ...controllerTvSettings.scenes,
+          ...(store.state.tvSettings.scenes || {})
+        }
+      };
+    }
+    if (store.state.tvStageAct === "pre" || store.state.tvStageAct === "auction") {
+      controllerTvSettings.stageAct = store.state.tvStageAct;
+    }
+    if (typeof store.state.tvLeftOffsetPct === "number") {
+      controllerTvSettings.leftOffsetPct = store.state.tvLeftOffsetPct;
+    }
     saveTvSettingsLocally();
   }
   syncTvControllerUI();
@@ -208,7 +333,7 @@ export function openTvMode() {
 
   saveTvSettingsLocally();
   syncTvControllerUI();
-  dispatchTvCommand("settings", { settings: { ...controllerTvSettings } }, true);
+  dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
 }
 
 export function closeTvMode() {
@@ -227,7 +352,43 @@ export function initTvModeListeners() {
 }
 
 // -------------------------------------------------------------------------
-// CONTROLES DA MESA DE SOM, SAÍDA DE ÁUDIO & QR CODE
+// CONTROLE DOS DOIS ATOS & COMPENSAÇÃO DA ÁREA MORTA (15% ESQUERDA)
+// -------------------------------------------------------------------------
+export function setTvStageAct(act) {
+  const nextAct = act === "auction" ? "auction" : "pre";
+  controllerTvSettings.stageAct = nextAct;
+  saveTvSettingsLocally();
+  syncTvControllerUI();
+
+  if (nextAct === "auction") {
+    setControllerStageFeedback("🔨 Palco do Leilão ativado na TV!", 3800);
+    showToast("Telão mudou para: 🔨 Palco do Leilão", "success", 2200);
+  } else {
+    setControllerStageFeedback("📸 Modo Pré-Leilão ativado na TV!", 3800);
+    showToast("Telão mudou para: 📸 Pré-Leilão (Fotos & Frases)", "info", 2200);
+  }
+
+  dispatchTvCommand("stage_act", { stageAct: nextAct }, true);
+}
+
+export function setTvLeftOffset(pct) {
+  const numeric = Math.max(0, Math.min(35, Math.round(Number(pct) || 0)));
+  controllerTvSettings.leftOffsetPct = numeric;
+  saveTvSettingsLocally();
+  syncTvControllerUI();
+
+  dispatchTvCommand("left_offset", { leftOffsetPct: numeric }, true);
+  showToast(
+    numeric > 0
+      ? `Recuo esquerdo da TV ajustado para ${numeric}% 📐`
+      : "Recuo esquerdo desativado (0%) 📐",
+    "info",
+    2000
+  );
+}
+
+// -------------------------------------------------------------------------
+// CONTROLES DA MESA DE SOM EM 2 CANAIS, CENAS, SAÍDA DE ÁUDIO & QR CODE
 // -------------------------------------------------------------------------
 export function setTvAudioOutputMode(mode) {
   const nextMode = mode === "controller" ? "controller" : "tv";
@@ -235,49 +396,66 @@ export function setTvAudioOutputMode(mode) {
   saveTvSettingsLocally();
 
   if (nextMode === "tv") {
-    // Pausa música local para tocar apenas na TV
     pauseJingle();
     showToast("Áudio direcionado para a TV 📺", "info", 2200);
   } else {
-    // Inicia música neste aparelho se não estiver mudo
+    setBgmVolume(controllerTvSettings.bgmVolume);
+    setSfxVolume(controllerTvSettings.sfxVolume);
     if (!controllerTvSettings.bgmMuted) {
-      setBgmVolume(controllerTvSettings.bgmVolume);
       resumeJingle();
     }
     showToast("Áudio direcionado para este aparelho 📱💻", "info", 2200);
   }
 
   syncTvControllerUI();
-  dispatchTvCommand("settings", { settings: { ...controllerTvSettings } }, true);
+  dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
 }
 
 export function toggleTvQrCode() {
   controllerTvSettings.showQrCode = !(controllerTvSettings.showQrCode !== false);
   saveTvSettingsLocally();
   syncTvControllerUI();
-  dispatchTvCommand("settings", { settings: { ...controllerTvSettings } }, true);
+  dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
   showToast(
-    controllerTvSettings.showQrCode ? "QR Code exibido na TV 📱" : "QR Code ocultado na TV 🙈",
+    controllerTvSettings.showQrCode ? "QR Code de frases exibido na TV 📱" : "QR Code ocultado na TV 🙈",
     "info",
     2000
   );
 }
 
-export function tvToggleMute() {
+export function tvToggleBgmMute() {
   if (controllerTvSettings.audioOutputMode === "controller") {
-    const nextMuted = toggleMute();
+    const nextMuted = toggleBgmMute();
     controllerTvSettings.bgmMuted = nextMuted;
     controllerBgmPlaying = !nextMuted;
   } else {
     const nextMuted = !controllerTvSettings.bgmMuted;
     controllerTvSettings.bgmMuted = nextMuted;
     controllerBgmPlaying = !nextMuted;
-    syncMuteButtonUI(nextMuted);
+    syncMuteButtonUI(nextMuted && controllerTvSettings.sfxMuted);
   }
 
   saveTvSettingsLocally();
   syncTvControllerUI();
   dispatchTvCommand("bgm_mute", { muted: controllerTvSettings.bgmMuted }, true);
+}
+
+export function tvToggleSfxMute() {
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    const nextMuted = toggleSfxMute();
+    controllerTvSettings.sfxMuted = nextMuted;
+  } else {
+    controllerTvSettings.sfxMuted = !controllerTvSettings.sfxMuted;
+    syncMuteButtonUI(controllerTvSettings.bgmMuted && controllerTvSettings.sfxMuted);
+  }
+
+  saveTvSettingsLocally();
+  syncTvControllerUI();
+  dispatchTvCommand("sfx_mute", { muted: controllerTvSettings.sfxMuted }, true);
+}
+
+export function tvToggleMute() {
+  tvToggleBgmMute();
 }
 
 export function tvTogglePlayPause() {
@@ -287,16 +465,16 @@ export function tvTogglePlayPause() {
       pauseJingle();
       controllerBgmPlaying = false;
     } else {
-      if (isAudioMuted()) {
-        toggleMute();
+      if (isBgmMuted()) {
+        toggleBgmMute();
       }
       resumeJingle();
       controllerBgmPlaying = true;
     }
-    controllerTvSettings.bgmMuted = isAudioMuted();
+    controllerTvSettings.bgmMuted = isBgmMuted();
     saveTvSettingsLocally();
     syncTvControllerUI();
-    dispatchTvCommand("settings", { settings: { ...controllerTvSettings } }, false);
+    dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, false);
     return;
   }
 
@@ -324,9 +502,10 @@ export function tvNextTrack() {
   dispatchTvCommand("bgm_next", {}, true);
 }
 
-export function tvChangeVolume(sliderVal) {
+export function tvChangeBgmVolume(sliderVal) {
   const normalized = Math.max(0, Math.min(100, parseFloat(sliderVal) || 0)) / 100;
   controllerTvSettings.bgmVolume = normalized;
+  controllerTvSettings.activeScene = null;
   saveTvSettingsLocally();
 
   const pctLabel = document.getElementById("tvBgmVolumePct");
@@ -336,12 +515,98 @@ export function tvChangeVolume(sliderVal) {
     setBgmVolume(normalized);
   }
 
-  // Envia instantaneamente via BroadcastChannel e agrupa gravação na nuvem
+  syncTvControllerUI();
   dispatchTvCommand("bgm_volume", { volume: normalized }, false);
   if (volumeSyncDebounce) clearTimeout(volumeSyncDebounce);
   volumeSyncDebounce = setTimeout(() => {
+    volumeSyncDebounce = null;
     dispatchTvCommand("bgm_volume", { volume: normalized }, true);
   }, 350);
+}
+
+export function tvChangeVolume(sliderVal) {
+  tvChangeBgmVolume(sliderVal);
+}
+
+export function tvChangeSfxVolume(sliderVal) {
+  const normalized = Math.max(0, Math.min(100, parseFloat(sliderVal) || 0)) / 100;
+  controllerTvSettings.sfxVolume = normalized;
+  controllerTvSettings.activeScene = null;
+  saveTvSettingsLocally();
+
+  const pctLabel = document.getElementById("tvSfxVolumePct");
+  if (pctLabel) pctLabel.textContent = `${Math.round(normalized * 100)}%`;
+
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    setSfxVolume(normalized);
+  }
+
+  syncTvControllerUI();
+  dispatchTvCommand("sfx_volume", { volume: normalized }, false);
+  if (volumeSyncDebounce) clearTimeout(volumeSyncDebounce);
+  volumeSyncDebounce = setTimeout(() => {
+    volumeSyncDebounce = null;
+    dispatchTvCommand("sfx_volume", { volume: normalized }, true);
+  }, 350);
+}
+
+export function tvApplyAudioScene(sceneKey) {
+  if (sceneKey !== "auction" && sceneKey !== "party") return;
+  const preset = controllerTvSettings.scenes?.[sceneKey] || getAudioScenes()[sceneKey];
+  if (!preset) return;
+
+  controllerTvSettings.bgmVolume = preset.bgmVolume;
+  controllerTvSettings.sfxVolume = preset.sfxVolume;
+  controllerTvSettings.activeScene = sceneKey;
+  saveTvSettingsLocally();
+
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    saveAudioScenePreset(sceneKey, preset.bgmVolume, preset.sfxVolume);
+    applyAudioScene(sceneKey, 800);
+  }
+
+  syncTvControllerUI();
+  dispatchTvCommand(
+    "audio_scene",
+    {
+      scene: sceneKey,
+      bgmVolume: preset.bgmVolume,
+      sfxVolume: preset.sfxVolume,
+      fadeMs: 800
+    },
+    true
+  );
+
+  const label = sceneKey === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
+  showToast(
+    `Cena ${label} ativada (Música ${Math.round(preset.bgmVolume * 100)}% • Efeitos ${Math.round(preset.sfxVolume * 100)}%)`,
+    "success",
+    2400
+  );
+}
+
+export function tvSaveAudioScene(sceneKey) {
+  if (sceneKey !== "auction" && sceneKey !== "party") return;
+  const bgmVol = controllerTvSettings.bgmVolume;
+  const sfxVol = controllerTvSettings.sfxVolume;
+
+  if (!controllerTvSettings.scenes) {
+    controllerTvSettings.scenes = getAudioScenes();
+  }
+  controllerTvSettings.scenes[sceneKey] = { bgmVolume: bgmVol, sfxVolume: sfxVol };
+  controllerTvSettings.activeScene = sceneKey;
+  saveAudioScenePreset(sceneKey, bgmVol, sfxVol);
+  saveTvSettingsLocally();
+  syncTvControllerUI();
+
+  dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
+
+  const label = sceneKey === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
+  showToast(
+    `Níveis salvos na cena ${label}: Música ${Math.round(bgmVol * 100)}% e Efeitos ${Math.round(sfxVol * 100)}% 💾`,
+    "success",
+    2800
+  );
 }
 
 export function stepTvRound() {
@@ -386,8 +651,26 @@ export function tvTriggerEffect(type) {
   dispatchTvCommand("effect", { effect: type }, true);
 }
 
-export function tvSpotlightPhrase(phraseObj) {
+export async function tvSpotlightPhrase(phraseObj) {
   if (!phraseObj || !phraseObj.text) return;
-  setControllerStageFeedback(`💬 Frase exibida na TV: “${phraseObj.text.slice(0, 32)}...”`, 4000);
-  dispatchTvCommand("spotlight_phrase", { phrase: phraseObj }, true);
+  const payload = {
+    id: phraseObj.id || "spot_" + Date.now(),
+    authorName: phraseObj.authorName || "Família Reunida",
+    text: String(phraseObj.text).trim(),
+    triggeredAt: Date.now()
+  };
+
+  setControllerStageFeedback(`💬 Frase no telão: “${payload.text.slice(0, 32)}...”`, 4500);
+
+  // Envio imediato via BroadcastChannel (0ms)
+  dispatchTvCommand("spotlight_phrase", { phrase: payload }, false);
+
+  // Persistência dedicada no Firestore para o telão exibir imediatamente
+  try {
+    await mutateState((docState) => {
+      docState.tvSpotlightPhrase = payload;
+    });
+  } catch (err) {
+    console.warn("Falha ao enviar frase destaque para a TV:", err);
+  }
 }

@@ -81,6 +81,9 @@ export const defaultState = {
   financialSummary: null,
   countdownEnabled: true,
   auctionDateTime: "2026-12-24T22:00",
+  tvStageAct: "pre",          // "pre" (Pré-Leilão) | "auction" (Palco do Leilão)
+  tvLeftOffsetPct: 0,         // Compensação da borda esquerda defeituosa da TV (0 a 30%)
+  tvSpotlightPhrase: null,    // { id, authorName, text, triggeredAt } para entrada imediata no telão
   ideaCategories: structuredClone(DEFAULT_IDEA_CATEGORIES),
   encryptedIdeas: null,
   activePoll: null,
@@ -92,6 +95,7 @@ export const defaultState = {
 
 const urlParams = new URLSearchParams(window.location.search);
 const urlUserParam = (urlParams.get("eu") || "").trim();
+const urlActionParam = (urlParams.get("acao") || "").trim().toLowerCase();
 
 export const store = {
   state: structuredClone(defaultState),
@@ -108,6 +112,7 @@ export const store = {
   podiumModalCategory: "coveted", // "coveted" | "discussed" | "treasures"
   podiumSelectedIndex: 0,         // 0 | 1 | 2
   isHeroDocked: false,
+  initialUrlAction: urlActionParam, // Ex: "frase" quando aberto via QR Code do telão
   currentUserId: localStorage.getItem(USER_ID_STORAGE_KEY) || "",
   pendingLegacyUserName:
     urlUserParam ||
@@ -190,6 +195,24 @@ export function normalizeDocData(raw) {
   if (!Array.isArray(merged.participants)) merged.participants = [];
   if (!Array.isArray(merged.lots)) merged.lots = [];
   if (!Array.isArray(merged.familyPhrases)) merged.familyPhrases = [];
+
+  if (merged.tvStageAct !== "pre" && merged.tvStageAct !== "auction") {
+    merged.tvStageAct = "pre";
+  }
+  const parsedOffset = Number(merged.tvLeftOffsetPct);
+  merged.tvLeftOffsetPct =
+    Number.isFinite(parsedOffset) && parsedOffset >= 0 && parsedOffset <= 35
+      ? Math.round(parsedOffset)
+      : 0;
+
+  if (
+    !merged.tvSpotlightPhrase ||
+    typeof merged.tvSpotlightPhrase !== "object" ||
+    !merged.tvSpotlightPhrase.text
+  ) {
+    merged.tvSpotlightPhrase = null;
+  }
+
   return merged;
 }
 
@@ -363,6 +386,14 @@ export function getApprovedFamilyPhrases(sourceState = store.state) {
 
 export function getPendingFamilyPhrases(sourceState = store.state) {
   return (sourceState.familyPhrases || []).filter(p => p && p.status === "pending");
+}
+
+export function getLatestApprovedPhrase(sourceState = store.state) {
+  const approved = getApprovedFamilyPhrases(sourceState);
+  if (approved.length === 0) return null;
+  return [...approved].sort(
+    (a, b) => (b.approvedAt || b.createdAt || 0) - (a.approvedAt || a.createdAt || 0)
+  )[0];
 }
 
 export function computeFinancialStats(sourceState = store.state, lotsSecretMap = store.decryptedCache) {

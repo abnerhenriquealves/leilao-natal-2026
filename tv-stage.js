@@ -1,5 +1,5 @@
 // =========================================================================
-// CONTROLADOR DO PALCO DA TV (RECEBE COMANDOS EM TEMPO REAL + FRASES + QR)
+// CONTROLADOR DO PALCO DA TV (2 ATOS + RECUO ESQUERDO + FRASES + QR DIRETO)
 // =========================================================================
 import {
   store,
@@ -17,7 +17,12 @@ import {
   resumeJingle,
   nextJingleTrack,
   setBgmVolume,
-  isAudioMuted,
+  setSfxVolume,
+  setBgmMuted,
+  setSfxMuted,
+  isBgmMuted,
+  applyAudioScene,
+  saveAudioScenePreset,
   playDrumrollSound,
   playCoinSound,
   playTreasureSound,
@@ -27,8 +32,6 @@ import {
 } from "./sounds.js?v=20261207";
 
 const TV_CHANNEL_NAME = "leilao_natal_tv_channel_v1";
-const PHRASE_DISPLAY_MS = 7500; // Tempo que cada frase fica visível na TV
-const PHRASE_GAP_MS = 5000;     // Pausa limpa entre uma frase e outra
 
 let broadcastChannel = null;
 let currentSlideIndex = 0;
@@ -36,17 +39,23 @@ let slideInterval = null;
 let impactResetTimer = null;
 let idleControlsTimer = null;
 let crowdPulseTimer = null;
+let countdownInterval = null;
 
 // Controle de deduplicação para não repetir comando recebido via BroadcastChannel + Firebase
 const processedCommandIds = new Set();
+let lastSpotlightTimestamp = 0;
 let bootTimestamp = Date.now();
 
 // Estado sincronizado vindo da Mesa de Controle da Leiloeira
 let tvSettings = {
+  stageAct: "pre",       // "pre" (Pré-Leilão) | "auction" (Palco do Leilão)
+  leftOffsetPct: 0,      // Compensação da borda esquerda defeituosa (0 a 35%)
   audioOutputMode: "tv", // "tv" | "controller"
   showQrCode: true,
   bgmMuted: false,
-  bgmVolume: 0.30
+  sfxMuted: false,
+  bgmVolume: 0.30,
+  sfxVolume: 0.85
 };
 
 let tvAudioUnlocked = false;
@@ -63,7 +72,62 @@ let initialPhrasesLoaded = false;
 let crowdBaseline = null;
 
 // -------------------------------------------------------------------------
-// 1. SLIDESHOW DE FOTOS DA FAMÍLIA
+// 1. COMPENSAÇÃO DA ÁREA MORTA ESQUERDA & DOIS ATOS (PRÉ-LEILÃO VS. PALCO)
+// -------------------------------------------------------------------------
+function applyLeftOffsetPct(pct) {
+  const numeric = Math.max(0, Math.min(35, Math.round(Number(pct) || 0)));
+  tvSettings.leftOffsetPct = numeric;
+  const viewport = document.getElementById("tvUsableViewport");
+  if (!viewport) return;
+
+  viewport.style.left = `${numeric}%`;
+
+  // Recalcula a largura do canvas de efeitos após o ajuste da área útil
+  window.dispatchEvent(new Event("resize"));
+  setTimeout(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, 380);
+}
+
+function applyStageAct(act, playTransitionCue = false) {
+  const nextAct = act === "auction" ? "auction" : "pre";
+  const prevAct = tvSettings.stageAct;
+  tvSettings.stageAct = nextAct;
+
+  const viewport = document.getElementById("tvUsableViewport");
+  const badgeEl = document.getElementById("tvStageStatusBadge");
+
+  if (viewport) {
+    viewport.classList.toggle("is-pre-act", nextAct === "pre");
+    viewport.classList.toggle("is-auction-act", nextAct === "auction");
+  }
+
+  if (badgeEl) {
+    badgeEl.textContent =
+      nextAct === "pre"
+        ? "📸 Pré-Leilão • Aquecimento"
+        : "🔨 Lances Abertos";
+  }
+
+  updateCountdownVisibility();
+
+  // Ao entrar no Palco do Leilão vindo do Pré-Leilão, faz uma chamada visual e sonora de abertura
+  if (playTransitionCue && prevAct !== "auction" && nextAct === "auction") {
+    triggerTvVisualEffect("gavel");
+    if (tvSettings.audioOutputMode === "tv" && !tvSettings.sfxMuted && tvAudioUnlocked) {
+      playGavelSound();
+    }
+    setStageHero("🔨", "O Leilão vai começar!", "🔨 Palco Aberto!", {
+      emojiAnim: "tv-emoji-pop",
+      shake: true,
+      haloColor: "rgba(245, 215, 127, 0.42)",
+      resetAfterMs: 3600
+    });
+  }
+}
+
+// -------------------------------------------------------------------------
+// 2. SLIDESHOW DE FOTOS DA FAMÍLIA
 // -------------------------------------------------------------------------
 function getValidSlides() {
   return Array.from(document.querySelectorAll(".tv-slide")).filter(
@@ -96,9 +160,62 @@ function setupSlideshow() {
 }
 
 // -------------------------------------------------------------------------
-// 2. QR CODE DINÂMICO PARA O SITE RAIZ
+// 3. CONTAGEM REGRESSIVA DISCRETA NO PRÉ-LEILÃO
 // -------------------------------------------------------------------------
-function getPublicSiteUrl() {
+function updateCountdownVisibility() {
+  const badge = document.getElementById("tvPreCountdownBadge");
+  const valEl = document.getElementById("tvPreCountdownValue");
+  if (!badge || !valEl) return;
+
+  const state = store.state || {};
+  const enabled = state.countdownEnabled !== false;
+  const targetStr = state.auctionDateTime;
+
+  if (tvSettings.stageAct !== "pre" || !enabled || !targetStr) {
+    badge.classList.add("hidden");
+    badge.classList.remove("inline-flex");
+    return;
+  }
+
+  const targetMs = new Date(targetStr).getTime();
+  if (Number.isNaN(targetMs)) {
+    badge.classList.add("hidden");
+    badge.classList.remove("inline-flex");
+    return;
+  }
+
+  const diff = targetMs - Date.now();
+  if (diff <= 0) {
+    badge.classList.add("hidden");
+    badge.classList.remove("inline-flex");
+    return;
+  }
+
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  valEl.textContent =
+    days > 0
+      ? `${days}d ${pad(hours)}h ${pad(mins)}m`
+      : `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+
+  badge.classList.remove("hidden");
+  badge.classList.add("inline-flex");
+}
+
+function setupCountdownTicker() {
+  if (countdownInterval) clearInterval(countdownInterval);
+  countdownInterval = setInterval(updateCountdownVisibility, 1000);
+}
+
+// -------------------------------------------------------------------------
+// 4. QR CODE DINÂMICO DIRETO PARA O MODAL DE ENVIAR FRASE (?acao=frase)
+// -------------------------------------------------------------------------
+function getDirectPhraseUrl() {
   const url = new URL(window.location.href);
   url.search = "";
   url.hash = "";
@@ -106,6 +223,7 @@ function getPublicSiteUrl() {
   if (!url.pathname.endsWith("/")) {
     url.pathname += "/";
   }
+  url.searchParams.set("acao", "frase");
   return url.toString();
 }
 
@@ -113,7 +231,7 @@ function initQrCode() {
   const qrCanvas = document.getElementById("tvQrCanvas");
   if (!qrCanvas) return;
   try {
-    renderQrCodeToCanvas(qrCanvas, getPublicSiteUrl(), {
+    renderQrCodeToCanvas(qrCanvas, getDirectPhraseUrl(), {
       sizePx: 132,
       quietZone: 3,
       darkColor: "#240406",
@@ -131,7 +249,7 @@ function applyQrVisibility(visible) {
 }
 
 // -------------------------------------------------------------------------
-// 3. CONTROLES LOCAIS (TELA CHEIA, DESBLOQUEIO DE ÁUDIO E AUTO-OCULTAR)
+// 5. CONTROLES LOCAIS (TELA CHEIA, DESBLOQUEIO DE ÁUDIO E AUTO-OCULTAR)
 // -------------------------------------------------------------------------
 function revealLocalControlsTemporarily() {
   const bar = document.getElementById("tvLocalControls");
@@ -151,18 +269,18 @@ function updateAudioUnlockButtonUI() {
   if (tvSettings.audioOutputMode === "controller") {
     label.textContent = "Áudio no Aparelho da Leiloeira";
     btn.classList.remove("border-[#e5b94c]/70", "bg-amber-500/25");
-    btn.classList.add("border-white/20", "bg-black/60");
+    btn.classList.add("border-white/20", "bg-black/65");
     return;
   }
 
-  if (tvAudioUnlocked && !isAudioMuted()) {
+  if (tvAudioUnlocked && !isBgmMuted()) {
     label.textContent = "Som Ativo na TV";
     btn.classList.remove("border-[#e5b94c]/70", "bg-amber-500/25");
-    btn.classList.add("border-emerald-400/50", "bg-emerald-950/70");
+    btn.classList.add("border-emerald-400/50", "bg-emerald-950/75");
   } else {
     label.textContent = "Ativar Som na TV";
     btn.classList.add("border-[#e5b94c]/70", "bg-amber-500/25");
-    btn.classList.remove("border-emerald-400/50", "bg-emerald-950/70");
+    btn.classList.remove("border-emerald-400/50", "bg-emerald-950/75");
   }
 }
 
@@ -170,6 +288,9 @@ function unlockTvAudio() {
   tvAudioUnlocked = true;
   if (tvSettings.audioOutputMode === "tv") {
     setBgmVolume(tvSettings.bgmVolume ?? 0.30);
+    setSfxVolume(tvSettings.sfxVolume ?? 0.85);
+    setBgmMuted(Boolean(tvSettings.bgmMuted));
+    setSfxMuted(Boolean(tvSettings.sfxMuted));
     if (!tvSettings.bgmMuted) {
       playJingle(true);
     }
@@ -198,7 +319,6 @@ function setupLocalControls() {
       } else if (document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
       }
-      // Aproveita o clique do usuário para já destravar o áudio da TV
       if (!tvAudioUnlocked) {
         unlockTvAudio();
       }
@@ -219,7 +339,7 @@ function setupLocalControls() {
 }
 
 // -------------------------------------------------------------------------
-// 4. COREOGRAFIA CENTRAL DO PALCO & EXECUÇÃO DE COMANDOS
+// 6. COREOGRAFIA CENTRAL DO PALCO & EXECUÇÃO DE COMANDOS
 // -------------------------------------------------------------------------
 function setStageHero(emoji, text, statusBadge, options = {}) {
   const {
@@ -266,19 +386,29 @@ function setStageHero(emoji, text, statusBadge, options = {}) {
         emojiEl.textContent = "🔨";
       }
       if (textEl) textEl.textContent = "Façam seus lances!";
-      if (badgeEl) badgeEl.textContent = "🔨 Lances Abertos";
+      if (badgeEl) {
+        badgeEl.textContent =
+          tvSettings.stageAct === "pre"
+            ? "📸 Pré-Leilão • Aquecimento"
+            : "🔨 Lances Abertos";
+      }
       if (haloEl) haloEl.style.backgroundColor = "rgba(229, 185, 76, 0.16)";
     }, resetAfterMs);
   }
 }
 
 function executeStageEffect(effectType) {
-  const playOnTv = tvSettings.audioOutputMode === "tv" && !tvSettings.bgmMuted;
+  // Se estiver no Pré-Leilão e a Leiloeira disparar um efeito, entra automaticamente no Palco
+  if (tvSettings.stageAct !== "auction") {
+    applyStageAct("auction", false);
+  }
+
+  const playSfxOnTv = tvSettings.audioOutputMode === "tv" && !tvSettings.sfxMuted;
   triggerTvVisualEffect(effectType);
 
   switch (effectType) {
     case "drumroll":
-      if (playOnTv) playDrumrollSound(2.4);
+      if (playSfxOnTv) playDrumrollSound(2.4);
       setStageHero("🥁", "Rufem os tambores...", "🥁 Suspense na Mesa!", {
         emojiAnim: "tv-emoji-drum",
         haloColor: "rgba(245, 215, 127, 0.35)",
@@ -287,7 +417,7 @@ function executeStageEffect(effectType) {
       break;
 
     case "gavel":
-      if (playOnTv) playGavelSound();
+      if (playSfxOnTv) playGavelSound();
       setStageHero("🔨", "Dou-lhe uma... Dou-lhe duas...", "🔨 Batendo o Martelo!", {
         emojiAnim: "tv-emoji-pop",
         shake: true,
@@ -297,7 +427,7 @@ function executeStageEffect(effectType) {
       break;
 
     case "sold":
-      if (playOnTv) playFanfareSound();
+      if (playSfxOnTv) playFanfareSound();
       setStageHero("🎉", "VENDIDO! Parabéns pelo arremate!", "🏆 Caixa Arrematada!", {
         emojiAnim: "tv-emoji-pop",
         shake: true,
@@ -307,7 +437,7 @@ function executeStageEffect(effectType) {
       break;
 
     case "coin":
-      if (playOnTv) playCoinSound();
+      if (playSfxOnTv) playCoinSound();
       setStageHero("🔥", "Subiu o lance! Quem dá mais?", "🔥 Disputa Esquenta!", {
         emojiAnim: "tv-emoji-pop",
         haloColor: "rgba(249, 115, 22, 0.38)",
@@ -316,7 +446,7 @@ function executeStageEffect(effectType) {
       break;
 
     case "treasure":
-      if (playOnTv) playTreasureSound();
+      if (playSfxOnTv) playTreasureSound();
       setStageHero("💎", "Briga boa por esta caixa!", "💎 Clima de Tesouro!", {
         emojiAnim: "tv-emoji-pop",
         haloColor: "rgba(34, 211, 238, 0.36)",
@@ -325,7 +455,7 @@ function executeStageEffect(effectType) {
       break;
 
     case "trap":
-      if (playOnTv) playTrapSound();
+      if (playSfxOnTv) playTrapSound();
       setStageHero("💣", "Uó-uó-uóóó... Ninguém arrisca?", "💣 Silêncio na Plateia!", {
         emojiAnim: "tv-emoji-wobble",
         haloColor: "rgba(56, 189, 248, 0.28)",
@@ -340,15 +470,27 @@ function applyTvSettings(incoming) {
   const prevOutput = tvSettings.audioOutputMode;
   tvSettings = { ...tvSettings, ...incoming };
 
+  if (incoming.stageAct === "pre" || incoming.stageAct === "auction") {
+    applyStageAct(incoming.stageAct, false);
+  }
+  if (typeof incoming.leftOffsetPct === "number") {
+    applyLeftOffsetPct(incoming.leftOffsetPct);
+  }
+
   applyQrVisibility(tvSettings.showQrCode !== false);
 
   if (typeof tvSettings.bgmVolume === "number") {
     setBgmVolume(tvSettings.bgmVolume);
   }
+  if (typeof tvSettings.sfxVolume === "number") {
+    setSfxVolume(tvSettings.sfxVolume);
+  }
+  setSfxMuted(Boolean(tvSettings.sfxMuted));
 
   if (tvSettings.audioOutputMode === "controller") {
     pauseJingle();
   } else if (prevOutput === "controller" && tvSettings.audioOutputMode === "tv") {
+    setBgmMuted(Boolean(tvSettings.bgmMuted));
     if (tvAudioUnlocked && !tvSettings.bgmMuted) {
       resumeJingle();
     }
@@ -372,6 +514,14 @@ function handleIncomingCommand(cmd) {
   const playOnTv = tvSettings.audioOutputMode === "tv";
 
   switch (cmd.type) {
+    case "stage_act":
+      applyStageAct(cmd.stageAct, true);
+      break;
+
+    case "left_offset":
+      applyLeftOffsetPct(cmd.leftOffsetPct);
+      break;
+
     case "effect":
       executeStageEffect(cmd.effect);
       break;
@@ -379,6 +529,7 @@ function handleIncomingCommand(cmd) {
     case "bgm_play":
       if (playOnTv) {
         tvSettings.bgmMuted = false;
+        setBgmMuted(false);
         resumeJingle();
         updateAudioUnlockButtonUI();
       }
@@ -397,18 +548,46 @@ function handleIncomingCommand(cmd) {
     case "bgm_volume":
       if (typeof cmd.volume === "number") {
         tvSettings.bgmVolume = cmd.volume;
-        setBgmVolume(cmd.volume);
+        setBgmVolume(cmd.volume, 120);
+      }
+      break;
+
+    case "sfx_volume":
+      if (typeof cmd.volume === "number") {
+        tvSettings.sfxVolume = cmd.volume;
+        setSfxVolume(cmd.volume);
       }
       break;
 
     case "bgm_mute":
       tvSettings.bgmMuted = Boolean(cmd.muted);
+      setBgmMuted(tvSettings.bgmMuted);
       if (tvSettings.bgmMuted || !playOnTv) {
         pauseJingle();
       } else if (tvAudioUnlocked) {
         resumeJingle();
       }
       updateAudioUnlockButtonUI();
+      break;
+
+    case "sfx_mute":
+      tvSettings.sfxMuted = Boolean(cmd.muted);
+      setSfxMuted(tvSettings.sfxMuted);
+      updateAudioUnlockButtonUI();
+      break;
+
+    case "audio_scene":
+      if (typeof cmd.bgmVolume === "number") tvSettings.bgmVolume = cmd.bgmVolume;
+      if (typeof cmd.sfxVolume === "number") tvSettings.sfxVolume = cmd.sfxVolume;
+      if (cmd.scene === "auction" || cmd.scene === "party") {
+        saveAudioScenePreset(cmd.scene, tvSettings.bgmVolume, tvSettings.sfxVolume);
+        if (playOnTv) {
+          applyAudioScene(cmd.scene, cmd.fadeMs || 800);
+        } else {
+          setBgmVolume(tvSettings.bgmVolume);
+          setSfxVolume(tvSettings.sfxVolume);
+        }
+      }
       break;
 
     case "settings":
@@ -424,25 +603,47 @@ function handleIncomingCommand(cmd) {
 }
 
 // -------------------------------------------------------------------------
-// 5. FRASES TEMPORIZADAS DA FAMÍLIA (APARECEM, FICAM E SOMEM SOZINHAS)
+// 7. FRASES TEMPORIZADAS DA FAMÍLIA (COM ENTRADA IMEDIATA AO APROVAR)
 // -------------------------------------------------------------------------
+function getPhraseTiming() {
+  // No Pré-Leilão, as frases rodam com intervalo mais curto para animar a recepção
+  if (tvSettings.stageAct === "pre") {
+    return { displayMs: 8500, gapMs: 2400 };
+  }
+  return { displayMs: 7500, gapMs: 5000 };
+}
+
 function hidePhraseCard() {
   const card = document.getElementById("tvPhraseCard");
-  if (card) card.classList.remove("is-visible");
+  const tagEl = document.getElementById("tvPhraseSpotlightTag");
+  if (card) {
+    card.classList.remove("is-visible", "is-spotlight");
+  }
+  if (tagEl) {
+    tagEl.classList.add("hidden");
+  }
   isPhraseShowing = false;
 }
 
-function showPhraseCard(phraseObj) {
+function showPhraseCard(phraseObj, isSpotlight = false) {
   const card = document.getElementById("tvPhraseCard");
   const textEl = document.getElementById("tvPhraseText");
   const authorEl = document.getElementById("tvPhraseAuthor");
+  const tagEl = document.getElementById("tvPhraseSpotlightTag");
   if (!card || !textEl || !authorEl || !phraseObj) return;
 
   textEl.textContent = `“${phraseObj.text}”`;
   authorEl.textContent = phraseObj.authorName ? `— ${phraseObj.authorName}` : "— Família";
 
+  card.classList.toggle("is-spotlight", Boolean(isSpotlight));
+  if (tagEl) {
+    tagEl.classList.toggle("hidden", !isSpotlight);
+  }
+
   card.classList.add("is-visible");
   isPhraseShowing = true;
+
+  const { displayMs, gapMs } = getPhraseTiming();
 
   if (phraseShowTimer) clearTimeout(phraseShowTimer);
   if (phraseGapTimer) clearTimeout(phraseGapTimer);
@@ -450,15 +651,20 @@ function showPhraseCard(phraseObj) {
   phraseShowTimer = setTimeout(() => {
     hidePhraseCard();
     phraseGapTimer = setTimeout(() => {
+      phraseGapTimer = null;
       scheduleNextApprovedPhrase();
-    }, PHRASE_GAP_MS);
-  }, PHRASE_DISPLAY_MS);
+    }, gapMs);
+  }, isSpotlight ? Math.max(displayMs, 9500) : displayMs);
 }
 
 function showPhraseImmediately(phraseObj) {
+  if (!phraseObj || !phraseObj.text) return;
   if (phraseShowTimer) clearTimeout(phraseShowTimer);
-  if (phraseGapTimer) clearTimeout(phraseGapTimer);
-  showPhraseCard(phraseObj);
+  if (phraseGapTimer) {
+    clearTimeout(phraseGapTimer);
+    phraseGapTimer = null;
+  }
+  showPhraseCard(phraseObj, true);
 }
 
 function scheduleNextApprovedPhrase() {
@@ -468,23 +674,38 @@ function scheduleNextApprovedPhrase() {
 
   const phrase = approved[phraseRotationIndex % approved.length];
   phraseRotationIndex = (phraseRotationIndex + 1) % approved.length;
-  showPhraseCard(phrase);
+  showPhraseCard(phrase, false);
 }
 
 function syncApprovedPhrases(state) {
   const approved = getApprovedFamilyPhrases(state);
   const currentIds = new Set(approved.map((p) => p.id));
 
+  // Verifica se houve comando dedicado de destaque imediato (tvSpotlightPhrase)
+  const spot = state.tvSpotlightPhrase;
+  if (
+    spot &&
+    spot.triggeredAt &&
+    spot.triggeredAt > lastSpotlightTimestamp &&
+    spot.triggeredAt >= bootTimestamp - 5000
+  ) {
+    lastSpotlightTimestamp = spot.triggeredAt;
+    knownApprovedIds = currentIds;
+    initialPhrasesLoaded = true;
+    showPhraseImmediately(spot);
+    return;
+  }
+
   if (!initialPhrasesLoaded) {
     knownApprovedIds = currentIds;
     initialPhrasesLoaded = true;
     if (approved.length > 0 && !isPhraseShowing) {
-      setTimeout(scheduleNextApprovedPhrase, 1800);
+      setTimeout(scheduleNextApprovedPhrase, 1400);
     }
     return;
   }
 
-  // Se uma frase acabou de ser aprovada ou publicada pela Leiloeira, exibe na hora!
+  // Se uma frase acabou de ser aprovada pela Leiloeira, fura a fila e entra na hora!
   const newlyApproved = approved.find((p) => !knownApprovedIds.has(p.id));
   knownApprovedIds = currentIds;
 
@@ -496,7 +717,7 @@ function syncApprovedPhrases(state) {
 }
 
 // -------------------------------------------------------------------------
-// 6. PULSO DISCRETO DE ATIVIDADE DA PLATEIA (SEM REVELAR CAIXAS)
+// 8. PULSO DISCRETO DE ATIVIDADE DA PLATEIA (SEM REVELAR CAIXAS)
 // -------------------------------------------------------------------------
 function showCrowdPulse(message) {
   const pill = document.getElementById("tvCrowdPulsePill");
@@ -548,7 +769,7 @@ function checkCrowdActivity(state) {
 }
 
 // -------------------------------------------------------------------------
-// 7. INICIALIZAÇÃO DO CANAL LOCAL + SINCRONIZAÇÃO FIREBASE
+// 9. INICIALIZAÇÃO DO CANAL LOCAL + SINCRONIZAÇÃO FIREBASE
 // -------------------------------------------------------------------------
 function setupChannels() {
   if ("BroadcastChannel" in window) {
@@ -565,9 +786,16 @@ function setupChannels() {
     if (state.tvSettings) {
       applyTvSettings(state.tvSettings);
     }
+    if (state.tvStageAct === "pre" || state.tvStageAct === "auction") {
+      applyStageAct(state.tvStageAct, false);
+    }
+    if (typeof state.tvLeftOffsetPct === "number") {
+      applyLeftOffsetPct(state.tvLeftOffsetPct);
+    }
     if (state.tvCommand) {
       handleIncomingCommand(state.tvCommand);
     }
+    updateCountdownVisibility();
     syncApprovedPhrases(state);
     checkCrowdActivity(state);
   });
@@ -577,6 +805,7 @@ function boot() {
   const canvas = document.getElementById("tvEffectsCanvas");
   initTvEffectsCanvas(canvas);
   setupSlideshow();
+  setupCountdownTicker();
   initQrCode();
   setupLocalControls();
   updateAudioUnlockButtonUI();

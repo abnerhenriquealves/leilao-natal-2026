@@ -39,6 +39,7 @@ import {
 } from "./ui-helpers.js?v=20261207";
 import { generateAccountabilityPDF } from "./pdf-report.js?v=20261207";
 import { playFanfareSound, launchConfetti, playPopSound } from "./sounds.js?v=20261207";
+import { tvSpotlightPhrase } from "./tv-mode.js?v=20261207";
 
 // =========================================================================
 // ESTADO LOCAL DO PAINEL DA LEILOEIRA
@@ -605,18 +606,41 @@ export async function removeParticipant(id) {
 export async function approveFamilyPhrase(phraseId) {
   if (!store.adminPassword) return;
   try {
+    let approvedItem = null;
     await mutateState(docState => {
       const item = (docState.familyPhrases || []).find(p => p.id === phraseId);
       if (!item) return false;
+      const now = Date.now();
       item.status = "approved";
-      item.approvedAt = Date.now();
+      item.approvedAt = now;
+      approvedItem = {
+        id: item.id,
+        text: item.text,
+        authorName: item.authorName,
+        triggeredAt: now
+      };
+      docState.tvSpotlightPhrase = approvedItem;
     });
+    if (approvedItem) {
+      tvSpotlightPhrase(approvedItem);
+    }
     updatePhraseDisplay(false);
     playPopSound();
-    showToast("Frase aprovada! Já está rodando no carrossel e telão.", "success", 2400);
+    showToast("Frase aprovada e projetada na hora no telão!", "success", 2500);
   } catch {
     showToast("Erro ao aprovar frase.", "error");
   }
+}
+
+export function spotlightApprovedPhrase(phraseId) {
+  if (!store.adminPassword) return;
+  const approved = getApprovedFamilyPhrases();
+  const item = approved.find(p => p.id === phraseId);
+  if (!item) return;
+
+  tvSpotlightPhrase(item);
+  playPopSound();
+  showToast(`Frase de ${item.authorName} destacada no telão!`, "success", 2200);
 }
 
 export async function rejectFamilyPhrase(phraseId) {
@@ -644,10 +668,11 @@ export async function addAdminApprovedPhrase(e) {
   const authorName = auctioneer ? auctioneer.name : "Leiloeira";
 
   try {
+    let publishedItem = null;
     await mutateState(docState => {
       if (!Array.isArray(docState.familyPhrases)) docState.familyPhrases = [];
       const now = Date.now();
-      docState.familyPhrases.unshift({
+      const newObj = {
         id: "phr_" + now + "_" + Math.floor(Math.random() * 999),
         authorId: auctioneer ? auctioneer.id : "admin",
         authorName,
@@ -655,12 +680,23 @@ export async function addAdminApprovedPhrase(e) {
         status: "approved",
         createdAt: now,
         approvedAt: now
-      });
+      };
+      docState.familyPhrases.unshift(newObj);
+      publishedItem = {
+        id: newObj.id,
+        text: newObj.text,
+        authorName: newObj.authorName,
+        triggeredAt: now
+      };
+      docState.tvSpotlightPhrase = publishedItem;
     });
+    if (publishedItem) {
+      tvSpotlightPhrase(publishedItem);
+    }
     input.value = "";
     updatePhraseDisplay(false);
     playPopSound();
-    showToast("Frase publicada direto no carrossel e telão!", "success", 2400);
+    showToast("Frase publicada e exibida na hora no telão!", "success", 2500);
   } catch {
     showToast("Erro ao publicar frase.", "error");
   }
@@ -707,7 +743,7 @@ function renderAdminPhrasesSection() {
               <div class="flex items-center gap-2">
                 <button type="button" onclick="approveFamilyPhrase('${escapeHTML(p.id)}')"
                   class="flex-1 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 font-bold transition">
-                  ✅ Aprovar
+                  ✅ Aprovar e Jogar na TV
                 </button>
                 <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')"
                   class="flex-1 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold transition">
@@ -731,10 +767,16 @@ function renderAdminPhrasesSection() {
               <p class="min-w-0 text-amber-100/90 break-words">
                 <strong class="text-[#f5d77f]">${escapeHTML(p.authorName)}:</strong> “${escapeHTML(p.text)}”
               </p>
-              <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')" title="Remover do telão"
-                class="shrink-0 text-rose-400 hover:text-rose-300 px-1.5 py-0.5">
-                🗑️
-              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="spotlightApprovedPhrase('${escapeHTML(p.id)}')" title="Destacar agora no telão"
+                  class="px-2 py-1 rounded bg-[#e5b94c]/20 hover:bg-[#e5b94c]/35 border border-[#e5b94c]/45 text-[#f5d77f] text-[11px] font-bold">
+                  📺 Destacar
+                </button>
+                <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')" title="Remover do telão"
+                  class="text-rose-400 hover:text-rose-300 px-1.5 py-1">
+                  🗑️
+                </button>
+              </div>
             </div>
           `
           )
@@ -2131,5 +2173,6 @@ export function renderAdminView() {
 // Exposição global garantida para os handlers inline
 window.cancelLot = cancelLot;
 window.restoreLot = restoreLot;
+window.spotlightApprovedPhrase = spotlightApprovedPhrase;
 window.confirmParticipantRemoval = confirmParticipantRemoval;
 window.closeParticipantRemovalModal = closeParticipantRemovalModal;
