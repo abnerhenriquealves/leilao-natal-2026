@@ -166,6 +166,28 @@ export const store = {
 };
 
 let onStateUpdatedCallback = null;
+let hasReceivedCloudDoc = false;
+const SAFETY_BACKUP_KEY = "leilao_natal_2026_safety_backup_v1";
+
+function hasSubstantialAuctionData(docData) {
+  if (!docData || typeof docData !== "object") return false;
+  return Boolean(
+    docData.passwordCanary ||
+    (Array.isArray(docData.participants) && docData.participants.length > 0) ||
+    (Array.isArray(docData.lots) && docData.lots.length > 0) ||
+    (Array.isArray(docData.donations) && docData.donations.length > 0)
+  );
+}
+
+function saveLocalSafetyBackup(docData) {
+  if (!hasSubstantialAuctionData(docData)) return;
+  try {
+    localStorage.setItem(
+      SAFETY_BACKUP_KEY,
+      JSON.stringify({ savedAt: Date.now(), data: docData })
+    );
+  } catch {}
+}
 
 // =========================================================================
 // 3. CRIPTOGRAFIA REAL NO NAVEGADOR (Web Crypto API - AES-GCM)
@@ -549,24 +571,50 @@ export async function mutateState(mutatorFn) {
     try {
       await runTransaction(db, async (tx) => {
         const snap = await tx.get(auctionDocRef);
-        const currentDoc = snap.exists()
-          ? normalizeDocData(snap.data())
-          : structuredClone(defaultState);
+        if (!snap.exists()) {
+          // Proteção crítica: nunca sobrescrever com estado vazio se já existem dados conhecidos
+          if (hasReceivedCloudDoc || hasSubstantialAuctionData(store.state)) {
+            throw new Error("FIRESTORE_EMPTY_SNAPSHOT_ABORT");
+          }
+          const initialDoc = structuredClone(defaultState);
+          const result = await mutatorFn(initialDoc);
+          if (result === false) return;
+          // Só permite criar o documento do zero durante o cadastro inicial da senha
+          if (!initialDoc.passwordCanary) {
+            throw new Error("FIRESTORE_UNINITIALIZED_WRITE_BLOCKED");
+          }
+          tx.set(auctionDocRef, initialDoc);
+          return;
+        }
+
+        const rawBefore = snap.data();
+        const currentDoc = normalizeDocData(rawBefore);
+        const hadCanary = Boolean(currentDoc.passwordCanary);
         const result = await mutatorFn(currentDoc);
         if (result === false) return;
+        if (hadCanary && !currentDoc.passwordCanary) {
+          throw new Error("FIRESTORE_CANARY_PROTECTED");
+        }
         tx.set(auctionDocRef, currentDoc);
       });
     } catch (err) {
       // Recuperação automática caso o proxy/rede gere conflito de updateTime na transação
       if (err && (err.code === "failed-precondition" || err.code === "aborted")) {
         const freshSnap = await getDoc(auctionDocRef);
-        const freshDoc = freshSnap.exists()
-          ? normalizeDocData(freshSnap.data())
-          : normalizeDocData(store.state);
+        if (!freshSnap.exists()) {
+          console.error("Abortado fallback de escrita: documento ausente no servidor.");
+          throw new Error("FIRESTORE_FALLBACK_MISSING_DOC");
+        }
+        const freshDoc = normalizeDocData(freshSnap.data());
+        const hadCanary = Boolean(freshDoc.passwordCanary);
         const result = await mutatorFn(freshDoc);
         if (result === false) return;
-        await setDoc(auctionDocRef, freshDoc);
+        if (hadCanary && !freshDoc.passwordCanary) {
+          throw new Error("FIRESTORE_CANARY_PROTECTED");
+        }
+        await setDoc(auctionDocRef, freshDoc, { merge: true });
         store.state = freshDoc;
+        saveLocalSafetyBackup(freshDoc);
         return;
       }
       console.error("Erro na transação do Firestore:", err);
@@ -632,10 +680,18 @@ export function startSync(onUpdate) {
       auctionDocRef,
       async (snap) => {
         if (snap.exists()) {
+          hasReceivedCloudDoc = true;
           store.state = normalizeDocData(snap.data());
+          saveLocalSafetyBackup(store.state);
         } else {
-          store.state = structuredClone(defaultState);
-          await setDoc(auctionDocRef, store.state);
+          // Proteção crítica: JAMAIS gravar defaultState no Firestore em leitura!
+          // Se o snapshot veio vazio de cache/rede instável, aguarda o servidor sem apagar nada.
+          if (snap.metadata && snap.metadata.fromCache) {
+            return;
+          }
+          if (!hasReceivedCloudDoc) {
+            store.state = structuredClone(defaultState);
+          }
         }
         if (store.adminPassword) {
           await refreshDecryptedCaches(store.adminPassword);
