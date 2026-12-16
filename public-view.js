@@ -1,6 +1,7 @@
 import {
   store,
   mutateState,
+  mutateStateOptimistic,
   getCurrentParticipant,
   getApprovedFamilyPhrases,
   entryMatchesUser,
@@ -242,6 +243,19 @@ export function setSearchQuery(val) {
 // =========================================================================
 // 2. INTERAÇÕES DOS CONVIDADOS (DE OLHO, TESOURO/CILADA, PALPITES E REAÇÕES)
 // =========================================================================
+function triggerReactionPop(rxKey, isActivating = true) {
+  if (!rxKey) return;
+  const safeSelector =
+    typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? `[data-rx-key="${CSS.escape(rxKey)}"]`
+      : `[data-rx-key="${String(rxKey).replace(/"/g, '\\"')}"]`;
+  const btn = document.querySelector(safeSelector);
+  if (!btn) return;
+  btn.classList.remove("rx-pop-on", "rx-pop-off");
+  void btn.offsetWidth;
+  btn.classList.add(isActivating ? "rx-pop-on" : "rx-pop-off");
+}
+
 export async function toggleInterest(lotId) {
   if (!requireParticipant("Escolha seu nome para marcar até 3 caixas De Olho:", () => toggleInterest(lotId))) {
     return;
@@ -263,27 +277,36 @@ export async function toggleInterest(lotId) {
     return;
   }
 
-  try {
-    await mutateState(docState => {
-      const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot || !isActiveLot(lot)) return false;
-      if (!Array.isArray(lot.interested)) lot.interested = [];
+  const willBeFav = !alreadyInterested;
+  const { applied, promise } = mutateStateOptimistic(docState => {
+    const lot = (docState.lots || []).find(l => l.id === lotId);
+    if (!lot || !isActiveLot(lot)) return false;
+    if (!Array.isArray(lot.interested)) lot.interested = [];
 
-      const existingIdx = lot.interested.findIndex(e => matchesAnyEntry(e, me));
-      if (existingIdx >= 0) {
-        lot.interested = lot.interested.filter(e => !matchesAnyEntry(e, me));
-      } else {
+    const hasEntry = lot.interested.some(e => matchesAnyEntry(e, me));
+    if (willBeFav) {
+      if (!hasEntry) {
+        const activeFavCount = (docState.lots || []).filter(
+          l => isActiveLot(l) && (l.interested || []).some(e => matchesAnyEntry(e, me))
+        ).length;
+        if (activeFavCount >= MAX_FAVORITES) return false;
         lot.interested.push(me.id);
       }
-    });
-
-    playSfx(alreadyInterested ? "click" : "coin");
-    if (!alreadyInterested) {
-      showToast(`Você está de olho em ${targetLot.code}! (${currentFavCount + 1}/${MAX_FAVORITES})`, "success", 2200);
+    } else {
+      lot.interested = lot.interested.filter(e => !matchesAnyEntry(e, me));
     }
-  } catch {
-    showToast("Não foi possível atualizar seu favorito agora.", "error");
+  });
+
+  if (!applied) return;
+  triggerReactionPop(`lot-fav:${lotId}`, willBeFav);
+  playSfx(willBeFav ? "coin" : "click");
+  if (willBeFav) {
+    showToast(`Você está de olho em ${targetLot.code}! (${currentFavCount + 1}/${MAX_FAVORITES})`, "success", 2200);
   }
+
+  promise.catch(() => {
+    showToast("Não foi possível atualizar seu favorito agora.", "error");
+  });
 }
 
 export async function toggleVote(lotId, type) {
@@ -293,32 +316,39 @@ export async function toggleVote(lotId, type) {
   const me = getCurrentParticipant();
   if (!me) return;
 
-  try {
-    await mutateState(docState => {
-      const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot || !isActiveLot(lot)) return false;
-      if (!lot.votes || typeof lot.votes !== "object") lot.votes = {};
+  const targetLot = getActiveLots().find(l => l.id === lotId);
+  if (!targetLot) return;
 
-      const currentVote = getParticipantVoteForLot(lot.votes, me);
+  const currentVote = getParticipantVoteForLot(targetLot.votes || {}, me);
+  const targetVote = currentVote === type ? null : type;
+  const isActivating = targetVote === type;
 
-      // Remove chave legada por nome, caso exista, para evitar voto duplicado
-      Object.keys(lot.votes).forEach(k => {
-        if (k !== me.id && k.toLowerCase() === me.name.toLowerCase()) {
-          delete lot.votes[k];
-        }
-      });
+  const { applied, promise } = mutateStateOptimistic(docState => {
+    const lot = (docState.lots || []).find(l => l.id === lotId);
+    if (!lot || !isActiveLot(lot)) return false;
+    if (!lot.votes || typeof lot.votes !== "object") lot.votes = {};
 
-      if (currentVote === type) {
-        delete lot.votes[me.id];
-      } else {
-        lot.votes[me.id] = type;
+    // Remove chave legada por nome, caso exista, para evitar voto duplicado
+    Object.keys(lot.votes).forEach(k => {
+      if (k !== me.id && k.toLowerCase() === me.name.toLowerCase()) {
+        delete lot.votes[k];
       }
     });
 
-    playSfx(type === "treasure" ? "treasure" : "trap");
-  } catch {
+    if (targetVote === null) {
+      delete lot.votes[me.id];
+    } else {
+      lot.votes[me.id] = targetVote;
+    }
+  });
+
+  if (!applied) return;
+  triggerReactionPop(`lot-vote:${lotId}:${type}`, isActivating);
+  playSfx(isActivating ? (type === "treasure" ? "treasure" : "trap") : "click");
+
+  promise.catch(() => {
     showToast("Erro ao registrar seu voto.", "error");
-  }
+  });
 }
 
 export function toggleComments(lotId) {
@@ -388,56 +418,66 @@ export async function toggleGuessReaction(lotId, guessKey, reactionType) {
   const me = getCurrentParticipant();
   if (!me) return;
 
-  try {
-    const now = Date.now();
-    let updated = false;
+  const targetLot = getActiveLots().find(l => l.id === lotId);
+  if (!targetLot || !Array.isArray(targetLot.guesses)) return;
 
-    await mutateState(docState => {
-      const lot = (docState.lots || []).find(l => l.id === lotId);
-      if (!lot || !isActiveLot(lot) || !Array.isArray(lot.guesses)) return false;
+  const localGuess = targetLot.guesses.find((g, idx) => {
+    const candidate = String(g.id || g.at || g.createdAt || idx);
+    return candidate === String(guessKey);
+  });
+  if (!localGuess) return;
 
-      const guessIdx = lot.guesses.findIndex((g, idx) => {
-        const candidate = String(g.id || g.at || g.createdAt || idx);
-        return candidate === String(guessKey);
-      });
-      if (guessIdx < 0) return false;
+  const localList = Array.isArray(localGuess.reactions?.[reactionType]) ? localGuess.reactions[reactionType] : [];
+  const willBeActive = !localList.some(e => matchesAnyEntry(e, me));
+  const now = Date.now();
 
-      const guess = lot.guesses[guessIdx];
-      if (!guess.id) {
-        guess.id = `g_${guess.at || guess.createdAt || now}_${guessIdx}`;
-      }
+  const { applied, promise } = mutateStateOptimistic(docState => {
+    const lot = (docState.lots || []).find(l => l.id === lotId);
+    if (!lot || !isActiveLot(lot) || !Array.isArray(lot.guesses)) return false;
 
-      if (!guess.reactions || typeof guess.reactions !== "object") {
-        guess.reactions = { laugh: [], agree: [] };
-      }
-      if (!Array.isArray(guess.reactions.laugh)) guess.reactions.laugh = [];
-      if (!Array.isArray(guess.reactions.agree)) guess.reactions.agree = [];
-
-      const list = guess.reactions[reactionType];
-      if (!list) return false;
-
-      const idx = list.findIndex(e => matchesAnyEntry(e, me));
-      if (idx >= 0) {
-        guess.reactions[reactionType] = list.filter(e => !matchesAnyEntry(e, me));
-      } else {
-        list.push(me.id);
-        guess.lastReaction = {
-          type: reactionType,
-          userId: me.id,
-          userName: me.name,
-          at: now
-        };
-        lot.lastActivityAt = now;
-      }
-      updated = true;
+    const guessIdx = lot.guesses.findIndex((g, idx) => {
+      const candidate = String(g.id || g.at || g.createdAt || idx);
+      return candidate === String(guessKey);
     });
+    if (guessIdx < 0) return false;
 
-    if (updated) {
-      playSfx("click");
+    const guess = lot.guesses[guessIdx];
+    if (!guess.id) {
+      guess.id = `g_${guess.at || guess.createdAt || now}_${guessIdx}`;
     }
-  } catch {
+
+    if (!guess.reactions || typeof guess.reactions !== "object") {
+      guess.reactions = { laugh: [], agree: [] };
+    }
+    if (!Array.isArray(guess.reactions.laugh)) guess.reactions.laugh = [];
+    if (!Array.isArray(guess.reactions.agree)) guess.reactions.agree = [];
+
+    const list = guess.reactions[reactionType];
+    if (!list) return false;
+
+    if (willBeActive) {
+      if (!list.some(e => matchesAnyEntry(e, me))) {
+        list.push(me.id);
+      }
+      guess.lastReaction = {
+        type: reactionType,
+        userId: me.id,
+        userName: me.name,
+        at: now
+      };
+      lot.lastActivityAt = now;
+    } else {
+      guess.reactions[reactionType] = list.filter(e => !matchesAnyEntry(e, me));
+    }
+  });
+
+  if (!applied) return;
+  triggerReactionPop(`guess:${lotId}:${guessKey}:${reactionType}`, willBeActive);
+  playSfx("click");
+
+  promise.catch(() => {
     showToast("Erro ao registrar reação.", "error");
-  }
+  });
 }
 
 // =========================================================================
@@ -905,34 +945,39 @@ export async function togglePhraseReaction(phraseId, reactionType) {
   const me = getCurrentParticipant();
   if (!me) return;
 
-  try {
-    let updated = false;
-    await mutateState(docState => {
-      const phrase = (docState.familyPhrases || []).find(p => p && p.id === phraseId);
-      if (!phrase || phrase.status !== "approved") return false;
-      if (!phrase.reactions || typeof phrase.reactions !== "object") {
-        phrase.reactions = { laugh: [], fire: [], heart: [] };
-      }
-      ["laugh", "fire", "heart"].forEach(k => {
-        if (!Array.isArray(phrase.reactions[k])) phrase.reactions[k] = [];
-      });
+  const localPhrase = (store.state.familyPhrases || []).find(p => p && p.id === phraseId);
+  if (!localPhrase || localPhrase.status !== "approved") return;
 
-      const list = phrase.reactions[reactionType];
-      const already = list.some(e => matchesAnyEntry(e, me));
-      if (already) {
-        phrase.reactions[reactionType] = list.filter(e => !matchesAnyEntry(e, me));
-      } else {
-        list.push(me.id);
-      }
-      updated = true;
+  const localList = Array.isArray(localPhrase.reactions?.[reactionType]) ? localPhrase.reactions[reactionType] : [];
+  const willBeActive = !localList.some(e => matchesAnyEntry(e, me));
+
+  const { applied, promise } = mutateStateOptimistic(docState => {
+    const phrase = (docState.familyPhrases || []).find(p => p && p.id === phraseId);
+    if (!phrase || phrase.status !== "approved") return false;
+    if (!phrase.reactions || typeof phrase.reactions !== "object") {
+      phrase.reactions = { laugh: [], fire: [], heart: [] };
+    }
+    ["laugh", "fire", "heart"].forEach(k => {
+      if (!Array.isArray(phrase.reactions[k])) phrase.reactions[k] = [];
     });
 
-    if (updated) {
-      playSfx("click");
+    const list = phrase.reactions[reactionType];
+    if (willBeActive) {
+      if (!list.some(e => matchesAnyEntry(e, me))) {
+        list.push(me.id);
+      }
+    } else {
+      phrase.reactions[reactionType] = list.filter(e => !matchesAnyEntry(e, me));
     }
-  } catch {
+  });
+
+  if (!applied) return;
+  triggerReactionPop(`phrase:${phraseId}:${reactionType}`, willBeActive);
+  playSfx("click");
+
+  promise.catch(() => {
     showToast("Erro ao registrar sua reação.", "error");
-  }
+  });
 }
 
 export function renderPublicMural() {
@@ -1070,29 +1115,29 @@ export function renderPublicMural() {
           <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
             <p class="text-xs text-[#f5d77f] font-semibold">— ${escapeHTML(p.authorName || "Família")}</p>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'laugh')"
+              <button type="button" data-rx-key="phrase:${escapeHTML(p.id)}:laugh" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'laugh')"
                 class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
                   iLaugh
                     ? "bg-amber-500/25 border-amber-400 text-amber-100 font-bold"
                     : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
                 }">
-                😂 ${laughList.length}
+                <span class="rx-emoji">😂</span> ${laughList.length}
               </button>
-              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'fire')"
+              <button type="button" data-rx-key="phrase:${escapeHTML(p.id)}:fire" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'fire')"
                 class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
                   iFire
                     ? "bg-orange-500/25 border-orange-400 text-orange-100 font-bold"
                     : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
                 }">
-                🔥 ${fireList.length}
+                <span class="rx-emoji">🔥</span> ${fireList.length}
               </button>
-              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'heart')"
+              <button type="button" data-rx-key="phrase:${escapeHTML(p.id)}:heart" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'heart')"
                 class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
                   iHeart
                     ? "bg-rose-500/25 border-rose-400 text-rose-100 font-bold"
                     : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
                 }">
-                ❤️ ${heartList.length}
+                <span class="rx-emoji">❤️</span> ${heartList.length}
               </button>
             </div>
           </div>
@@ -1427,21 +1472,21 @@ function renderPublicLots() {
                   ${escapeHTML(g.text)}
                 </p>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'laugh')"
-                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums ${
+                  <button type="button" data-rx-key="guess:${escapeHTML(lot.id)}:${escapeHTML(guessKey)}:laugh" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'laugh')"
+                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums active:scale-[0.96] ${
                       iLaughed
                         ? "bg-amber-500/25 border-amber-400 text-amber-200 font-bold"
                         : "bg-white/5 border-white/10 text-amber-100/75 hover:bg-white/10"
                     }">
-                    😂 ${laughList.length}
+                    <span class="rx-emoji">😂</span> ${laughList.length}
                   </button>
-                  <button type="button" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'agree')"
-                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums ${
+                  <button type="button" data-rx-key="guess:${escapeHTML(lot.id)}:${escapeHTML(guessKey)}:agree" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'agree')"
+                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums active:scale-[0.96] ${
                       iAgreed
                         ? "bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold"
                         : "bg-white/5 border-white/10 text-amber-100/75 hover:bg-white/10"
                     }">
-                    🎯 ${agreeList.length}
+                    <span class="rx-emoji">🎯</span> ${agreeList.length}
                   </button>
                 </div>
               </div>
@@ -1483,33 +1528,33 @@ function renderPublicLots() {
           }
 
           <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" onclick="toggleInterest('${escapeHTML(lot.id)}')"
+            <button type="button" data-rx-key="lot-fav:${escapeHTML(lot.id)}" onclick="toggleInterest('${escapeHTML(lot.id)}')"
               class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 isFav
                   ? "gold-btn border-transparent text-[#240406]"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span class="text-xs font-extrabold leading-none tabular-nums">🔥 ${interested.length}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums"><span class="rx-emoji">🔥</span> ${interested.length}</span>
               <span class="text-[10px] leading-none font-semibold ${isFav ? "opacity-90" : "text-amber-200/75"}">De olho</span>
             </button>
 
-            <button type="button" onclick="toggleVote('${escapeHTML(lot.id)}', 'treasure')"
+            <button type="button" data-rx-key="lot-vote:${escapeHTML(lot.id)}:treasure" onclick="toggleVote('${escapeHTML(lot.id)}', 'treasure')"
               class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 votedTreasure
                   ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span class="text-xs font-extrabold leading-none tabular-nums">💎 ${treasureCount}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums"><span class="rx-emoji">💎</span> ${treasureCount}</span>
               <span class="text-[10px] leading-none font-semibold ${votedTreasure ? "text-cyan-200" : "text-amber-200/75"}">Tesouro</span>
             </button>
 
-            <button type="button" onclick="toggleVote('${escapeHTML(lot.id)}', 'trap')"
+            <button type="button" data-rx-key="lot-vote:${escapeHTML(lot.id)}:trap" onclick="toggleVote('${escapeHTML(lot.id)}', 'trap')"
               class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 votedTrap
                   ? "bg-rose-500/25 border-rose-400 text-rose-100"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span class="text-xs font-extrabold leading-none tabular-nums">💣 ${trapCount}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums"><span class="rx-emoji">💣</span> ${trapCount}</span>
               <span class="text-[10px] leading-none font-semibold ${votedTrap ? "text-rose-200" : "text-amber-200/75"}">Cilada</span>
             </button>
 

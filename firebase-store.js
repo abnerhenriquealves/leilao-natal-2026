@@ -632,6 +632,132 @@ export async function mutateState(mutatorFn) {
   }
 }
 
+let lastConfirmedCloudState = null;
+let pendingOptimisticOps = [];
+let inFlightOptimisticOps = [];
+let optimisticFlushTimer = null;
+let isFlushingOptimistic = false;
+
+function replayOptimisticOps(baseState) {
+  const draft = normalizeDocData(baseState || defaultState);
+  const allOps = [...inFlightOptimisticOps, ...pendingOptimisticOps];
+  for (const op of allOps) {
+    try {
+      op.mutatorFn(draft);
+    } catch (e) {
+      console.warn("Erro ao reaplicar mutação otimista:", e);
+    }
+  }
+  return draft;
+}
+
+function scheduleOptimisticFlush(immediate = false) {
+  if (isFlushingOptimistic) return;
+  if (pendingOptimisticOps.length === 0) return;
+
+  if (immediate) {
+    if (optimisticFlushTimer) {
+      clearTimeout(optimisticFlushTimer);
+      optimisticFlushTimer = null;
+    }
+    flushOptimisticQueue();
+    return;
+  }
+
+  if (!optimisticFlushTimer) {
+    optimisticFlushTimer = setTimeout(() => {
+      optimisticFlushTimer = null;
+      flushOptimisticQueue();
+    }, 160);
+  }
+}
+
+async function flushOptimisticQueue() {
+  if (isFlushingOptimistic) return;
+  if (pendingOptimisticOps.length === 0) return;
+
+  isFlushingOptimistic = true;
+  const batch = pendingOptimisticOps.splice(0, pendingOptimisticOps.length);
+  inFlightOptimisticOps = batch;
+
+  try {
+    let committedDoc = null;
+    await mutateState((docState) => {
+      let anyApplied = false;
+      for (const op of batch) {
+        const res = op.mutatorFn(docState);
+        if (res !== false) anyApplied = true;
+      }
+      if (!anyApplied) return false;
+      committedDoc = docState;
+    });
+
+    if (committedDoc) {
+      lastConfirmedCloudState = normalizeDocData(committedDoc);
+      saveLocalSafetyBackup(lastConfirmedCloudState);
+    }
+    inFlightOptimisticOps = [];
+
+    if (lastConfirmedCloudState) {
+      store.state =
+        pendingOptimisticOps.length > 0
+          ? replayOptimisticOps(lastConfirmedCloudState)
+          : lastConfirmedCloudState;
+    }
+    batch.forEach(op => op.resolve(true));
+  } catch (err) {
+    inFlightOptimisticOps = [];
+    // Rollback limpo caso a gravação na nuvem falhe
+    if (lastConfirmedCloudState) {
+      store.state =
+        pendingOptimisticOps.length > 0
+          ? replayOptimisticOps(lastConfirmedCloudState)
+          : normalizeDocData(lastConfirmedCloudState);
+      if (typeof onStateUpdatedCallback === "function") {
+        onStateUpdatedCallback();
+      }
+    }
+    batch.forEach(op => op.reject(err));
+  } finally {
+    isFlushingOptimistic = false;
+    if (pendingOptimisticOps.length > 0) {
+      scheduleOptimisticFlush(true);
+    }
+  }
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && pendingOptimisticOps.length > 0) {
+      scheduleOptimisticFlush(true);
+    }
+  });
+}
+
+export function mutateStateOptimistic(mutatorFn) {
+  const optimisticDraft = normalizeDocData(store.state);
+  const previewResult = mutatorFn(optimisticDraft);
+  if (previewResult === false) {
+    return { applied: false, promise: Promise.resolve(false) };
+  }
+
+  store.state = optimisticDraft;
+  if (typeof onStateUpdatedCallback === "function") {
+    onStateUpdatedCallback();
+  }
+
+  if (isFirebaseConfigured && db && auctionDocRef) {
+    const promise = new Promise((resolve, reject) => {
+      pendingOptimisticOps.push({ mutatorFn, resolve, reject });
+    });
+    scheduleOptimisticFlush(false);
+    return { applied: true, promise };
+  }
+
+  localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(store.state));
+  return { applied: true, promise: Promise.resolve(true) };
+}
+
 export async function refreshDecryptedCaches(pass) {
   const tempLots = {};
   for (const lot of (store.state.lots || [])) {
@@ -681,8 +807,14 @@ export function startSync(onUpdate) {
       async (snap) => {
         if (snap.exists()) {
           hasReceivedCloudDoc = true;
-          store.state = normalizeDocData(snap.data());
-          saveLocalSafetyBackup(store.state);
+          const cloudState = normalizeDocData(snap.data());
+          lastConfirmedCloudState = cloudState;
+          if (inFlightOptimisticOps.length > 0 || pendingOptimisticOps.length > 0) {
+            store.state = replayOptimisticOps(cloudState);
+          } else {
+            store.state = cloudState;
+          }
+          saveLocalSafetyBackup(cloudState);
         } else {
           // Proteção crítica: JAMAIS gravar defaultState no Firestore em leitura!
           // Se o snapshot veio vazio de cache/rede instável, aguarda o servidor sem apagar nada.
