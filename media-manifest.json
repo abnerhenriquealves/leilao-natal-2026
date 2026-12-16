@@ -1,0 +1,28 @@
+{
+  "updatedAt": "2026-12-16T17:13:19.400Z",
+  "photos": [
+    "fotos/capa1.jpeg",
+    "fotos/capa2.jpeg",
+    "fotos/capa3.jpeg",
+    "fotos/capa4.jpeg",
+    "fotos/capa5.jpeg",
+    "fotos/capa6.jpeg",
+    "fotos/capa7.jpeg",
+    "fotos/capa8.jpeg",
+    "fotos/capa9.jpeg"
+  ],
+  "music": [
+    {
+      "file": "musicas/jingle1.mp3",
+      "title": "Trilha Natalina 1"
+    },
+    {
+      "file": "musicas/jingle2.mp3",
+      "title": "Trilha Natalina 2"
+    },
+    {
+      "file": "musicas/jingle3.mp3",
+      "title": "Trilha Natalina 3"
+    }
+  ]
+}

@@ -7,6 +7,10 @@ import {
   getApprovedFamilyPhrases
 } from "./firebase-store.js?v=20261207";
 import {
+  loadMediaManifest,
+  getFallbackMedia
+} from "./media-loader.js?v=20261207";
+import {
   initTvEffectsCanvas,
   triggerTvVisualEffect,
   renderQrCodeToCanvas
@@ -34,8 +38,12 @@ import {
 const TV_CHANNEL_NAME = "leilao_natal_tv_channel_v1";
 
 let broadcastChannel = null;
+let photoPlaylist = getFallbackMedia().photos;
 let currentSlideIndex = 0;
+let activeSlideSlot = 0; // 0 = tvSlideA, 1 = tvSlideB
 let slideInterval = null;
+let isAdvancingSlide = false;
+let preloadedPhotoSrc = "";
 let impactResetTimer = null;
 let idleControlsTimer = null;
 let crowdPulseTimer = null;
@@ -127,35 +135,111 @@ function applyStageAct(act, playTransitionCue = false) {
 }
 
 // -------------------------------------------------------------------------
-// 2. SLIDESHOW DE FOTOS DA FAMÍLIA
+// 2. SLIDESHOW DINÂMICO EM BUFFER DUPLO (ILIMITADAS FOTOS DE fotos/)
 // -------------------------------------------------------------------------
-function getValidSlides() {
-  return Array.from(document.querySelectorAll(".tv-slide")).filter(
-    (img) => img.dataset.missing !== "1"
-  );
+function getSlideElements() {
+  return [
+    document.getElementById("tvSlideA"),
+    document.getElementById("tvSlideB")
+  ].filter(Boolean);
 }
 
-function setupSlideshow() {
-  const slides = Array.from(document.querySelectorAll(".tv-slide"));
-  slides.forEach((img) => {
-    img.addEventListener("error", () => {
-      img.dataset.missing = "1";
-      img.classList.add("hidden");
-      img.classList.remove("active");
-      const valid = getValidSlides();
-      if (valid.length > 0) {
-        currentSlideIndex = 0;
-        valid.forEach((s, i) => s.classList.toggle("active", i === 0));
-      }
-    });
+function preloadImage(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(false);
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = src;
   });
+}
+
+function preloadNextSlidePhoto() {
+  if (photoPlaylist.length <= 1) return;
+  const nextIdx = (currentSlideIndex + 1) % photoPlaylist.length;
+  const nextPhoto = photoPlaylist[nextIdx];
+  if (nextPhoto && nextPhoto.src && nextPhoto.src !== preloadedPhotoSrc) {
+    preloadedPhotoSrc = nextPhoto.src;
+    preloadImage(nextPhoto.src);
+  }
+}
+
+async function displaySlideAt(targetIndex, immediate = false) {
+  const slides = getSlideElements();
+  if (slides.length === 0 || photoPlaylist.length === 0) return;
+
+  const safeIndex = ((targetIndex % photoPlaylist.length) + photoPlaylist.length) % photoPlaylist.length;
+  const photo = photoPlaylist[safeIndex];
+  if (!photo || !photo.src) return;
+
+  if (immediate || slides.length === 1) {
+    const ok = await preloadImage(photo.src);
+    if (!ok) {
+      photoPlaylist.splice(safeIndex, 1);
+      if (photoPlaylist.length > 0) {
+        return displaySlideAt(safeIndex % photoPlaylist.length, true);
+      }
+      return;
+    }
+    const primary = slides[0];
+    primary.src = photo.src;
+    primary.style.objectPosition = photo.position || "68% 25%";
+    primary.classList.add("active");
+    if (slides[1]) slides[1].classList.remove("active");
+    activeSlideSlot = 0;
+    currentSlideIndex = safeIndex;
+    preloadNextSlidePhoto();
+    return;
+  }
+
+  if (isAdvancingSlide) return;
+  isAdvancingSlide = true;
+
+  try {
+    const ok = await preloadImage(photo.src);
+    if (!ok) {
+      photoPlaylist.splice(safeIndex, 1);
+      isAdvancingSlide = false;
+      if (photoPlaylist.length > 0) {
+        await displaySlideAt(safeIndex % photoPlaylist.length, false);
+      }
+      return;
+    }
+
+    const nextSlot = activeSlideSlot === 0 ? 1 : 0;
+    const incoming = slides[nextSlot];
+    const outgoing = slides[activeSlideSlot];
+
+    incoming.src = photo.src;
+    incoming.style.objectPosition = photo.position || "68% 25%";
+    incoming.classList.remove("active");
+    void incoming.offsetWidth;
+
+    incoming.classList.add("active");
+    outgoing.classList.remove("active");
+
+    activeSlideSlot = nextSlot;
+    currentSlideIndex = safeIndex;
+    preloadNextSlidePhoto();
+  } finally {
+    isAdvancingSlide = false;
+  }
+}
+
+async function setupSlideshow() {
+  try {
+    const media = await loadMediaManifest();
+    if (Array.isArray(media.photos) && media.photos.length > 0) {
+      photoPlaylist = [...media.photos];
+    }
+  } catch {}
+
+  await displaySlideAt(0, true);
 
   if (slideInterval) clearInterval(slideInterval);
   slideInterval = setInterval(() => {
-    const valid = getValidSlides();
-    if (valid.length <= 1) return;
-    currentSlideIndex = (currentSlideIndex + 1) % valid.length;
-    valid.forEach((s, i) => s.classList.toggle("active", i === currentSlideIndex));
+    if (photoPlaylist.length <= 1) return;
+    displaySlideAt((currentSlideIndex + 1) % photoPlaylist.length, false);
   }, 7500);
 }
 
@@ -232,7 +316,7 @@ function initQrCode() {
   if (!qrCanvas) return;
   try {
     renderQrCodeToCanvas(qrCanvas, getDirectPhraseUrl(), {
-      sizePx: 132,
+      sizePx: 112,
       quietZone: 3,
       darkColor: "#240406",
       lightColor: "#fffdf7"
@@ -606,7 +690,6 @@ function handleIncomingCommand(cmd) {
 // 7. FRASES TEMPORIZADAS DA FAMÍLIA (COM ENTRADA IMEDIATA AO APROVAR)
 // -------------------------------------------------------------------------
 function getPhraseTiming() {
-  // No Pré-Leilão, as frases rodam com intervalo mais curto para animar a recepção
   if (tvSettings.stageAct === "pre") {
     return { displayMs: 8500, gapMs: 2400 };
   }
@@ -681,7 +764,6 @@ function syncApprovedPhrases(state) {
   const approved = getApprovedFamilyPhrases(state);
   const currentIds = new Set(approved.map((p) => p.id));
 
-  // Verifica se houve comando dedicado de destaque imediato (tvSpotlightPhrase)
   const spot = state.tvSpotlightPhrase;
   if (
     spot &&
@@ -705,7 +787,6 @@ function syncApprovedPhrases(state) {
     return;
   }
 
-  // Se uma frase acabou de ser aprovada pela Leiloeira, fura a fila e entra na hora!
   const newlyApproved = approved.find((p) => !knownApprovedIds.has(p.id));
   knownApprovedIds = currentIds;
 
@@ -740,7 +821,10 @@ function checkCrowdActivity(state) {
   let radarVotes = 0;
 
   for (const lot of lots) {
-    favs += Array.isArray(lot.favorites) ? lot.favorites.length : 0;
+    const interestList = Array.isArray(lot.interested)
+      ? lot.interested
+      : (Array.isArray(lot.favorites) ? lot.favorites : []);
+    favs += interestList.length;
     guesses += Array.isArray(lot.guesses) ? lot.guesses.length : 0;
     radarVotes += lot.votes && typeof lot.votes === "object" ? Object.keys(lot.votes).length : 0;
   }

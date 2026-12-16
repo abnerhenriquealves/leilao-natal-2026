@@ -7,6 +7,10 @@ import {
   entryMatchesUser,
   isLotActive
 } from "./firebase-store.js?v=20261207";
+import {
+  loadMediaManifest,
+  getFallbackMedia
+} from "./media-loader.js?v=20261207";
 
 // =========================================================================
 // 1. FORMATAÇÃO, SEGURANÇA HTML & UTILITÁRIOS DE DATA
@@ -108,25 +112,56 @@ export function initSparkles() {
   }
 }
 
+let heroPhotos = getFallbackMedia().photos;
 let currentSlide = 0;
+let activeHeroSlot = 0; // 0 = heroSlideA, 1 = heroSlideB
 let slideTimer = null;
+let heroSlideToken = 0;
 
-function getValidHeroSlides() {
-  return Array.from(document.querySelectorAll(".hero-slide")).filter(
-    img => img.dataset.missing !== "1"
-  );
+function getHeroSlideBuffers() {
+  return [
+    document.getElementById("heroSlideA"),
+    document.getElementById("heroSlideB")
+  ].filter(Boolean);
+}
+
+function preloadHeroImage(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(false);
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = src;
+  });
+}
+
+function preloadNextHeroPhoto() {
+  if (heroPhotos.length <= 1) return;
+  const next = heroPhotos[(currentSlide + 1) % heroPhotos.length];
+  if (next && next.src) preloadHeroImage(next.src);
 }
 
 function rebuildHeroDots() {
   const dotsWrap = document.getElementById("heroDots");
   if (!dotsWrap) return;
-  const validSlides = getValidHeroSlides();
-  if (validSlides.length <= 1) {
+  const total = heroPhotos.length;
+  if (total <= 1) {
     dotsWrap.classList.add("hidden");
     return;
   }
   dotsWrap.classList.remove("hidden");
-  dotsWrap.innerHTML = validSlides
+
+  // Quando há muitas fotos (> 12), mostra contador compacto para não estourar a barra no celular
+  if (total > 12) {
+    dotsWrap.innerHTML = `
+      <span class="px-2 py-0.5 rounded-full bg-black/55 border border-[#e5b94c]/40 text-[10px] font-bold text-[#f5d77f] tabular-nums">
+        ${currentSlide + 1} / ${total}
+      </span>
+    `;
+    return;
+  }
+
+  dotsWrap.innerHTML = heroPhotos
     .map((_, i) => `
       <button type="button" onclick="goToSlide(${i})" aria-label="Slide ${i + 1}"
         class="hero-dot ${i === currentSlide ? "w-5 bg-[#e5b94c]" : "w-1.5 bg-white/40 hover:bg-white/70"} h-1.5 rounded-full transition-all"></button>
@@ -135,31 +170,70 @@ function rebuildHeroDots() {
 }
 
 export function handleSlideError(img) {
-  img.dataset.missing = "1";
-  img.classList.add("hidden");
-  img.classList.remove("active");
-
-  const validSlides = getValidHeroSlides();
-  if (validSlides.length > 0) {
-    currentSlide = 0;
-    validSlides.forEach((s, i) => s.classList.toggle("active", i === 0));
+  if (!img || !img.getAttribute("src")) return;
+  const brokenSrc = img.getAttribute("src");
+  const idx = heroPhotos.findIndex((p) => p.src === brokenSrc);
+  if (idx >= 0 && heroPhotos.length > 1) {
+    heroPhotos.splice(idx, 1);
+    if (currentSlide >= heroPhotos.length) currentSlide = 0;
+    rebuildHeroDots();
+    goToSlide(currentSlide);
   }
-  rebuildHeroDots();
 }
 
-export function goToSlide(idx) {
-  const validSlides = getValidHeroSlides();
-  if (!validSlides.length) return;
-  currentSlide = ((idx % validSlides.length) + validSlides.length) % validSlides.length;
-  validSlides.forEach((s, i) => s.classList.toggle("active", i === currentSlide));
+export async function goToSlide(idx, immediate = false) {
+  const buffers = getHeroSlideBuffers();
+  if (!buffers.length || !heroPhotos.length) return;
+
+  const token = ++heroSlideToken;
+  const safeIdx = ((idx % heroPhotos.length) + heroPhotos.length) % heroPhotos.length;
+  const photo = heroPhotos[safeIdx];
+  if (!photo || !photo.src) return;
+
+  const ok = await preloadHeroImage(photo.src);
+  if (token !== heroSlideToken) return;
+
+  if (!ok) {
+    if (heroPhotos.length > 1) {
+      heroPhotos.splice(safeIdx, 1);
+      rebuildHeroDots();
+      return goToSlide(safeIdx % heroPhotos.length, immediate);
+    }
+    return;
+  }
+
+  if (immediate || buffers.length === 1) {
+    buffers[0].src = photo.src;
+    buffers[0].alt = photo.alt || "Natal em Família";
+    buffers[0].style.objectPosition = photo.position || "68% 25%";
+    buffers[0].classList.add("active");
+    if (buffers[1]) buffers[1].classList.remove("active");
+    activeHeroSlot = 0;
+  } else {
+    const nextSlot = activeHeroSlot === 0 ? 1 : 0;
+    const incoming = buffers[nextSlot];
+    const outgoing = buffers[activeHeroSlot];
+
+    incoming.src = photo.src;
+    incoming.alt = photo.alt || "Natal em Família";
+    incoming.style.objectPosition = photo.position || "68% 25%";
+    incoming.classList.remove("active");
+    void incoming.offsetWidth;
+
+    incoming.classList.add("active");
+    outgoing.classList.remove("active");
+    activeHeroSlot = nextSlot;
+  }
+
+  currentSlide = safeIdx;
   rebuildHeroDots();
+  preloadNextHeroPhoto();
   resetSlideTimer();
 }
 
 function resetSlideTimer() {
   if (slideTimer) clearInterval(slideTimer);
-  const validSlides = getValidHeroSlides();
-  if (validSlides.length <= 1) return;
+  if (heroPhotos.length <= 1) return;
   slideTimer = setInterval(() => goToSlide(currentSlide + 1), 5000);
 }
 
@@ -296,8 +370,18 @@ export function initHeroCarousel() {
   }
 
   rebuildHeroDots();
-  resetSlideTimer();
   syncHeroDockState();
+
+  loadMediaManifest()
+    .then((media) => {
+      if (Array.isArray(media.photos) && media.photos.length > 0) {
+        heroPhotos = [...media.photos];
+      }
+      goToSlide(0, true);
+    })
+    .catch(() => {
+      goToSlide(0, true);
+    });
 }
 
 // =========================================================================

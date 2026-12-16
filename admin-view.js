@@ -3,6 +3,7 @@ import {
   DEFAULT_IDEA_CATEGORIES,
   AUDIENCE_LABELS,
   ensureWebCryptoAvailable,
+  clearDerivedKeyCache,
   encryptSecret,
   decryptSecret,
   mutateState,
@@ -261,6 +262,7 @@ export async function handleAdminAuth(e) {
 }
 
 export function lockAdmin() {
+  clearDerivedKeyCache();
   store.adminPassword = null;
   store.decryptedCache = {};
   store.ideasCache = [];

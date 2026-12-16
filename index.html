@@ -286,6 +286,9 @@
               <span id="tvTrackLabel" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
                 Saída: Caixas da TV
               </span>
+              <span id="tvPlayingTrackBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/55 border border-[#e5b94c]/35 text-[#f5d77f] font-semibold">
+                🎵 Pronta para tocar
+              </span>
             </div>
             <p id="tvControllerLastAction" class="text-xs text-amber-200/80 mt-0.5">
               📸 Ato 1: Pré-Leilão ativo — aguardando comando
@@ -382,12 +385,14 @@
             <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎚️ Cenas Sonoras (Fade Suave)</p>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" id="tvSceneAuctionBtn" onclick="tvApplyAudioScene('auction')"
-                class="py-2 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition">
-                🔨 Modo Leilão
+                class="py-2 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition text-left">
+                <span class="block">🔨 Modo Leilão</span>
+                <span id="tvSceneAuctionMeta" class="block text-[10px] opacity-80 font-semibold mt-0.5">🎵 14% • 🔔 95%</span>
               </button>
               <button type="button" id="tvScenePartyBtn" onclick="tvApplyAudioScene('party')"
-                class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
-                🎉 Modo Festa
+                class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition text-left">
+                <span class="block">🎉 Modo Festa</span>
+                <span id="tvScenePartyMeta" class="block text-[10px] opacity-80 font-semibold mt-0.5">🎵 65% • 🔔 75%</span>
               </button>
             </div>
             <button type="button" onclick="tvSaveAudioScene()"
@@ -1012,15 +1017,8 @@
       <div id="heroOuterSlot" class="relative h-48 sm:h-60">
         <div id="heroCarousel"
           class="relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
-          <img src="capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
-          <img src="capa2.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa3.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa4.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa5.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa6.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa7.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa8.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <img src="capa9.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+          <img id="heroSlideA" src="fotos/capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
+          <img id="heroSlideB" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
           <div id="heroOverlayGradient" class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/40 to-black/25 transition-opacity"></div>
 
           <div id="heroExpandedTopBar" class="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-end gap-2">
@@ -1530,6 +1528,7 @@
       const MODULES = [
         "./firebase-store.js",
         "./finance-engine.js",
+        "./media-loader.js",
         "./ui-helpers.js",
         "./tv-mode.js",
         "./public-view.js",

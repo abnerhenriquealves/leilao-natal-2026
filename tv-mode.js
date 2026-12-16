@@ -82,6 +82,7 @@ function loadSavedTvSettings() {
 
 let controllerTvSettings = loadSavedTvSettings();
 let controllerBgmPlaying = false;
+let lastSelectedScene = controllerTvSettings.activeScene === "party" ? "party" : "auction";
 
 function saveTvSettingsLocally() {
   try {
@@ -175,17 +176,24 @@ export function syncTvControllerUI() {
       : "flex-1 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition flex items-center justify-center gap-1.5";
   }
 
-  // 2. Compensação da Borda Esquerda da TV (0%, 15%, 18%, 20%)
-  const offsetLabel = document.getElementById("tvLeftOffsetPctLabel");
+  // 2. Compensação da Borda Esquerda da TV (0%, 15%, 18%, 20% + slider 0–35%)
+  const offsetLabel =
+    document.getElementById("tvLeftOffsetPct") ||
+    document.getElementById("tvLeftOffsetPctLabel");
   if (offsetLabel) {
-    offsetLabel.textContent = leftOffset > 0 ? `${leftOffset}%` : "0% (Tela Cheia)";
+    offsetLabel.textContent = `${leftOffset}%`;
   }
-  document.querySelectorAll("[data-tv-offset]").forEach((btn) => {
-    const val = Number(btn.getAttribute("data-tv-offset"));
+  const offsetSlider = document.getElementById("tvLeftOffsetSlider");
+  if (offsetSlider && document.activeElement !== offsetSlider) {
+    offsetSlider.value = String(leftOffset);
+  }
+  document.querySelectorAll("[data-offset], [data-tv-offset]").forEach((btn) => {
+    const rawAttr = btn.getAttribute("data-offset") ?? btn.getAttribute("data-tv-offset");
+    const val = Number(rawAttr);
     const isActive = val === leftOffset;
     btn.className = isActive
-      ? "flex-1 py-1.5 px-2 rounded-lg text-xs font-extrabold gold-btn transition"
-      : "flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition";
+      ? "tv-offset-preset py-1.5 rounded-lg text-[11px] font-extrabold gold-btn transition"
+      : "tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition";
   });
 
   // 3. Botões de Saída de Áudio ("Som na TV" vs "Som neste aparelho")
@@ -227,14 +235,18 @@ export function syncTvControllerUI() {
   const bgmMuteBtn = document.getElementById("tvBgmMuteBtn");
   if (bgmMuteBtn) {
     bgmMuteBtn.setAttribute("aria-pressed", bgmMuted ? "true" : "false");
-    bgmMuteBtn.textContent = bgmMuted ? "🔇" : "🎵";
+    bgmMuteBtn.innerHTML = bgmMuted
+      ? `<span>🔇</span><span>Muda</span>`
+      : `<span>🔊</span><span>Música</span>`;
     bgmMuteBtn.title = bgmMuted ? "Ativar música" : "Silenciar música";
   }
 
   const sfxMuteBtn = document.getElementById("tvSfxMuteBtn");
   if (sfxMuteBtn) {
     sfxMuteBtn.setAttribute("aria-pressed", sfxMuted ? "true" : "false");
-    sfxMuteBtn.textContent = sfxMuted ? "🔇" : "🔔";
+    sfxMuteBtn.innerHTML = sfxMuted
+      ? `<span>🔇</span><span>Efeitos Mudos</span>`
+      : `<span>🔔</span><span>Efeitos Ativos</span>`;
     sfxMuteBtn.title = sfxMuted ? "Ativar efeitos" : "Silenciar efeitos";
   }
 
@@ -246,9 +258,9 @@ export function syncTvControllerUI() {
       : `<span>🔊</span><span>Música Ativa</span>`;
   }
 
+  const localState = getAudioState();
   const playPauseBtn = document.getElementById("tvPlayPauseBtn");
   if (playPauseBtn) {
-    const localState = getAudioState();
     const activePlaying = isTvAudio ? controllerBgmPlaying && !bgmMuted : localState.playing && !bgmMuted;
     playPauseBtn.innerHTML = activePlaying
       ? `<span>⏸️</span><span>Pausar</span>`
@@ -276,8 +288,8 @@ export function syncTvControllerUI() {
     if (applyBtn) {
       const isSelected = activeScene === sceneKey;
       applyBtn.className = isSelected
-        ? "w-full py-2 px-2.5 rounded-xl text-left transition border border-[#e5b94c] bg-amber-500/25 text-[#fff3c4] shadow-md"
-        : "w-full py-2 px-2.5 rounded-xl text-left transition border border-white/15 bg-white/5 hover:bg-white/10 text-amber-100/90";
+        ? "w-full py-2 px-2.5 rounded-xl text-xs font-extrabold text-left transition border border-[#e5b94c] bg-amber-500/25 text-[#fff3c4] shadow-md"
+        : "w-full py-2 px-2.5 rounded-xl text-xs font-semibold text-left transition border border-white/15 bg-white/5 hover:bg-white/10 text-amber-100/90";
     }
   });
 
@@ -286,6 +298,13 @@ export function syncTvControllerUI() {
     trackLabel.textContent = isTvAudio
       ? "Saída: Caixas da TV"
       : "Saída: Este Aparelho";
+  }
+
+  const playingBadge = document.getElementById("tvPlayingTrackBadge");
+  if (playingBadge && localState.totalTracks > 0) {
+    playingBadge.textContent = isTvAudio
+      ? `🎵 ${localState.totalTracks} faixa${localState.totalTracks > 1 ? "s" : ""} na playlist`
+      : `🎵 ${localState.trackTitle} (${localState.trackIndex + 1}/${localState.totalTracks})`;
   }
 }
 
@@ -306,6 +325,12 @@ export function syncTvAudioControls() {
     }
     if (typeof store.state.tvLeftOffsetPct === "number") {
       controllerTvSettings.leftOffsetPct = store.state.tvLeftOffsetPct;
+    }
+    if (
+      controllerTvSettings.activeScene === "auction" ||
+      controllerTvSettings.activeScene === "party"
+    ) {
+      lastSelectedScene = controllerTvSettings.activeScene;
     }
     saveTvSettingsLocally();
   }
@@ -558,6 +583,7 @@ export function tvApplyAudioScene(sceneKey) {
   controllerTvSettings.bgmVolume = preset.bgmVolume;
   controllerTvSettings.sfxVolume = preset.sfxVolume;
   controllerTvSettings.activeScene = sceneKey;
+  lastSelectedScene = sceneKey;
   saveTvSettingsLocally();
 
   if (controllerTvSettings.audioOutputMode === "controller") {
@@ -586,22 +612,29 @@ export function tvApplyAudioScene(sceneKey) {
 }
 
 export function tvSaveAudioScene(sceneKey) {
-  if (sceneKey !== "auction" && sceneKey !== "party") return;
+  const targetScene =
+    sceneKey === "auction" || sceneKey === "party"
+      ? sceneKey
+      : controllerTvSettings.activeScene === "auction" || controllerTvSettings.activeScene === "party"
+        ? controllerTvSettings.activeScene
+        : lastSelectedScene || "auction";
+
   const bgmVol = controllerTvSettings.bgmVolume;
   const sfxVol = controllerTvSettings.sfxVolume;
 
   if (!controllerTvSettings.scenes) {
     controllerTvSettings.scenes = getAudioScenes();
   }
-  controllerTvSettings.scenes[sceneKey] = { bgmVolume: bgmVol, sfxVolume: sfxVol };
-  controllerTvSettings.activeScene = sceneKey;
-  saveAudioScenePreset(sceneKey, bgmVol, sfxVol);
+  controllerTvSettings.scenes[targetScene] = { bgmVolume: bgmVol, sfxVolume: sfxVol };
+  controllerTvSettings.activeScene = targetScene;
+  lastSelectedScene = targetScene;
+  saveAudioScenePreset(targetScene, bgmVol, sfxVol);
   saveTvSettingsLocally();
   syncTvControllerUI();
 
   dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
 
-  const label = sceneKey === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
+  const label = targetScene === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
   showToast(
     `Níveis salvos na cena ${label}: Música ${Math.round(bgmVol * 100)}% e Efeitos ${Math.round(sfxVol * 100)}% 💾`,
     "success",

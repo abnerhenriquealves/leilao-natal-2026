@@ -145,22 +145,42 @@ function uint8ToBase64(bytes) {
   return btoa(binary);
 }
 
+let cachedDerivedPassword = null;
+let cachedDerivedKeyPromise = null;
+
+export function clearDerivedKeyCache() {
+  cachedDerivedPassword = null;
+  cachedDerivedKeyPromise = null;
+}
+
 async function deriveKey(password) {
   ensureWebCryptoAvailable();
-  const baseKey = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveKey"]
-  );
-  return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: SALT, iterations: 100000, hash: "SHA-256" },
-    baseKey,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"]
-  );
+  if (cachedDerivedKeyPromise && cachedDerivedPassword === password) {
+    return cachedDerivedKeyPromise;
+  }
+
+  cachedDerivedPassword = password;
+  cachedDerivedKeyPromise = (async () => {
+    const baseKey = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: SALT, iterations: 100000, hash: "SHA-256" },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  })().catch((err) => {
+    clearDerivedKeyCache();
+    throw err;
+  });
+
+  return cachedDerivedKeyPromise;
 }
 
 export async function encryptSecret(plainText, password) {

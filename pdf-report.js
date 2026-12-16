@@ -1,15 +1,12 @@
 // Módulo isolado para geração do Boletim Oficial em PDF (WhatsApp)
 // Suporta isenção da leiloeira, doações discriminadas, presentes cancelados, destaque do presente mais valioso e limpeza de emojis
+import { computeBudgetState } from "./finance-engine.js?v=20261207";
 
 function cleanPdfText(str) {
   return String(str || "")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{200D}]/gu, "")
     .replace(/\s{2,}/g, " ")
     .trim();
-}
-
-function isLotActive(lot) {
-  return Boolean(lot && !lot.cancelled);
 }
 
 export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
@@ -30,10 +27,9 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   const pageHeight = doc.internal.pageSize.getHeight();
 
   const participants = state.participants || [];
-  const allLots = state.lots || [];
-  const activeLots = allLots.filter(isLotActive);
-  const cancelledLots = allLots.filter(l => !isLotActive(l));
   const donations = Array.isArray(state.donations) ? state.donations : [];
+  const budget = computeBudgetState(state, decryptedCache);
+  const { activeLots, cancelledLots } = budget;
 
   const participantNameById = Object.fromEntries(
     participants.map(p => [p.id, cleanPdfText(p.name)])
@@ -44,11 +40,10 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
     return participantNameById[idOrName] || cleanPdfText(idOrName);
   };
 
-  // Leiloeira é isenta de taxa; apenas participantes pagantes entram na arrecadação de inscrições
-  const paidList = participants.filter(p => p.paid && !p.isAuctioneer);
-  const feesCollected = paidList.length * (state.fee || 0);
-  const donationsTotal = donations.reduce((acc, d) => acc + (parseFloat(d.amount) || 0), 0);
-  const collected = feesCollected + donationsTotal;
+  // Leiloeira e isentos não entram na arrecadação de inscrições (mesma fonte da verdade do painel)
+  const paidCount = budget.paidCount;
+  const donationsTotal = budget.donationsTotal;
+  const collected = budget.cash;
 
   let totalSpent = 0;
   let mostValuable = null;
@@ -171,8 +166,8 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   y += 4;
 
   const collectedSubLabel = donations.length > 0
-    ? `ARRECADADO (${paidList.length} pag. + doacoes)`
-    : `ARRECADADO (${paidList.length} pagantes)`;
+    ? `ARRECADADO (${paidCount} pag. + doacoes)`
+    : `ARRECADADO (${paidCount} pagantes)`;
 
   const cardW = (pageWidth - 28 - 8) / 3;
   const cards = [

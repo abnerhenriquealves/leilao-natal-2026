@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js",
-    "lint": "node --check server.js"
+    "sync-media": "node scripts/sync-media.mjs",
+    "build": "node --check server.js && node --check scripts/sync-media.mjs",
+    "lint": "node --check server.js && node --check scripts/sync-media.mjs"
   },
   "dependencies": {
     "express": "^4.21.2"

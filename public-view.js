@@ -929,6 +929,27 @@ function renderPublicLots() {
   const container = document.getElementById("lotsContainer");
   if (!container) return;
 
+  // Preserva textos digitados e o foco nos campos de palpite durante atualizações em tempo real
+  const savedGuessDrafts = new Map();
+  container.querySelectorAll('input[id^="guessInput_"]').forEach((inputEl) => {
+    if (inputEl.value) {
+      savedGuessDrafts.set(inputEl.id, inputEl.value);
+    }
+  });
+  const activeEl = document.activeElement;
+  const activeGuessState =
+    activeEl &&
+    activeEl.tagName === "INPUT" &&
+    typeof activeEl.id === "string" &&
+    activeEl.id.startsWith("guessInput_") &&
+    container.contains(activeEl)
+      ? {
+          id: activeEl.id,
+          selectionStart: activeEl.selectionStart,
+          selectionEnd: activeEl.selectionEnd
+        }
+      : null;
+
   const me = getCurrentParticipant();
   const revealed = Boolean(store.state.revealed);
   const lastSeen = Number(localStorage.getItem(LAST_SEEN_KEY)) || 0;
@@ -1176,6 +1197,30 @@ function renderPublicLots() {
       `;
     })
     .join("");
+
+  if (savedGuessDrafts.size > 0) {
+    savedGuessDrafts.forEach((val, id) => {
+      const inputEl = document.getElementById(id);
+      if (inputEl) inputEl.value = val;
+    });
+  }
+  if (activeGuessState) {
+    const restoredInput = document.getElementById(activeGuessState.id);
+    if (restoredInput) {
+      try {
+        restoredInput.focus({ preventScroll: true });
+        if (
+          typeof activeGuessState.selectionStart === "number" &&
+          typeof activeGuessState.selectionEnd === "number"
+        ) {
+          restoredInput.setSelectionRange(
+            activeGuessState.selectionStart,
+            activeGuessState.selectionEnd
+          );
+        }
+      } catch {}
+    }
+  }
 
   const maxTs = items.reduce((m, it) => Math.max(m, it.ts), lastSeen);
   if (maxTs > lastSeen) {
