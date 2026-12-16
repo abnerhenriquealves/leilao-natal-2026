@@ -11,6 +11,7 @@ import {
   setCurrentUser,
   changeCurrentUser,
   goToSlide,
+  stepHeroSlide,
   handleSlideError,
   scrollFilters,
   saveCountdownSettings,
@@ -20,7 +21,8 @@ import {
   confirmQuickIdentity,
   syncHeroDockState,
   syncFooterDockState,
-  registerIdentityRenderCallback
+  registerIdentityRenderCallback,
+  initModalAccessibility
 } from "./ui-helpers.js?v=20261207";
 import {
   openTvMode,
@@ -108,7 +110,33 @@ function runPublicRender() {
   }
 }
 
+const TV_ONLY_STATE_KEYS = new Set([
+  "tvCommand",
+  "tvSettings",
+  "tvStageAct",
+  "tvLeftOffsetPct",
+  "tvSpotlightPhrase"
+]);
+
+let lastRenderedSignature = null;
+
+function computeUiStateSignature() {
+  const snapshot = {};
+  const stateObj = store.state || {};
+  for (const key of Object.keys(stateObj)) {
+    if (!TV_ONLY_STATE_KEYS.has(key)) {
+      snapshot[key] = stateObj[key];
+    }
+  }
+  return JSON.stringify({
+    s: snapshot,
+    admin: Boolean(store.adminPassword),
+    user: store.currentUserId || null
+  });
+}
+
 function renderAll() {
+  lastRenderedSignature = computeUiStateSignature();
   const participants = store.state.participants || [];
   syncIdentityUI(participants);
   updateCountdownDisplay();
@@ -125,6 +153,15 @@ function renderAll() {
   }
 }
 
+function handleSyncedStateUpdate() {
+  const nextSignature = computeUiStateSignature();
+  if (nextSignature === lastRenderedSignature) {
+    syncTvAudioControls();
+    return;
+  }
+  renderAll();
+}
+
 function switchMainView(view) {
   baseSwitchMainView(view);
   runPublicRender();
@@ -138,6 +175,7 @@ registerIdentityRenderCallback(renderAll);
 // Expõe handlers globais usados nos atributos onclick/onchange/onsubmit do HTML
 Object.assign(window, PublicView, {
   goToSlide,
+  stepHeroSlide,
   handleSlideError,
   scrollFilters,
   saveCountdownSettings,
@@ -238,10 +276,11 @@ initFilterBarControls();
 initCountdownTimer();
 initPhraseTicker();
 initTvModeListeners();
+initModalAccessibility();
 if (typeof Sounds.syncMuteButtonUI === "function") {
   Sounds.syncMuteButtonUI();
 }
 if (typeof Sounds.playJingle === "function") {
   Sounds.playJingle(false);
 }
-startSync(renderAll);
+startSync(handleSyncedStateUpdate);

@@ -238,6 +238,19 @@ function updateTrackLabelsUI(slotIdx, isPlaying = true) {
       ? `<span>⏸️</span><span>Pausar</span>`
       : `<span>▶️</span><span>Tocar</span>`;
   }
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("leilao:track-change", {
+        detail: {
+          slotIdx,
+          title: trackTitle,
+          total: playlistTracks.length,
+          isPlaying: Boolean(isPlaying)
+        }
+      })
+    );
+  }
 }
 
 // Transição suave de volume para cenas e auto-ducking

@@ -200,6 +200,19 @@
       transform: translateY(0);
     }
 
+    /* Selo discreto da faixa tocando na TV (aparece brevemente ao trocar de música) */
+    .tv-music-badge {
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tv-music-badge.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
     /* Controles locais auto-ocultáveis */
     .tv-local-controls {
       opacity: 1;
@@ -303,6 +316,12 @@
                   --:--:--
                 </p>
               </div>
+            </div>
+            <!-- Selo discreto da música tocando agora (auto-oculta após alguns segundos) -->
+            <div id="tvMusicBadge"
+              class="tv-music-badge inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/70 backdrop-blur-md border border-[#e5b94c]/40 text-xs text-amber-100/95 shadow-lg max-w-full">
+              <span class="shrink-0 text-[#f5d77f]">🎵</span>
+              <span id="tvMusicBadgeText" class="truncate font-semibold">Trilha Natalina</span>
             </div>
           </header>
 

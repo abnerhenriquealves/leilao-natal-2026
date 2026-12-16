@@ -48,6 +48,9 @@ let impactResetTimer = null;
 let idleControlsTimer = null;
 let crowdPulseTimer = null;
 let countdownInterval = null;
+let musicBadgeTimer = null;
+let lastAnnouncedTrackKey = "";
+let screenWakeLock = null;
 
 // Controle de deduplicação para não repetir comando recebido via BroadcastChannel + Firebase
 const processedCommandIds = new Set();
@@ -420,6 +423,61 @@ function setupLocalControls() {
   });
 
   revealLocalControlsTemporarily();
+}
+
+// -------------------------------------------------------------------------
+// 5B. SCREEN WAKE LOCK (IMPEDE A TV / NOTEBOOK DE ENTRAR EM DESCANSO)
+//     & SELO DISCRETO DA MÚSICA TOCANDO
+// -------------------------------------------------------------------------
+async function requestScreenWakeLock() {
+  if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  if (screenWakeLock && !screenWakeLock.released) return;
+  try {
+    screenWakeLock = await navigator.wakeLock.request("screen");
+    screenWakeLock.addEventListener("release", () => {
+      screenWakeLock = null;
+    });
+  } catch {}
+}
+
+function setupWakeLock() {
+  requestScreenWakeLock();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      requestScreenWakeLock();
+    }
+  });
+  document.addEventListener("pointerdown", () => {
+    requestScreenWakeLock();
+  }, { passive: true });
+}
+
+function showTvMusicBadge(title, slotIdx, total) {
+  const badge = document.getElementById("tvMusicBadge");
+  const textEl = document.getElementById("tvMusicBadgeText");
+  if (!badge || !textEl || !title) return;
+
+  const counter = total > 1 && slotIdx >= 0 ? ` (${slotIdx + 1}/${total})` : "";
+  textEl.textContent = `${title}${counter}`;
+  badge.classList.add("is-visible");
+
+  if (musicBadgeTimer) clearTimeout(musicBadgeTimer);
+  musicBadgeTimer = setTimeout(() => {
+    badge.classList.remove("is-visible");
+  }, 5400);
+}
+
+function setupMusicTrackBadge() {
+  window.addEventListener("leilao:track-change", (event) => {
+    const detail = event && event.detail;
+    if (!detail || !detail.isPlaying || !detail.title) return;
+    if (tvSettings.audioOutputMode !== "tv") return;
+
+    const trackKey = `${detail.slotIdx}:${detail.title}`;
+    if (trackKey === lastAnnouncedTrackKey) return;
+    lastAnnouncedTrackKey = trackKey;
+    showTvMusicBadge(detail.title, detail.slotIdx, detail.total);
+  });
 }
 
 // -------------------------------------------------------------------------
@@ -892,6 +950,8 @@ function boot() {
   setupCountdownTicker();
   initQrCode();
   setupLocalControls();
+  setupWakeLock();
+  setupMusicTrackBadge();
   updateAudioUnlockButtonUI();
   setupChannels();
 }

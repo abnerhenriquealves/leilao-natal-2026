@@ -173,6 +173,19 @@
       40%, 60% { transform: translate3d(6px, 0, 0); }
     }
 
+    @keyframes toastShrink {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    .app-dialog-enter {
+      animation: appDialogIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes appDialogIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -447,31 +460,42 @@
 
         <!-- Linha 4: Efeitos ao Vivo no Telão -->
         <div class="space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
+            <p class="hidden sm:block text-[10px] text-amber-200/65">
+              Teclado: <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">1–6</kbd> efeitos · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">Espaço</kbd> tocar/pausar · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">N</kbd> faixa · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">M</kbd> mudo
+            </p>
+          </div>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            <button type="button" onclick="tvTriggerEffect('drumroll')"
-              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
+            <button type="button" onclick="tvTriggerEffect('drumroll')" title="Atalho: tecla 1"
+              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
               🥁 Tambores
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">1</span>
             </button>
-            <button type="button" onclick="tvTriggerEffect('gavel')"
-              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
+            <button type="button" onclick="tvTriggerEffect('gavel')" title="Atalho: tecla 2"
+              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
               🔨 Martelo
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">2</span>
             </button>
-            <button type="button" onclick="tvTriggerEffect('sold')"
-              class="py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold transition">
+            <button type="button" onclick="tvTriggerEffect('sold')" title="Atalho: tecla 3"
+              class="relative py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold transition">
               🎉 VENDIDO!
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-[#240406]/60">3</span>
             </button>
-            <button type="button" onclick="tvTriggerEffect('coin')"
-              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100 transition">
+            <button type="button" onclick="tvTriggerEffect('coin')" title="Atalho: tecla 4"
+              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100 transition">
               🔥 Subiu!
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">4</span>
             </button>
-            <button type="button" onclick="tvTriggerEffect('treasure')"
-              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition">
+            <button type="button" onclick="tvTriggerEffect('treasure')" title="Atalho: tecla 5"
+              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition">
               💎 Tesouro
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-cyan-200/55">5</span>
             </button>
-            <button type="button" onclick="tvTriggerEffect('trap')"
-              class="py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200 transition">
+            <button type="button" onclick="tvTriggerEffect('trap')" title="Atalho: tecla 6"
+              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200 transition">
               💣 Cilada
+              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-rose-200/55">6</span>
             </button>
           </div>
         </div>
@@ -1016,10 +1040,19 @@
     <div id="publicMainView" class="space-y-3">
       <div id="heroOuterSlot" class="relative h-48 sm:h-60">
         <div id="heroCarousel"
-          class="relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
+          class="group relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
           <img id="heroSlideA" src="fotos/capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
           <img id="heroSlideB" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
           <div id="heroOverlayGradient" class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/40 to-black/25 transition-opacity"></div>
+
+          <button type="button" id="heroPrevBtn" onclick="stepHeroSlide(-1)" aria-label="Foto anterior"
+            class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
+            ‹
+          </button>
+          <button type="button" id="heroNextBtn" onclick="stepHeroSlide(1)" aria-label="Próxima foto"
+            class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
+            ›
+          </button>
 
           <div id="heroExpandedTopBar" class="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-end gap-2">
             <button type="button" onclick="openPhraseModal()"
@@ -1532,6 +1565,11 @@
         "./ui-helpers.js",
         "./tv-mode.js",
         "./public-view.js",
+        "./admin-context.js",
+        "./admin-cash.js",
+        "./admin-participants.js",
+        "./admin-ideas.js",
+        "./admin-lots.js",
         "./admin-view.js",
         "./sounds.js",
         "./pdf-report.js"

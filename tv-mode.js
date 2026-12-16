@@ -28,7 +28,7 @@ import {
   saveAudioScenePreset,
   getAudioState
 } from "./sounds.js?v=20261207";
-import { showToast } from "./ui-helpers.js?v=20261207";
+import { showToast, isAnyAppModalOpen } from "./ui-helpers.js?v=20261207";
 
 // =========================================================================
 // MESA DE CONTROLE REMOTA DO PALCO DA TV (ENVIA COMANDOS PARA tv.html)
@@ -371,9 +371,61 @@ export function toggleTvFullscreen() {
   openTvMode();
 }
 
+let tvKeyboardShortcutsBound = false;
+
+function isTypingElement(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  return Boolean(el.isContentEditable);
+}
+
+function handleTvRemoteKeydown(e) {
+  if (!store.adminPassword || store.currentMainView !== "admin") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isAnyAppModalOpen() || isTypingElement(document.activeElement)) return;
+
+  const panel = document.getElementById("tvRemoteControlPanel");
+  if (!panel || panel.classList.contains("hidden")) return;
+
+  const effectByKey = {
+    "1": "drumroll",
+    "2": "gavel",
+    "3": "sold",
+    "4": "coin",
+    "5": "treasure",
+    "6": "trap"
+  };
+
+  if (effectByKey[e.key]) {
+    e.preventDefault();
+    tvTriggerEffect(effectByKey[e.key]);
+    return;
+  }
+
+  if (e.code === "Space") {
+    e.preventDefault();
+    tvTogglePlayPause();
+    return;
+  }
+
+  const lower = String(e.key || "").toLowerCase();
+  if (lower === "n") {
+    e.preventDefault();
+    tvNextTrack();
+  } else if (lower === "m") {
+    e.preventDefault();
+    tvToggleBgmMute();
+  }
+}
+
 export function initTvModeListeners() {
   getTvChannel();
   syncTvControllerUI();
+  if (!tvKeyboardShortcutsBound) {
+    tvKeyboardShortcutsBound = true;
+    document.addEventListener("keydown", handleTvRemoteKeydown);
+  }
 }
 
 // -------------------------------------------------------------------------

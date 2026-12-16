@@ -1,6 +1,7 @@
 // Módulo isolado para geração do Boletim Oficial em PDF (WhatsApp)
 // Suporta isenção da leiloeira, doações discriminadas, presentes cancelados, destaque do presente mais valioso e limpeza de emojis
 import { computeBudgetState } from "./finance-engine.js?v=20261207";
+import { showToast } from "./ui-helpers.js?v=20261207";
 
 function cleanPdfText(str) {
   return String(str || "")
@@ -11,7 +12,7 @@ function cleanPdfText(str) {
 
 export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    alert("Biblioteca de PDF ainda carregando. Aguarde um segundo e tente novamente.");
+    showToast("Biblioteca de PDF ainda carregando. Aguarde um segundo e tente novamente.", "warning", 3800);
     return;
   }
 
@@ -19,7 +20,7 @@ export function generateAccountabilityPDF({ state, decryptedCache, fmtBRL }) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
   if (typeof doc.autoTable !== "function") {
-    alert("Plugin de tabelas do PDF ainda carregando. Aguarde um segundo e tente novamente.");
+    showToast("Plugin de tabelas do PDF ainda carregando. Aguarde um segundo e tente novamente.", "warning", 3800);
     return;
   }
 
