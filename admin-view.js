@@ -52,6 +52,14 @@ import {
   toggleProfanityFilter,
   addCustomBlockedWord,
   removeCustomBlockedWord,
+  clearAllCustomBlockedWords,
+  toggleDefaultBlockedWord,
+  restoreAllDefaultBlockedWords,
+  openProfanityManagerModal,
+  closeProfanityManagerModal,
+  switchProfanityModalTab,
+  setProfanityModalSearch,
+  updateProfanityTestResult,
   deleteAllPhrasesByFilteredAuthor,
   renderAdminPhrasesSection,
   renderAdminParticipantsTab
@@ -400,6 +408,7 @@ export function lockAdmin() {
   store.pollMetaCache = {};
   store.simulatedIdeaIds.clear();
   closeParticipantRemovalModal();
+  closeProfanityManagerModal();
   cancelEditLot();
   cancelEditIdea();
   switchMainView("public");
@@ -455,6 +464,14 @@ export {
   toggleProfanityFilter,
   addCustomBlockedWord,
   removeCustomBlockedWord,
+  clearAllCustomBlockedWords,
+  toggleDefaultBlockedWord,
+  restoreAllDefaultBlockedWords,
+  openProfanityManagerModal,
+  closeProfanityManagerModal,
+  switchProfanityModalTab,
+  setProfanityModalSearch,
+  updateProfanityTestResult,
   deleteAllPhrasesByFilteredAuthor,
   renderIdeaSimulator,
   toggleIdeaSimulation,

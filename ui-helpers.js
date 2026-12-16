@@ -368,6 +368,7 @@ export function showAppAlert(optionsOrMessage) {
 // Fecha o modal mais alto aberto com ESC ou clique no fundo escuro
 const MANAGED_MODAL_IDS = [
   "appDialogModal",
+  "profanityManagerModal",
   "participantRemovalModal",
   "adminModal",
   "pollModal",
@@ -381,6 +382,7 @@ function closeManagedModalById(id) {
     return;
   }
   const closeFnMap = {
+    profanityManagerModal: "closeProfanityManagerModal",
     participantRemovalModal: "closeParticipantRemovalModal",
     adminModal: "closeAdminModal",
     pollModal: "closePollModal",

@@ -125,7 +125,8 @@ export const defaultState = {
   phrasePromptTheme: "",      // Tema/Pergunta do Momento exibido na TV e no Mural do celular
   tvPhraseRotationLimit: 20,  // Quantas frases mais recentes rodam na TV (0 = todas) + Hit da Noite garantido
   profanityFilterEnabled: true, // true = desvia palavras de baixo calão para moderação manual
-  customBlockedWords: [],     // Palavras extras adicionadas pela Leiloeira
+  customBlockedWords: [],     // Palavras extras adicionadas pela Leiloeira (até 100)
+  disabledDefaultBlockedWords: [], // Termos da lista padrão silenciados individualmente pela Leiloeira
   ideaCategories: structuredClone(DEFAULT_IDEA_CATEGORIES),
   encryptedIdeas: null,
   activePoll: null,
@@ -288,13 +289,20 @@ export function normalizeDocData(raw) {
     ? merged.customBlockedWords
         .map(w => String(w || "").trim().toLowerCase().slice(0, 32))
         .filter(Boolean)
-        .slice(0, 40)
+        .slice(0, 100)
+    : [];
+  merged.disabledDefaultBlockedWords = Array.isArray(merged.disabledDefaultBlockedWords)
+    ? [...new Set(
+        merged.disabledDefaultBlockedWords
+          .map(w => String(w || "").trim().toLowerCase().slice(0, 32))
+          .filter(Boolean)
+      )]
     : [];
 
   return merged;
 }
 
-const DEFAULT_BLOCKED_TERMS = [
+export const DEFAULT_BLOCKED_TERMS = [
   "porra",
   "caralho",
   "karalho",
@@ -371,7 +379,7 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function checkPhraseProfanity(text, customWords = []) {
+export function checkPhraseProfanity(text, customWords = [], disabledDefaultWords = []) {
   const rawNorm = normalizeForFilter(text);
   const spaced = rawNorm.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
   const squashedPunct = rawNorm.replace(/[._*\-]+/g, "").replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
@@ -379,8 +387,18 @@ export function checkPhraseProfanity(text, customWords = []) {
 
   if (!spaced) return { flagged: false, matches: [] };
 
+  const disabledSet = new Set(
+    (Array.isArray(disabledDefaultWords) ? disabledDefaultWords : [])
+      .map(t => normalizeForFilter(t).replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+  );
+  const activeDefaults = DEFAULT_BLOCKED_TERMS.filter(t => {
+    const norm = normalizeForFilter(t).replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
+    return norm && !disabledSet.has(norm);
+  });
+
   const extras = Array.isArray(customWords) ? customWords : [];
-  const allTerms = [...DEFAULT_BLOCKED_TERMS, ...extras]
+  const allTerms = [...activeDefaults, ...extras]
     .map(t => normalizeForFilter(t).replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim())
     .filter(t => t.length >= 2);
 

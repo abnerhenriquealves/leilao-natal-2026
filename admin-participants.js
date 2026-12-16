@@ -9,7 +9,9 @@ import {
   getPendingFamilyPhrases,
   PHRASE_MOODS,
   PHRASE_THEME_PRESETS,
-  countPhraseReactions
+  countPhraseReactions,
+  DEFAULT_BLOCKED_TERMS,
+  checkPhraseProfanity
 } from "./firebase-store.js?v=20261207";
 import {
   evaluateGenderBalance,
@@ -33,6 +35,8 @@ let lastThermometerLevel = "neutral";
 let pendingRemovalParticipantId = null;
 let adminPhraseAuthorFilter = "all";
 let adminPhraseSearchQuery = "";
+let profanityModalTab = "extras";
+let profanityModalSearch = "";
 
 function getPhraseAuthorKey(p) {
   if (!p) return "anon";
@@ -517,51 +521,377 @@ export async function toggleProfanityFilter() {
 export async function addCustomBlockedWord(e) {
   if (e && typeof e.preventDefault === "function") e.preventDefault();
   if (!store.adminPassword) return;
-  const input = document.getElementById("admCustomBlockedInput");
+  const input =
+    document.getElementById("pmCustomBlockedInput") ||
+    document.getElementById("admCustomBlockedInput");
   if (!input) return;
-  const word = input.value.trim().slice(0, 32);
-  if (word.length < 2) {
-    showToast("Digite uma palavra com pelo menos 2 letras.", "warning", 2000);
+
+  const rawItems = input.value
+    .split(/[,;\n]+/)
+    .map(s => s.trim().toLowerCase().slice(0, 32))
+    .filter(s => s.length >= 2);
+
+  if (rawItems.length === 0) {
+    showToast("Digite pelo menos uma palavra com 2 ou mais letras.", "warning", 2200);
     return;
   }
 
+  const defaultSet = new Set(DEFAULT_BLOCKED_TERMS.map(t => t.toLowerCase()));
+  const uniqueBatch = [...new Set(rawItems)];
+
   try {
-    let added = false;
+    let addedCount = 0;
+    let alreadyInDefault = 0;
+    let alreadyInExtras = 0;
+    let hitCap = false;
+
     await mutateState(docState => {
       if (!Array.isArray(docState.customBlockedWords)) docState.customBlockedWords = [];
-      const lower = word.toLowerCase();
-      const exists = docState.customBlockedWords.some(w => String(w || "").toLowerCase() === lower);
-      if (exists) return false;
-      docState.customBlockedWords.push(word);
-      added = true;
+      const existingExtras = new Set(docState.customBlockedWords.map(w => String(w || "").toLowerCase()));
+      const disabledDefaults = new Set(
+        (docState.disabledDefaultBlockedWords || []).map(w => String(w || "").toLowerCase())
+      );
+
+      for (const word of uniqueBatch) {
+        if (existingExtras.has(word)) {
+          alreadyInExtras++;
+          continue;
+        }
+        if (defaultSet.has(word) && !disabledDefaults.has(word)) {
+          alreadyInDefault++;
+          continue;
+        }
+        if (docState.customBlockedWords.length >= 100) {
+          hitCap = true;
+          break;
+        }
+        docState.customBlockedWords.push(word);
+        existingExtras.add(word);
+        addedCount++;
+      }
+      if (addedCount === 0) return false;
     });
+
     input.value = "";
-    if (added) {
+    if (addedCount > 0) {
+      profanityModalTab = "extras";
       playPopSound();
-      showToast(`"${word}" adicionada à lista bloqueada.`, "success", 2200);
+      const notes = [];
+      if (alreadyInDefault > 0) notes.push(`${alreadyInDefault} já na padrão`);
+      if (alreadyInExtras > 0) notes.push(`${alreadyInExtras} repetida(s)`);
+      if (hitCap) notes.push("limite de 100 atingido");
+      const extraNote = notes.length ? ` (${notes.join(" · ")})` : "";
+      showToast(
+        `${addedCount} ${addedCount === 1 ? "palavra adicionada" : "palavras adicionadas"} ao filtro!${extraNote}`,
+        "success",
+        2600
+      );
+      renderProfanityManagerModal();
+    } else if (alreadyInDefault > 0 && alreadyInExtras === 0) {
+      showToast("Essa(s) palavra(s) já estão protegidas na lista padrão!", "info", 2400);
+    } else if (hitCap) {
+      showToast("Limite máximo de 100 palavras extras atingido.", "warning", 2400);
     } else {
-      showToast("Essa palavra já está bloqueada.", "info", 2000);
+      showToast("Essa(s) palavra(s) já estão na sua lista bloqueada.", "info", 2200);
     }
   } catch {
-    showToast("Erro ao adicionar palavra bloqueada.", "error");
+    showToast("Erro ao adicionar palavra(s) bloqueada(s).", "error");
   }
 }
 
-export async function removeCustomBlockedWord(idx) {
+export async function removeCustomBlockedWord(wordOrIdx) {
   if (!store.adminPassword) return;
-  const numIdx = Number(idx);
-  if (!Number.isInteger(numIdx) || numIdx < 0) return;
-
   try {
     await mutateState(docState => {
       if (!Array.isArray(docState.customBlockedWords)) return false;
-      if (numIdx >= docState.customBlockedWords.length) return false;
-      docState.customBlockedWords.splice(numIdx, 1);
+      if (typeof wordOrIdx === "number" && Number.isInteger(wordOrIdx)) {
+        if (wordOrIdx < 0 || wordOrIdx >= docState.customBlockedWords.length) return false;
+        docState.customBlockedWords.splice(wordOrIdx, 1);
+      } else {
+        const target = String(wordOrIdx || "").toLowerCase();
+        const before = docState.customBlockedWords.length;
+        docState.customBlockedWords = docState.customBlockedWords.filter(
+          w => String(w || "").toLowerCase() !== target
+        );
+        if (docState.customBlockedWords.length === before) return false;
+      }
     });
+    renderProfanityManagerModal();
     showToast("Palavra removida da lista extra.", "info", 1800);
   } catch {
     showToast("Erro ao remover palavra.", "error");
   }
+}
+
+export async function clearAllCustomBlockedWords() {
+  if (!store.adminPassword) return;
+  const extras = Array.isArray(store.state.customBlockedWords) ? store.state.customBlockedWords : [];
+  if (extras.length === 0) return;
+
+  const ok = await showAppConfirm({
+    icon: "🗑️",
+    kicker: "Filtro de Palavras",
+    title: `Limpar todas as ${extras.length} palavra(s) extras?`,
+    message: "As 56 palavras da lista padrão continuarão protegendo o telão normalmente.",
+    confirmText: "Limpar extras",
+    cancelText: "Cancelar",
+    tone: "danger"
+  });
+  if (!ok) return;
+
+  try {
+    await mutateState(docState => {
+      docState.customBlockedWords = [];
+    });
+    renderProfanityManagerModal();
+    showToast("Lista de palavras extras limpa.", "info", 2200);
+  } catch {
+    showToast("Erro ao limpar palavras extras.", "error");
+  }
+}
+
+export async function toggleDefaultBlockedWord(term) {
+  if (!store.adminPassword) return;
+  const clean = String(term || "").trim().toLowerCase();
+  if (!clean) return;
+
+  try {
+    let wasDisabled = false;
+    await mutateState(docState => {
+      if (!Array.isArray(docState.disabledDefaultBlockedWords)) {
+        docState.disabledDefaultBlockedWords = [];
+      }
+      const idx = docState.disabledDefaultBlockedWords.findIndex(
+        w => String(w || "").toLowerCase() === clean
+      );
+      if (idx >= 0) {
+        docState.disabledDefaultBlockedWords.splice(idx, 1);
+        wasDisabled = true;
+      } else {
+        docState.disabledDefaultBlockedWords.push(clean);
+        wasDisabled = false;
+      }
+    });
+    playPopSound();
+    renderProfanityManagerModal();
+    showToast(
+      wasDisabled
+        ? `🛡️ "${clean}" reativada no bloqueio.`
+        : `🔓 "${clean}" liberada na família (não será mais retida).`,
+      wasDisabled ? "success" : "info",
+      2200
+    );
+  } catch {
+    showToast("Erro ao ajustar palavra da lista padrão.", "error");
+  }
+}
+
+export async function restoreAllDefaultBlockedWords() {
+  if (!store.adminPassword) return;
+  const disabled = Array.isArray(store.state.disabledDefaultBlockedWords)
+    ? store.state.disabledDefaultBlockedWords
+    : [];
+  if (disabled.length === 0) return;
+
+  try {
+    await mutateState(docState => {
+      docState.disabledDefaultBlockedWords = [];
+    });
+    playPopSound();
+    renderProfanityManagerModal();
+    showToast(`🛡️ Todas as ${DEFAULT_BLOCKED_TERMS.length} palavras padrão foram reativadas!`, "success", 2400);
+  } catch {
+    showToast("Erro ao reativar lista padrão.", "error");
+  }
+}
+
+export function openProfanityManagerModal() {
+  if (!store.adminPassword) return;
+  const modal = document.getElementById("profanityManagerModal");
+  if (!modal) return;
+  profanityModalSearch = "";
+  const searchEl = document.getElementById("pmSearchInput");
+  if (searchEl) searchEl.value = "";
+  renderProfanityManagerModal();
+  modal.classList.remove("hidden");
+}
+
+export function closeProfanityManagerModal() {
+  const modal = document.getElementById("profanityManagerModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+export function switchProfanityModalTab(tab) {
+  profanityModalTab = tab === "default" ? "default" : "extras";
+  renderProfanityManagerModal();
+}
+
+export function setProfanityModalSearch(val) {
+  profanityModalSearch = String(val || "");
+  renderProfanityManagerModal();
+}
+
+export function updateProfanityTestResult(rawVal) {
+  const inputEl = document.getElementById("pmTestPhraseInput");
+  const badgeEl = document.getElementById("pmTestPhraseBadge");
+  if (!badgeEl) return;
+
+  const text = typeof rawVal === "string" ? rawVal : (inputEl ? inputEl.value : "");
+  const clean = text.trim();
+  if (!clean) {
+    badgeEl.textContent = "Digite abaixo para simular";
+    badgeEl.className = "text-[10px] text-amber-200/55";
+    return;
+  }
+
+  const filterOn = store.state.profanityFilterEnabled !== false;
+  if (!filterOn) {
+    badgeEl.textContent = "⚠️ Filtro pausado — passaria direto";
+    badgeEl.className = "text-[10px] font-bold text-amber-300";
+    return;
+  }
+
+  const check = checkPhraseProfanity(
+    clean,
+    store.state.customBlockedWords,
+    store.state.disabledDefaultBlockedWords
+  );
+  if (check.flagged) {
+    const shown = check.matches.slice(0, 2).join(", ");
+    badgeEl.textContent = `⚠️ Retida (${shown})`;
+    badgeEl.className = "text-[10px] font-extrabold text-rose-300";
+  } else {
+    badgeEl.textContent = "✅ Passaria direto pro telão";
+    badgeEl.className = "text-[10px] font-extrabold text-emerald-300";
+  }
+}
+
+export function renderProfanityManagerModal() {
+  const modal = document.getElementById("profanityManagerModal");
+  if (!modal) return;
+
+  const profanityEnabled = store.state.profanityFilterEnabled !== false;
+  const extras = Array.isArray(store.state.customBlockedWords) ? store.state.customBlockedWords : [];
+  const disabledSet = new Set(
+    (Array.isArray(store.state.disabledDefaultBlockedWords) ? store.state.disabledDefaultBlockedWords : [])
+      .map(w => String(w || "").toLowerCase())
+  );
+  const totalDefault = DEFAULT_BLOCKED_TERMS.length;
+  const activeDefaultCount = DEFAULT_BLOCKED_TERMS.filter(t => !disabledSet.has(t.toLowerCase())).length;
+  const totalActive = activeDefaultCount + extras.length;
+
+  const activeSummaryEl = document.getElementById("pmActiveTermsSummary");
+  if (activeSummaryEl) {
+    activeSummaryEl.textContent = `${totalActive} termo(s) ativos (${activeDefaultCount}/${totalDefault} padrão • ${extras.length} extras)`;
+  }
+
+  const statusBtn = document.getElementById("pmStatusToggleBtn");
+  if (statusBtn) {
+    statusBtn.textContent = profanityEnabled ? "✅ Ativo" : "⚠️ Pausado";
+    statusBtn.className = profanityEnabled
+      ? "min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 transition"
+      : "min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 transition";
+  }
+
+  const extrasCountEl = document.getElementById("pmExtrasCount");
+  if (extrasCountEl) extrasCountEl.textContent = String(extras.length);
+  const defCountEl = document.getElementById("pmDefaultActiveCount");
+  if (defCountEl) defCountEl.textContent = String(activeDefaultCount);
+
+  const tabExtras = document.getElementById("pmTab-extras");
+  const tabDefault = document.getElementById("pmTab-default");
+  if (tabExtras) {
+    tabExtras.className =
+      profanityModalTab === "extras"
+        ? "min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-extrabold gold-btn transition"
+        : "min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition";
+  }
+  if (tabDefault) {
+    tabDefault.className =
+      profanityModalTab === "default"
+        ? "min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-extrabold gold-btn transition"
+        : "min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition";
+  }
+
+  const clearExtrasBtn = document.getElementById("pmClearExtrasBtn");
+  if (clearExtrasBtn) {
+    clearExtrasBtn.classList.toggle("hidden", profanityModalTab !== "extras" || extras.length === 0);
+  }
+  const restoreDefBtn = document.getElementById("pmRestoreDefaultsBtn");
+  if (restoreDefBtn) {
+    restoreDefBtn.classList.toggle(
+      "hidden",
+      profanityModalTab !== "default" || disabledSet.size === 0
+    );
+  }
+
+  const listEl = document.getElementById("pmTermsList");
+  if (listEl) {
+    const q = profanityModalSearch.trim().toLowerCase();
+
+    if (profanityModalTab === "extras") {
+      const sortedExtras = [...extras].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const filtered = q ? sortedExtras.filter(w => w.toLowerCase().includes(q)) : sortedExtras;
+      if (extras.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-6 space-y-1">
+            <p class="text-lg">✨</p>
+            <p class="text-xs font-bold text-amber-100">Nenhuma palavra extra cadastrada</p>
+            <p class="text-[11px] text-amber-200/60">O filtro já vem protegido com ${totalDefault} termos padrão. Adicione acima apelidos, spoilers ou palavras específicas da festa.</p>
+          </div>
+        `;
+      } else if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-amber-200/60 py-6">Nenhuma palavra extra encontrada para “${escapeHTML(profanityModalSearch)}”.</p>`;
+      } else {
+        listEl.innerHTML = `
+          <div class="flex flex-wrap gap-1.5">
+            ${filtered
+              .map(
+                w => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-950/75 border border-rose-500/45 text-xs text-rose-100">
+                    <span>${escapeHTML(w)}</span>
+                    <button type="button" onclick="removeCustomBlockedWord('${escapeHTML(w)}')" title="Remover palavra"
+                      class="w-4 h-4 rounded-full bg-rose-500/25 hover:bg-rose-500/50 text-rose-200 hover:text-white flex items-center justify-center text-[10px] font-bold">✕</button>
+                  </span>
+                `
+              )
+              .join("")}
+          </div>
+        `;
+      }
+    } else {
+      const sortedDefaults = [...DEFAULT_BLOCKED_TERMS].sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const filtered = q ? sortedDefaults.filter(w => w.toLowerCase().includes(q)) : sortedDefaults;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-amber-200/60 py-6">Nenhum termo padrão encontrado para “${escapeHTML(profanityModalSearch)}”.</p>`;
+      } else {
+        listEl.innerHTML = `
+          <p class="text-[10px] text-amber-200/65 mb-2">Toque em qualquer termo abaixo para liberar ou bloquear novamente:</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${filtered
+              .map(term => {
+                const isDisabled = disabledSet.has(term.toLowerCase());
+                return `
+                  <button type="button" onclick="toggleDefaultBlockedWord('${escapeHTML(term)}')"
+                    title="${isDisabled ? "Toque para voltar a bloquear" : "Toque para liberar esta palavra"}"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition ${
+                      isDisabled
+                        ? "bg-white/5 border-white/15 text-amber-200/45 line-through hover:bg-white/10"
+                        : "bg-emerald-950/60 border-emerald-400/40 text-emerald-100 hover:bg-emerald-900/60"
+                    }">
+                    <span>${isDisabled ? "🔓" : "🛡️"}</span>
+                    <span>${escapeHTML(term)}</span>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      }
+    }
+  }
+
+  updateProfanityTestResult();
 }
 
 export async function deleteAllPhrasesByFilteredAuthor() {
@@ -750,33 +1080,35 @@ export function renderAdminPhrasesSection() {
       : "w-full py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-100 transition flex items-center justify-center gap-1";
   }
 
-  // Sincroniza Filtro de Baixo Calão + Palavras Extras
-  const profanityBtn = document.getElementById("admProfanityToggleBtn");
-  if (profanityBtn) {
-    profanityBtn.textContent = profanityEnabled ? "✅ Filtro Ativo" : "⚠️ Filtro Pausado";
-    profanityBtn.className = profanityEnabled
-      ? "shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 transition"
-      : "shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 transition";
+  // Sincroniza resumo compacto do Filtro de Baixo Calão na aba Telão + modal se aberto
+  const disabledDefaults = Array.isArray(store.state.disabledDefaultBlockedWords)
+    ? store.state.disabledDefaultBlockedWords
+    : [];
+  const totalDefaultTerms = DEFAULT_BLOCKED_TERMS.length;
+  const activeDefaultTerms = Math.max(0, totalDefaultTerms - disabledDefaults.length);
+
+  const profanitySummaryEl = document.getElementById("admProfanitySummary");
+  if (profanitySummaryEl) {
+    const defPart =
+      disabledDefaults.length > 0
+        ? `${activeDefaultTerms}/${totalDefaultTerms} padrão`
+        : `${totalDefaultTerms} padrão`;
+    profanitySummaryEl.textContent = `${defPart} • ${customBlockedWords.length} ${
+      customBlockedWords.length === 1 ? "extra" : "extras"
+    }`;
   }
 
-  const customCountEl = document.getElementById("admCustomBlockedCount");
-  if (customCountEl) customCountEl.textContent = String(customBlockedWords.length);
+  const profanityBtn = document.getElementById("admProfanityToggleBtn");
+  if (profanityBtn) {
+    profanityBtn.textContent = profanityEnabled ? "✅ Ativo" : "⚠️ Pausado";
+    profanityBtn.className = profanityEnabled
+      ? "min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 transition"
+      : "min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 transition";
+  }
 
-  const customListEl = document.getElementById("admCustomBlockedList");
-  if (customListEl) {
-    customListEl.innerHTML = customBlockedWords.length
-      ? customBlockedWords
-          .map(
-            (w, idx) => `
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950/75 border border-rose-500/40 text-[11px] text-rose-100">
-                <span>${escapeHTML(w)}</span>
-                <button type="button" onclick="removeCustomBlockedWord(${idx})" title="Remover palavra"
-                  class="text-rose-300 hover:text-white font-bold leading-none">✕</button>
-              </span>
-            `
-          )
-          .join("")
-      : `<span class="text-[10px] text-amber-200/55">Nenhuma palavra extra adicionada (o filtro padrão já protege contra palavrões).</span>`;
+  const pmModal = document.getElementById("profanityManagerModal");
+  if (pmModal && !pmModal.classList.contains("hidden")) {
+    renderProfanityManagerModal();
   }
 
   // Sincroniza Janela de Rotação na TV (15 / 20 / 30 / Todas)

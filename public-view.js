@@ -839,7 +839,7 @@ export async function submitFamilyPhrase(e) {
       const autoNow = Boolean(docState.autoApprovePhrases);
       const filterOn = docState.profanityFilterEnabled !== false;
       const check = filterOn
-        ? checkPhraseProfanity(text, docState.customBlockedWords)
+        ? checkPhraseProfanity(text, docState.customBlockedWords, docState.disabledDefaultBlockedWords)
         : { flagged: false, matches: [] };
       divertedByFilter = Boolean(check.flagged);
       const publishNow = autoNow && !divertedByFilter;
