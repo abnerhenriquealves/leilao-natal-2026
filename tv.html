@@ -188,6 +188,29 @@
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.8), 0 0 28px rgba(229, 185, 76, 0.45);
     }
 
+    .tv-phrase-card.mood-provocacao {
+      background-color: rgba(48, 18, 4, 0.9);
+      border-color: rgba(251, 146, 60, 0.82);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8), 0 0 24px rgba(251, 146, 60, 0.28);
+    }
+
+    .tv-phrase-card.mood-cilada {
+      background-color: rgba(52, 6, 16, 0.92);
+      border-color: rgba(244, 63, 94, 0.85);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.82), 0 0 24px rgba(244, 63, 94, 0.32);
+    }
+
+    .tv-phrase-card.mood-natal {
+      background-color: rgba(6, 36, 24, 0.9);
+      border-color: rgba(52, 211, 153, 0.78);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.8), 0 0 24px rgba(52, 211, 153, 0.25);
+    }
+
+    .tv-phrase-card.is-top-hit {
+      border-color: rgba(245, 215, 127, 0.95);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.82), 0 0 32px rgba(245, 215, 127, 0.48);
+    }
+
     /* Pulso discreto de atividade da plateia */
     .tv-crowd-pill {
       opacity: 0;
@@ -332,36 +355,53 @@
             <div id="tvPhraseCard"
               class="tv-phrase-card w-full bg-[#1c0305]/88 backdrop-blur-md border border-[#e5b94c]/55 rounded-2xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-[0_12px_32px_rgba(0,0,0,0.78)]">
               <div class="flex items-start gap-3">
-                <span class="text-xl sm:text-2xl shrink-0 mt-0.5">💬</span>
+                <span id="tvPhraseMoodEmoji" class="text-xl sm:text-2xl shrink-0 mt-0.5">💬</span>
                 <div class="min-w-0 flex-1">
-                  <div id="tvPhraseSpotlightTag" class="hidden mb-1">
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-[#f5d77f]/60 text-[10px] font-extrabold uppercase tracking-wider text-[#fff3c4]">
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                    <span id="tvPhraseSpotlightTag" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-[#f5d77f]/60 text-[10px] font-extrabold uppercase tracking-wider text-[#fff3c4]">
                       ✨ Nova no Telão
+                    </span>
+                    <span id="tvPhraseCrownTag" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e5b94c]/25 border border-[#f5d77f]/75 text-[10px] font-extrabold uppercase tracking-wider text-[#fff3c4]">
+                      👑 Hit da Noite
                     </span>
                   </div>
                   <p id="tvPhraseText" class="text-base sm:text-lg lg:text-xl font-bold text-[#fff8eb] leading-snug break-words">
                     Quem vai arrematar o maior tesouro da noite?
                   </p>
-                  <p id="tvPhraseAuthor" class="text-xs sm:text-sm font-semibold text-[#f5d77f] mt-1.5">
-                    — Família Reunida
-                  </p>
+                  <div class="flex items-center justify-between gap-2 flex-wrap mt-1.5">
+                    <p id="tvPhraseAuthor" class="text-xs sm:text-sm font-semibold text-[#f5d77f]">
+                      — Família Reunida
+                    </p>
+                    <p id="tvPhraseReactionsRow" class="hidden text-xs font-bold text-amber-100/90 tabular-nums"></p>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Cartão QR Code Compacto na Base Esquerda -->
+            <!-- Cartão QR Code Compacto na Base Esquerda (+ Tema do Momento & Selo Ao Vivo) -->
             <aside id="tvQrCard"
-              class="tv-qr-card bg-[#1c0305]/90 backdrop-blur-md border border-[#e5b94c]/60 rounded-2xl p-2.5 sm:p-3 shadow-[0_12px_32px_rgba(0,0,0,0.82)] flex items-center gap-3.5 max-w-full">
-              <div class="bg-[#fffdf7] p-1.5 rounded-xl shadow-inner shrink-0">
-                <canvas id="tvQrCanvas" aria-label="QR Code para mandar sua frase no telão"></canvas>
+              class="tv-qr-card bg-[#1c0305]/90 backdrop-blur-md border border-[#e5b94c]/60 rounded-2xl p-2.5 sm:p-3 shadow-[0_12px_32px_rgba(0,0,0,0.82)] flex flex-col gap-2 max-w-full">
+              <div id="tvQrThemeBox" class="hidden bg-[#e5b94c]/15 border border-[#e5b94c]/45 rounded-xl px-2.5 py-1.5">
+                <p class="text-[10px] uppercase tracking-wider font-extrabold text-[#f5d77f]">🎯 Responda no Telão</p>
+                <p id="tvQrThemeText" class="text-xs sm:text-sm font-bold text-white leading-snug mt-0.5 break-words"></p>
               </div>
-              <div class="min-w-0 pr-1">
-                <p class="text-xs sm:text-sm font-extrabold text-[#f5d77f] tracking-wide leading-snug">
-                  📱 Aponte a câmera
-                </p>
-                <p class="text-[11px] sm:text-xs text-amber-100/85 leading-snug mt-0.5">
-                  e mande sua frase ao vivo para o telão!
-                </p>
+              <div class="flex items-center gap-3.5">
+                <div class="bg-[#fffdf7] p-1.5 rounded-xl shadow-inner shrink-0">
+                  <canvas id="tvQrCanvas" aria-label="QR Code para mandar sua frase no telão"></canvas>
+                </div>
+                <div class="min-w-0 pr-1 space-y-0.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-xs sm:text-sm font-extrabold text-[#f5d77f] tracking-wide leading-snug">
+                      📱 Aponte a câmera
+                    </p>
+                    <span id="tvQrLivePill" class="hidden text-[10px] font-extrabold text-emerald-300 bg-emerald-950/90 border border-emerald-400/50 px-1.5 py-0.5 rounded-md whitespace-nowrap">
+                      ⚡ AO VIVO
+                    </span>
+                  </div>
+                  <p id="tvQrSubtitle" class="text-[11px] sm:text-xs text-amber-100/85 leading-snug">
+                    e mande sua frase ao vivo para o telão!
+                  </p>
+                </div>
               </div>
             </aside>
           </footer>

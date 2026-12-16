@@ -2,11 +2,16 @@ import {
   store,
   mutateState,
   getCurrentParticipant,
+  getApprovedFamilyPhrases,
   entryMatchesUser,
   getParticipantVoteForLot,
   getParticipantPollChoices,
   computeFinancialStats,
-  isLotActive
+  isLotActive,
+  PHRASE_MOODS,
+  PHRASE_CHIPS_BY_MOOD,
+  getTopHitPhraseId,
+  checkPhraseProfanity
 } from "./firebase-store.js?v=20261207";
 import * as Sounds from "./sounds.js?v=20261207";
 import {
@@ -19,7 +24,10 @@ import {
   syncHeroDockState,
   syncFooterDockState,
   requireParticipant,
-  registerIdentityRenderCallback
+  registerIdentityRenderCallback,
+  isWelcomePromptPending,
+  checkWelcomeIdentityPrompt,
+  isAnyAppModalOpen
 } from "./ui-helpers.js?v=20261207";
 
 const MAX_FAVORITES = 3;
@@ -146,30 +154,69 @@ function checkDeepLinkAction() {
 }
 
 // =========================================================================
-// 1. NAVEGAÇÃO ENTRE ABAS (RODAPÉ FIXO) & FILTROS DA VITRINE
+// 1. NAVEGAÇÃO ENTRE ABAS (RODAPÉ FIXO), SUB-ABAS GRUPO/REGRAS & FILTROS
 // =========================================================================
-export function switchTab(tabName) {
-  store.currentPublicTab = tabName;
+let currentGroupSubTab = "members";
 
-  const views = ["lots", "participants", "rules"];
+export function switchGroupSubTab(subTab = "members") {
+  currentGroupSubTab = subTab === "rules" ? "rules" : "members";
+
+  ["members", "rules"].forEach(st => {
+    const viewEl = document.getElementById(`groupSubView-${st}`);
+    if (viewEl) viewEl.classList.toggle("hidden", st !== currentGroupSubTab);
+
+    const btnEl = document.getElementById(`groupSubTab-${st}`);
+    if (btnEl) {
+      btnEl.className =
+        st === currentGroupSubTab
+          ? "min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold gold-btn transition whitespace-nowrap"
+          : "min-h-[40px] py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition whitespace-nowrap";
+    }
+  });
+}
+
+export function openRulesView() {
+  switchTab("participants");
+  switchGroupSubTab("rules");
+}
+
+export function switchTab(tabName) {
+  if (tabName === "rules") {
+    openRulesView();
+    return;
+  }
+
+  const normalized = ["lots", "mural", "participants"].includes(tabName) ? tabName : "lots";
+  const changed = store.currentPublicTab !== normalized;
+  store.currentPublicTab = normalized;
+
+  const views = ["lots", "mural", "participants"];
   views.forEach(v => {
     const viewEl = document.getElementById(`view-${v}`);
-    if (viewEl) viewEl.classList.toggle("hidden", v !== tabName);
+    if (viewEl) viewEl.classList.toggle("hidden", v !== normalized);
 
     const btnEl = document.getElementById(`mNav-${v}`);
     if (btnEl) {
-      if (v === tabName) {
+      if (v === normalized) {
         btnEl.classList.add("gold-btn", "text-[#240406]", "font-extrabold");
-        btnEl.classList.remove("text-amber-100/80", "hover:bg-white/5", "font-semibold");
+        btnEl.classList.remove("text-amber-100/85", "hover:bg-white/5", "font-semibold");
       } else {
         btnEl.classList.remove("gold-btn", "text-[#240406]", "font-extrabold");
-        btnEl.classList.add("text-amber-100/80", "hover:bg-white/5", "font-semibold");
+        btnEl.classList.add("text-amber-100/85", "hover:bg-white/5", "font-semibold");
       }
     }
   });
 
+  if (normalized === "mural") {
+    renderPublicMural();
+  }
+
   syncHeroDockState();
   syncFooterDockState();
+
+  if (changed) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 export function setFilterMode(mode) {
@@ -177,8 +224,8 @@ export function setFilterMode(mode) {
   document.querySelectorAll(".filter-pill").forEach(btn => {
     const active = btn.dataset.filter === mode;
     btn.className = active
-      ? "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition"
-      : "filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition";
+      ? "filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold gold-btn transition whitespace-nowrap"
+      : "filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap";
   });
   renderPublicLots();
 }
@@ -639,7 +686,7 @@ function renderPodiumModal() {
 }
 
 // =========================================================================
-// 5. CARD 12 — MODAL DE ENVIO DE FRASE PARA O TELÃO
+// 5. ABA MURAL DO TELÃO — CLIMAS, CHIPS, ENVIO AO VIVO & REAÇÕES
 // =========================================================================
 const PHRASE_SUGGESTIONS = [
   "Esse ano ninguém tira o meu tesouro!",
@@ -650,101 +697,409 @@ const PHRASE_SUGGESTIONS = [
   "Hoje a disputa na família vai pegar fogo!"
 ];
 
-export function openPhraseModal() {
-  const modal = document.getElementById("phraseModal");
-  const quickPick = document.getElementById("phraseUserQuickPick");
-  const userSel = document.getElementById("phraseModalUserSelect");
-  const input = document.getElementById("phraseTextInput");
-  if (!modal) return;
+const LAST_LIVE_PHRASE_AT_KEY = "leilao_natal_2026_last_live_phrase_at";
+const LIVE_PHRASE_COOLDOWN_MS = 12000;
 
-  const me = getCurrentParticipant();
-  if (quickPick && userSel) {
-    if (!me) {
-      const participants = store.state.participants || [];
-      userSel.innerHTML =
-        `<option value="">-- Escolha seu nome --</option>` +
-        participants
-          .map(p => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`)
-          .join("");
-      quickPick.classList.remove("hidden");
-    } else {
-      quickPick.classList.add("hidden");
-    }
-  }
+let selectedMuralMood = "resenha";
 
-  if (input) input.value = "";
-  updatePhraseCharCount();
-  modal.classList.remove("hidden");
-
-  setTimeout(() => {
-    if (!me && userSel) {
-      userSel.focus();
-    } else if (input) {
-      input.focus();
-    }
-  }, 60);
+function getMuralMoodMeta(moodId) {
+  return PHRASE_MOODS[moodId] || PHRASE_MOODS.resenha;
 }
 
+function getMuralCardAccentClass(moodId, isTopHit) {
+  if (isTopHit) {
+    return "bg-[#2a0c06]/80 border-[#e5b94c]/75 shadow-[0_0_18px_rgba(229,185,76,0.2)]";
+  }
+  switch (moodId) {
+    case "provocacao":
+      return "bg-amber-950/35 border-amber-400/35";
+    case "cilada":
+      return "bg-rose-950/35 border-rose-400/35";
+    case "natal":
+      return "bg-emerald-950/35 border-emerald-400/35";
+    default:
+      return "bg-black/40 border-white/10";
+  }
+}
+
+function renderMuralMoodAndChips() {
+  document.querySelectorAll(".mural-mood-btn").forEach(btn => {
+    const isSelected = btn.dataset.mood === selectedMuralMood;
+    btn.className = isSelected
+      ? "mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-extrabold gold-btn transition flex flex-col items-center justify-center gap-0.5"
+      : "mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-black/45 border border-white/15 text-amber-100 hover:bg-white/10 transition flex flex-col items-center justify-center gap-0.5";
+  });
+
+  const chipsEl = document.getElementById("muralQuickChips");
+  if (!chipsEl) return;
+  const chips = PHRASE_CHIPS_BY_MOOD[selectedMuralMood] || PHRASE_CHIPS_BY_MOOD.resenha;
+  chipsEl.innerHTML = chips
+    .map(
+      (chip, idx) => `
+        <button type="button" onclick="useMuralQuickChip(${idx})"
+          class="text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 text-amber-100/90 transition active:scale-[0.98]">
+          ${escapeHTML(chip)}
+        </button>
+      `
+    )
+    .join("");
+}
+
+export function selectMuralMood(mood) {
+  selectedMuralMood = PHRASE_MOODS[mood] ? mood : "resenha";
+  renderMuralMoodAndChips();
+  playSfx("click");
+}
+
+export function useMuralQuickChip(idx) {
+  const chips = PHRASE_CHIPS_BY_MOOD[selectedMuralMood] || PHRASE_CHIPS_BY_MOOD.resenha;
+  const chosen = chips[idx];
+  const input = document.getElementById("muralPhraseInput");
+  if (!chosen || !input) return;
+  input.value = chosen;
+  updatePhraseCharCount();
+  playSfx("click");
+  input.focus();
+}
+
+export function openPhraseModal() {
+  switchTab("mural");
+  setTimeout(() => {
+    const input = document.getElementById("muralPhraseInput");
+    if (input) input.focus();
+  }, 120);
+}
+
+export const openPhraseComposer = openPhraseModal;
+
 export function closePhraseModal() {
-  const modal = document.getElementById("phraseModal");
-  if (modal) modal.classList.add("hidden");
+  // Mantido por compatibilidade; o envio agora vive na aba dedicada 📺 Telão
 }
 
 export function updatePhraseCharCount() {
-  const input = document.getElementById("phraseTextInput");
-  const countEl = document.getElementById("phraseCharCount");
+  const input = document.getElementById("muralPhraseInput");
+  const countEl = document.getElementById("muralPhraseCharCount");
   if (!input || !countEl) return;
   countEl.textContent = `${input.value.length}/100`;
 }
 
 export function fillRandomPhraseSuggestion() {
-  const input = document.getElementById("phraseTextInput");
+  const input = document.getElementById("muralPhraseInput");
   if (!input) return;
   const current = input.value.trim();
-  const options = PHRASE_SUGGESTIONS.filter(s => s !== current);
-  const chosen = options[Math.floor(Math.random() * options.length)] || PHRASE_SUGGESTIONS[0];
+  const pool = [...(PHRASE_CHIPS_BY_MOOD[selectedMuralMood] || []), ...PHRASE_SUGGESTIONS];
+  const options = pool.filter(s => s !== current);
+  const chosen = options[Math.floor(Math.random() * options.length)] || pool[0];
   input.value = chosen;
   updatePhraseCharCount();
+  input.focus();
 }
 
 export async function submitFamilyPhrase(e) {
-  e.preventDefault();
-  let me = getCurrentParticipant();
-  if (!me) {
-    const userSel = document.getElementById("phraseModalUserSelect");
-    if (userSel && userSel.value) {
-      setCurrentUser(userSel.value, renderPublicAll);
-      me = getCurrentParticipant();
-    }
-  }
-  if (!me) {
-    showToast("Selecione seu nome antes de enviar a frase!", "warning");
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
+
+  const input = document.getElementById("muralPhraseInput");
+  const text = input ? input.value.trim().slice(0, 100) : "";
+  if (!text) {
+    showToast("Escreva seu recado antes de enviar pro telão!", "warning");
+    input?.focus();
     return;
   }
 
-  const input = document.getElementById("phraseTextInput");
-  const text = input ? input.value.trim().slice(0, 100) : "";
-  if (!text) return;
+  if (
+    !requireParticipant("Escolha seu nome para assinar seu recado no telão:", () => {
+      submitFamilyPhrase({ preventDefault: () => {} });
+    })
+  ) {
+    return;
+  }
+
+  const me = getCurrentParticipant();
+  if (!me) return;
+
+  const isAutoApprove = Boolean(store.state.autoApprovePhrases);
+  if (isAutoApprove) {
+    const lastSentAt = Number(localStorage.getItem(LAST_LIVE_PHRASE_AT_KEY)) || 0;
+    const remainingMs = LIVE_PHRASE_COOLDOWN_MS - (Date.now() - lastSentAt);
+    if (remainingMs > 0) {
+      const secs = Math.ceil(remainingMs / 1000);
+      showToast(`⏳ Calma lá! Aguarde ${secs}s para mandar outro recado ao vivo.`, "warning", 2400);
+      return;
+    }
+  }
+
+  const mood = PHRASE_MOODS[selectedMuralMood] ? selectedMuralMood : "resenha";
 
   try {
+    let publishedLive = false;
+    let divertedByFilter = false;
     await mutateState(docState => {
       if (!Array.isArray(docState.familyPhrases)) docState.familyPhrases = [];
-      docState.familyPhrases.push({
-        id: `phr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      const now = Date.now();
+      const autoNow = Boolean(docState.autoApprovePhrases);
+      const filterOn = docState.profanityFilterEnabled !== false;
+      const check = filterOn
+        ? checkPhraseProfanity(text, docState.customBlockedWords)
+        : { flagged: false, matches: [] };
+      divertedByFilter = Boolean(check.flagged);
+      const publishNow = autoNow && !divertedByFilter;
+      publishedLive = publishNow;
+      const newObj = {
+        id: `phr_${now}_${Math.random().toString(36).slice(2, 6)}`,
         authorId: me.id,
         authorName: me.name,
         text,
-        status: "pending",
-        createdAt: Date.now()
-      });
+        mood,
+        reactions: { laugh: [], fire: [], heart: [] },
+        status: publishNow ? "approved" : "pending",
+        createdAt: now,
+        ...(publishNow ? { approvedAt: now } : {}),
+        ...(divertedByFilter ? { flaggedByFilter: true } : {})
+      };
+      docState.familyPhrases.push(newObj);
+      if (publishNow) {
+        docState.tvSpotlightPhrase = {
+          id: newObj.id,
+          authorName: newObj.authorName,
+          text: newObj.text,
+          mood: newObj.mood,
+          triggeredAt: now
+        };
+      }
     });
 
-    closePhraseModal();
+    if (publishedLive) {
+      try {
+        localStorage.setItem(LAST_LIVE_PHRASE_AT_KEY, String(Date.now()));
+      } catch {}
+    }
+
+    if (input) input.value = "";
+    updatePhraseCharCount();
     playSfx("coin");
-    showToast("Frase enviada para aprovação da Leiloeira!", "success");
+    renderPublicMural();
+    showToast(
+      publishedLive
+        ? "⚡ Recado no ar! Olha pro telão que já vai aparecer!"
+        : divertedByFilter
+          ? "Seu recado foi enviado para revisão rápida da Leiloeira."
+          : "Recado enviado! Assim que a Leiloeira aprovar, ele vai pro telão!",
+      "success",
+      3600
+    );
   } catch {
-    showToast("Erro ao enviar sua frase.", "error");
+    showToast("Erro ao enviar seu recado.", "error");
   }
+}
+
+export async function togglePhraseReaction(phraseId, reactionType) {
+  if (!["laugh", "fire", "heart"].includes(reactionType)) return;
+  if (
+    !requireParticipant("Escolha seu nome para reagir aos recados do telão:", () => {
+      togglePhraseReaction(phraseId, reactionType);
+    })
+  ) {
+    return;
+  }
+
+  const me = getCurrentParticipant();
+  if (!me) return;
+
+  try {
+    let updated = false;
+    await mutateState(docState => {
+      const phrase = (docState.familyPhrases || []).find(p => p && p.id === phraseId);
+      if (!phrase || phrase.status !== "approved") return false;
+      if (!phrase.reactions || typeof phrase.reactions !== "object") {
+        phrase.reactions = { laugh: [], fire: [], heart: [] };
+      }
+      ["laugh", "fire", "heart"].forEach(k => {
+        if (!Array.isArray(phrase.reactions[k])) phrase.reactions[k] = [];
+      });
+
+      const list = phrase.reactions[reactionType];
+      const already = list.some(e => matchesAnyEntry(e, me));
+      if (already) {
+        phrase.reactions[reactionType] = list.filter(e => !matchesAnyEntry(e, me));
+      } else {
+        list.push(me.id);
+      }
+      updated = true;
+    });
+
+    if (updated) {
+      playSfx("click");
+    }
+  } catch {
+    showToast("Erro ao registrar sua reação.", "error");
+  }
+}
+
+export function renderPublicMural() {
+  const approvedListEl = document.getElementById("muralApprovedList");
+  const approvedCountEl = document.getElementById("muralApprovedCount");
+  const pendingSecEl = document.getElementById("muralPendingSection");
+  const pendingListEl = document.getElementById("muralPendingList");
+  const pendingCountEl = document.getElementById("muralPendingCount");
+  if (!approvedListEl) return;
+
+  const me = getCurrentParticipant();
+  const allPhrases = Array.isArray(store.state.familyPhrases) ? store.state.familyPhrases : [];
+  const isAutoApprove = Boolean(store.state.autoApprovePhrases);
+  const promptTheme = String(store.state.phrasePromptTheme || "").trim();
+
+  // Tema / Pergunta do Momento
+  const themeBanner = document.getElementById("muralThemeBanner");
+  const themeText = document.getElementById("muralThemeText");
+  if (themeBanner && themeText) {
+    if (promptTheme) {
+      themeText.textContent = promptTheme;
+      themeBanner.classList.remove("hidden");
+    } else {
+      themeBanner.classList.add("hidden");
+    }
+  }
+
+  // Modo Ao Vivo vs Moderação
+  const liveTag = document.getElementById("muralLiveStatusTag");
+  const subtitleEl = document.getElementById("muralSubtitleText");
+  const hintEl = document.getElementById("muralSubmitHint");
+  const submitBtn = document.getElementById("muralSubmitBtn");
+  if (liveTag) liveTag.classList.toggle("hidden", !isAutoApprove);
+  if (subtitleEl) {
+    subtitleEl.textContent = isAutoApprove
+      ? "Modo Ao Vivo liberado! Seu recado aparece na hora no telão da festa."
+      : "Mande um recado curto ou uma provocação divertida para aparecer no telão ao vivo e na capa do leilão!";
+  }
+  if (hintEl) {
+    hintEl.textContent = isAutoApprove
+      ? "⚡ Liberação automática ativa: seu recado vai direto pra TV!"
+      : "Passa pela aprovação rápida da Leiloeira antes de ir ao ar.";
+  }
+  if (submitBtn) {
+    submitBtn.textContent = isAutoApprove
+      ? "⚡ Jogar Recado ao Vivo no Telão"
+      : "🚀 Mandar Recado pro Telão";
+  }
+
+  renderMuralMoodAndChips();
+
+  // Recados pendentes enviados pelo próprio participante
+  if (pendingSecEl && pendingListEl) {
+    const myPending = me
+      ? allPhrases
+          .filter(
+            p =>
+              p &&
+              p.status === "pending" &&
+              (p.authorId === me.id ||
+                String(p.authorName || "").toLowerCase() === String(me.name || "").toLowerCase())
+          )
+          .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+      : [];
+
+    if (myPending.length === 0) {
+      pendingSecEl.classList.add("hidden");
+    } else {
+      pendingSecEl.classList.remove("hidden");
+      if (pendingCountEl) {
+        pendingCountEl.textContent = `${myPending.length} ${myPending.length === 1 ? "pendente" : "pendentes"}`;
+      }
+      pendingListEl.innerHTML = myPending
+        .map(p => {
+          const mood = getMuralMoodMeta(p.mood);
+          return `
+            <div class="bg-black/45 rounded-xl px-3.5 py-2.5 border border-amber-400/25 space-y-1">
+              <p class="text-xs sm:text-sm text-amber-50 leading-snug">${mood.emoji} “${escapeHTML(p.text)}”</p>
+              <p class="text-[11px] text-amber-200/70">Aguardando liberação da Leiloeira</p>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  // Frases aprovadas no ar (mais recentes primeiro)
+  const approved = [...getApprovedFamilyPhrases()].sort(
+    (a, b) => (Number(b.approvedAt || b.createdAt) || 0) - (Number(a.approvedAt || a.createdAt) || 0)
+  );
+  const topHitId = getTopHitPhraseId(allPhrases);
+
+  if (approvedCountEl) {
+    approvedCountEl.textContent = `${approved.length} ${approved.length === 1 ? "recado" : "recados"}`;
+  }
+
+  if (approved.length === 0) {
+    approvedListEl.innerHTML = `
+      <div class="bg-black/35 rounded-xl p-5 border border-white/10 text-center space-y-1.5">
+        <p class="text-xl">✨</p>
+        <p class="text-xs sm:text-sm font-bold text-[#f5d77f]">O telão está esperando o primeiro recado!</p>
+        <p class="text-xs text-amber-200/75">Escreva acima ou toque em um dos recados prontos para inaugurar o mural da família.</p>
+      </div>
+    `;
+    return;
+  }
+
+  approvedListEl.innerHTML = approved
+    .map(p => {
+      const mood = getMuralMoodMeta(p.mood);
+      const isTopHit = Boolean(topHitId && p.id === topHitId);
+      const rx = p.reactions && typeof p.reactions === "object" ? p.reactions : {};
+      const laughList = Array.isArray(rx.laugh) ? rx.laugh : [];
+      const fireList = Array.isArray(rx.fire) ? rx.fire : [];
+      const heartList = Array.isArray(rx.heart) ? rx.heart : [];
+
+      const iLaugh = me && laughList.some(e => matchesAnyEntry(e, me));
+      const iFire = me && fireList.some(e => matchesAnyEntry(e, me));
+      const iHeart = me && heartList.some(e => matchesAnyEntry(e, me));
+
+      const cardAccent = getMuralCardAccentClass(p.mood, isTopHit);
+
+      return `
+        <article class="rounded-xl px-3.5 py-3 border space-y-2 transition ${cardAccent}">
+          <div class="flex items-start justify-between gap-2">
+            <p class="text-sm text-amber-50 font-medium leading-relaxed break-words">
+              <span class="mr-1">${mood.emoji}</span>“${escapeHTML(p.text)}”
+            </p>
+            ${
+              isTopHit
+                ? `<span class="shrink-0 text-[10px] font-extrabold text-[#fff3c4] bg-[#e5b94c]/25 border border-[#e5b94c]/60 px-2 py-0.5 rounded-lg whitespace-nowrap">👑 Hit</span>`
+                : ""
+            }
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+            <p class="text-xs text-[#f5d77f] font-semibold">— ${escapeHTML(p.authorName || "Família")}</p>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'laugh')"
+                class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
+                  iLaugh
+                    ? "bg-amber-500/25 border-amber-400 text-amber-100 font-bold"
+                    : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
+                }">
+                😂 ${laughList.length}
+              </button>
+              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'fire')"
+                class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
+                  iFire
+                    ? "bg-orange-500/25 border-orange-400 text-orange-100 font-bold"
+                    : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
+                }">
+                🔥 ${fireList.length}
+              </button>
+              <button type="button" onclick="togglePhraseReaction('${escapeHTML(p.id)}', 'heart')"
+                class="min-h-[34px] px-2.5 py-1 rounded-lg text-xs border transition tabular-nums active:scale-[0.96] ${
+                  iHeart
+                    ? "bg-rose-500/25 border-rose-400 text-rose-100 font-bold"
+                    : "bg-black/35 border-white/10 text-amber-100/80 hover:bg-white/10"
+                }">
+                ❤️ ${heartList.length}
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
 }
 
 // =========================================================================
@@ -767,12 +1122,24 @@ export function checkAutoOpenPoll() {
     dot.classList.toggle("hidden", Boolean(alreadyVoted));
   }
 
-  if (store.currentMainView !== "public" || alreadyVoted || suppressAutoPollThisVisit) return;
+  if (
+    store.currentMainView !== "public" ||
+    alreadyVoted ||
+    suppressAutoPollThisVisit ||
+    isWelcomePromptPending() ||
+    isAnyAppModalOpen()
+  ) {
+    return;
+  }
 
   const seenKey = `${LAST_SEEN_POLL_KEY}_${poll.id || "default"}`;
   if (!sessionStorage.getItem(seenKey)) {
     sessionStorage.setItem(seenKey, "1");
-    setTimeout(() => openPollModal(), 900);
+    setTimeout(() => {
+      if (!isAnyAppModalOpen()) {
+        openPollModal();
+      }
+    }, 900);
   }
 }
 
@@ -1061,7 +1428,7 @@ function renderPublicLots() {
                 </p>
                 <div class="flex items-center gap-1 shrink-0">
                   <button type="button" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'laugh')"
-                    class="px-2 py-0.5 rounded-full text-[11px] border transition ${
+                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums ${
                       iLaughed
                         ? "bg-amber-500/25 border-amber-400 text-amber-200 font-bold"
                         : "bg-white/5 border-white/10 text-amber-100/75 hover:bg-white/10"
@@ -1069,7 +1436,7 @@ function renderPublicLots() {
                     😂 ${laughList.length}
                   </button>
                   <button type="button" onclick="toggleGuessReaction('${escapeHTML(lot.id)}', '${escapeHTML(guessKey)}', 'agree')"
-                    class="px-2 py-0.5 rounded-full text-[11px] border transition ${
+                    class="min-h-[32px] px-2.5 py-1 rounded-full text-[11px] border transition tabular-nums ${
                       iAgreed
                         ? "bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold"
                         : "bg-white/5 border-white/10 text-amber-100/75 hover:bg-white/10"
@@ -1117,44 +1484,43 @@ function renderPublicLots() {
 
           <div class="grid grid-cols-4 gap-1.5">
             <button type="button" onclick="toggleInterest('${escapeHTML(lot.id)}')"
-              class="py-2 px-1.5 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1 ${
+              class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 isFav
                   ? "gold-btn border-transparent text-[#240406]"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span>🔥</span>
-              <span>${interested.length}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums">🔥 ${interested.length}</span>
+              <span class="text-[10px] leading-none font-semibold ${isFav ? "opacity-90" : "text-amber-200/75"}">De olho</span>
             </button>
 
             <button type="button" onclick="toggleVote('${escapeHTML(lot.id)}', 'treasure')"
-              class="py-2 px-1.5 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1 ${
+              class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 votedTreasure
-                  ? "bg-cyan-500/25 border-cyan-400 text-cyan-200"
+                  ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span>💎</span>
-              <span>${treasureCount}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums">💎 ${treasureCount}</span>
+              <span class="text-[10px] leading-none font-semibold ${votedTreasure ? "text-cyan-200" : "text-amber-200/75"}">Tesouro</span>
             </button>
 
             <button type="button" onclick="toggleVote('${escapeHTML(lot.id)}', 'trap')"
-              class="py-2 px-1.5 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1 ${
+              class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 votedTrap
-                  ? "bg-rose-500/25 border-rose-400 text-rose-200"
+                  ? "bg-rose-500/25 border-rose-400 text-rose-100"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span>💣</span>
-              <span>${trapCount}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums">💣 ${trapCount}</span>
+              <span class="text-[10px] leading-none font-semibold ${votedTrap ? "text-rose-200" : "text-amber-200/75"}">Cilada</span>
             </button>
 
             <button type="button" onclick="toggleComments('${escapeHTML(lot.id)}')"
-              class="py-2 px-1.5 rounded-xl text-[11px] font-bold border transition flex items-center justify-center gap-1 ${
+              class="min-h-[48px] py-1.5 px-1 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 active:scale-[0.98] ${
                 isOpen
                   ? "bg-[#e5b94c]/20 border-[#e5b94c] text-[#f5d77f]"
                   : "bg-black/45 border-white/15 text-amber-100 hover:bg-white/10"
               }">
-              <span>💬</span>
-              <span>${guesses.length}</span>
-              <span class="text-[9px]">${isOpen ? "▲" : "▼"}</span>
+              <span class="text-xs font-extrabold leading-none tabular-nums">💬 ${guesses.length}</span>
+              <span class="text-[10px] leading-none font-semibold ${isOpen ? "text-[#f5d77f]" : "text-amber-200/75"}">Palpites ${isOpen ? "▲" : "▼"}</span>
             </button>
           </div>
 
@@ -1167,7 +1533,7 @@ function renderPublicLots() {
           ${
             !isOpen && lastGuess
               ? `<button type="button" onclick="toggleComments('${escapeHTML(lot.id)}')"
-                  class="w-full text-left text-[11px] text-amber-200/80 bg-black/30 hover:bg-black/45 px-2.5 py-1.5 rounded-lg border border-white/10 truncate transition">
+                  class="w-full text-left text-xs text-amber-200/85 bg-black/30 hover:bg-black/45 px-3 py-2 rounded-xl border border-white/10 truncate transition">
                   💬 <strong>${escapeHTML(getParticipantDisplayName(lastGuess))}:</strong> ${escapeHTML(lastGuess.text)}
                 </button>`
               : ""
@@ -1179,14 +1545,14 @@ function renderPublicLots() {
                   <div class="space-y-2 max-h-60 overflow-y-auto">
                     ${
                       guessesListHTML ||
-                      `<p class="text-[11px] text-amber-200/60 text-center py-1">Nenhum palpite ainda. Seja o primeiro a chutar!</p>`
+                      `<p class="text-xs text-amber-200/65 text-center py-1">Nenhum palpite ainda. Seja o primeiro a chutar!</p>`
                     }
                   </div>
                   <form onsubmit="addGuess(event, '${escapeHTML(lot.id)}')" class="flex gap-1.5">
                     <input id="guessInput_${escapeHTML(lot.id)}" type="text" maxlength="140" required
                       placeholder="Qual é o seu palpite para esta caixa?"
-                      class="flex-1 min-w-0 bg-black/55 border border-white/20 rounded-xl px-3 py-2 text-xs text-white placeholder-amber-200/40" />
-                    <button type="submit" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold gold-btn">
+                      class="flex-1 min-w-0 min-h-[42px] bg-black/55 border border-white/20 focus:border-[#e5b94c] focus:outline-none rounded-xl px-3 py-2 text-sm text-white placeholder-amber-200/40" />
+                    <button type="submit" class="shrink-0 min-h-[42px] px-4 py-2 rounded-xl text-xs font-extrabold gold-btn">
                       Chutar
                     </button>
                   </form>
@@ -1230,9 +1596,13 @@ function renderPublicLots() {
 
 function renderPublicParticipants() {
   const listEl = document.getElementById("publicParticipantsList");
+  const countEl = document.getElementById("publicParticipantsCount");
   if (!listEl) return;
 
   const participants = store.state.participants || [];
+  if (countEl) {
+    countEl.textContent = `${participants.length} ${participants.length === 1 ? "pessoa" : "pessoas"}`;
+  }
   if (participants.length === 0) {
     listEl.innerHTML = `<p class="text-xs text-amber-200/70 py-3">Nenhum participante cadastrado ainda.</p>`;
     return;
@@ -1240,16 +1610,16 @@ function renderPublicParticipants() {
 
   listEl.innerHTML = participants
     .map(p => {
-      const badge = p.isAuctioneer
-        ? `<span class="px-2 py-0.5 rounded-full bg-[#e5b94c]/20 border border-[#e5b94c]/50 text-[11px] font-bold text-[#f5d77f]">👑 Leiloeira</span>`
+      const statusText = p.isAuctioneer
+        ? `<span class="text-xs font-bold text-[#f5d77f]">👑 Leiloeira</span>`
         : p.paid
-          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">✅ Confirmado</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-semibold text-amber-200">⏳ Aguardando</span>`;
+          ? `<span class="text-xs font-semibold text-emerald-300">✅ Confirmado</span>`
+          : `<span class="text-xs font-medium text-amber-200/75">⏳ Aguardando</span>`;
 
       return `
         <div class="py-2.5 flex items-center justify-between gap-2">
           <span class="text-xs sm:text-sm font-semibold text-white">${escapeHTML(p.name)}</span>
-          ${badge}
+          ${statusText}
         </div>
       `;
     })
@@ -1261,11 +1631,13 @@ export function renderPublicAll() {
   updateLatestActivityBanner();
   renderRevealedBanner();
   renderPublicLots();
+  renderPublicMural();
   renderPublicParticipants();
   if (!document.getElementById("podiumModal")?.classList.contains("hidden")) {
     renderPodiumModal();
   }
   checkDeepLinkAction();
+  checkWelcomeIdentityPrompt(suppressAutoPollThisVisit);
   checkAutoOpenPoll();
   syncHeroDockState();
   syncFooterDockState();

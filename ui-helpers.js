@@ -54,9 +54,7 @@ function getOrCreateToastContainer() {
       "fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] flex flex-col-reverse items-center gap-2 w-[92vw] max-w-md pointer-events-none transition-all duration-200";
     document.body.appendChild(container);
   }
-  const footerRow = document.getElementById("footerDockRow");
-  const hasTwoFooterRows = footerRow && !footerRow.classList.contains("hidden");
-  container.style.bottom = hasTwoFooterRows ? "112px" : "76px";
+  container.style.bottom = "74px";
   return container;
 }
 
@@ -373,7 +371,6 @@ const MANAGED_MODAL_IDS = [
   "participantRemovalModal",
   "adminModal",
   "pollModal",
-  "phraseModal",
   "podiumModal",
   "quickIdentityModal"
 ];
@@ -387,7 +384,6 @@ function closeManagedModalById(id) {
     participantRemovalModal: "closeParticipantRemovalModal",
     adminModal: "closeAdminModal",
     pollModal: "closePollModal",
-    phraseModal: "closePhraseModal",
     podiumModal: "closePodiumModal",
     quickIdentityModal: "closeQuickIdentityModal"
   };
@@ -596,107 +592,17 @@ function resetSlideTimer() {
   slideTimer = setInterval(() => goToSlide(currentSlide + 1), 5000);
 }
 
-function updateStickyCssOffsets(isDocked) {
-  const topHeader = document.getElementById("siteTopHeader");
-  const topBar = document.getElementById("siteTopBar");
-  const adminHeader = document.getElementById("adminMasterHeader");
-  const hTopBar = (topBar && topBar.offsetHeight) || 50;
-  const hHeader = (topHeader && topHeader.offsetHeight) || hTopBar;
-  const hAdmin = (adminHeader && adminHeader.offsetHeight) || 104;
-  const dockedHeroH = isDocked ? 52 : 0;
-
-  document.body.dataset.heroDocked = isDocked ? "1" : "0";
-  document.documentElement.style.setProperty("--admin-sticky-top", `${hTopBar + hAdmin + 16}px`);
-  document.documentElement.style.setProperty("--vitrine-filter-top", `${hHeader + dockedHeroH}px`);
-}
-
 export function syncHeroDockState() {
-  const outerSlot = document.getElementById("heroOuterSlot");
-  const carousel = document.getElementById("heroCarousel");
-  const topHeader = document.getElementById("siteTopHeader");
-  const expTop = document.getElementById("heroExpandedTopBar");
-  const expBottom = document.getElementById("heroExpandedBottom");
-  const dockedBar = document.getElementById("heroDockedBar");
-  const overlayGrad = document.getElementById("heroOverlayGradient");
-  if (!outerSlot || !carousel) return;
-
-  const headerBottom = (topHeader && topHeader.offsetHeight) || 50;
-  const slotRect = outerSlot.getBoundingClientRect();
-  const shouldDock =
-    store.currentMainView === "public" && slotRect.bottom <= headerBottom + 52;
-
-  store.isHeroDocked = shouldDock;
-  updateStickyCssOffsets(shouldDock);
-
-  if (shouldDock) {
-    carousel.style.position = "fixed";
-    carousel.style.top = `${headerBottom}px`;
-    carousel.style.left = `${slotRect.left}px`;
-    carousel.style.width = `${slotRect.width}px`;
-    carousel.style.height = "52px";
-    carousel.style.zIndex = "25";
-    carousel.classList.remove("rounded-2xl");
-    carousel.classList.add("rounded-b-xl", "rounded-t-none");
-
-    if (overlayGrad) overlayGrad.style.opacity = "0.25";
-    if (expTop) expTop.classList.add("hidden");
-    if (expBottom) expBottom.classList.add("hidden");
-    if (dockedBar) dockedBar.classList.remove("hidden");
-  } else {
-    carousel.style.position = "";
-    carousel.style.top = "";
-    carousel.style.left = "";
-    carousel.style.width = "";
-    carousel.style.height = "";
-    carousel.style.zIndex = "";
-    carousel.classList.add("rounded-2xl");
-    carousel.classList.remove("rounded-b-xl", "rounded-t-none");
-
-    if (overlayGrad) overlayGrad.style.opacity = "1";
-    if (expTop) expTop.classList.remove("hidden");
-    if (expBottom) expBottom.classList.remove("hidden");
-    if (dockedBar) dockedBar.classList.add("hidden");
-  }
-
+  store.isHeroDocked = false;
   syncHeroNavArrows();
   syncFooterDockState();
 }
 
 export function syncFooterDockState() {
   const footer = document.getElementById("publicBottomFooter");
-  const dockRow = document.getElementById("footerDockRow");
-  const cdCard = document.getElementById("countdownCard");
-  const idCard = document.getElementById("identityCard");
-  const cdPill = document.getElementById("footerCountdownPill");
-  const userPill = document.getElementById("footerUserPill");
-  const topHeader = document.getElementById("siteTopHeader");
-  if (!footer || !dockRow) return;
-
+  if (!footer) return;
   const isPublic = store.currentMainView === "public";
   footer.classList.toggle("hidden", !isPublic);
-  if (!isPublic) return;
-
-  const topObstacle = ((topHeader && topHeader.offsetHeight) || 50) + (store.isHeroDocked ? 52 : 0);
-
-  let showCdPill = false;
-  if (cdCard && cdPill && !cdCard.classList.contains("hidden")) {
-    const cdRect = cdCard.getBoundingClientRect();
-    showCdPill = cdRect.bottom <= topObstacle + 10;
-    cdPill.classList.toggle("hidden", !showCdPill);
-  } else if (cdPill) {
-    cdPill.classList.add("hidden");
-  }
-
-  let showUserPill = false;
-  if (idCard && userPill && !idCard.classList.contains("hidden")) {
-    const idRect = idCard.getBoundingClientRect();
-    showUserPill = idRect.bottom <= topObstacle + 10;
-    userPill.classList.toggle("hidden", !showUserPill);
-  } else if (userPill) {
-    userPill.classList.add("hidden");
-  }
-
-  dockRow.classList.toggle("hidden", !(showCdPill || showUserPill));
 }
 
 export function initHeroCarousel() {
@@ -713,26 +619,13 @@ export function initHeroCarousel() {
   }, { passive: true });
 
   el.addEventListener("touchend", e => {
-    if (!e.changedTouches || !e.changedTouches[0] || store.isHeroDocked) return;
+    if (!e.changedTouches || !e.changedTouches[0]) return;
     const diffX = e.changedTouches[0].clientX - startX;
     const diffY = e.changedTouches[0].clientY - startY;
     if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
       goToSlide(diffX < 0 ? currentSlide + 1 : currentSlide - 1);
     }
   }, { passive: true });
-
-  const handleScrollOrResize = () => {
-    syncHeroDockState();
-  };
-
-  window.addEventListener("scroll", handleScrollOrResize, { passive: true });
-  window.addEventListener("resize", handleScrollOrResize, { passive: true });
-
-  const topHeader = document.getElementById("siteTopHeader");
-  if (topHeader && window.ResizeObserver) {
-    const ro = new ResizeObserver(handleScrollOrResize);
-    ro.observe(topHeader);
-  }
 
   rebuildHeroDots();
   syncHeroDockState();
@@ -760,15 +653,13 @@ let phraseTickerTimer = null;
 export function updatePhraseDisplay(animate = false) {
   const approved = getApprovedFamilyPhrases();
   const heroEl = document.getElementById("heroPhraseText");
-  const dockedEl = document.getElementById("heroDockedPhraseText");
   const tvEl = document.getElementById("tvPhraseText");
-  const targets = [heroEl, dockedEl, tvEl].filter(Boolean);
+  const targets = [heroEl, tvEl].filter(Boolean);
   if (!targets.length) return;
 
   const applyText = () => {
     if (approved.length === 0) {
-      if (heroEl) heroEl.textContent = "Envie sua frase para aparecer aqui e no telão do leilão!";
-      if (dockedEl) dockedEl.textContent = "Leilão de Natal 2026 • Quem dá mais?";
+      if (heroEl) heroEl.textContent = "Toque aqui ou em Telão para mandar seu recado!";
       if (tvEl) tvEl.textContent = "Quem vai arrematar o maior tesouro da noite?";
       return;
     }
@@ -996,24 +887,76 @@ export async function saveCountdownSettings() {
 }
 
 // =========================================================================
-// 7. CRACHÁ DE IDENTIDADE & MODAL RÁPIDO NA ZONA DO POLEGAR
+// 7. IDENTIDADE EM 1 TOQUE, CRACHÁ NO TOPO & FOLHA DE BOAS-VINDAS
 // =========================================================================
+const WELCOME_DISMISSED_KEY = "leilao_natal_2026_welcome_dismissed";
 let pendingIdentityAction = null;
 let afterIdentityRenderCallback = null;
+let welcomePromptShownThisBoot = false;
+let quickIdentityFilter = "";
 
 export function registerIdentityRenderCallback(cb) {
   afterIdentityRenderCallback = cb;
 }
 
-export function syncIdentityUI(participants = store.state.participants || []) {
-  const pickerEl = document.getElementById("identityPicker");
-  const badgeEl = document.getElementById("identityBadge");
-  const sel = document.getElementById("currentUserSelect");
-  const quickSel = document.getElementById("quickIdentitySelect");
-  const footerUserPill = document.getElementById("footerUserPill");
-  const footerUserText = document.getElementById("footerUserText");
-  if (!pickerEl || !badgeEl || !sel) return;
+export function renderQuickIdentityGrid(filterText = quickIdentityFilter) {
+  const grid = document.getElementById("quickIdentityGrid");
+  const searchInput = document.getElementById("quickIdentitySearch");
+  if (!grid) return;
 
+  quickIdentityFilter = String(filterText || "");
+  const participants = store.state.participants || [];
+
+  if (searchInput) {
+    searchInput.classList.toggle("hidden", participants.length <= 10);
+  }
+
+  const q = quickIdentityFilter.trim().toLowerCase();
+  const filtered = q
+    ? participants.filter(p => String(p.name || "").toLowerCase().includes(q))
+    : participants;
+
+  if (participants.length === 0) {
+    grid.innerHTML = `
+      <p class="col-span-2 text-center text-xs text-amber-200/75 py-4">
+        Ainda não há participantes cadastrados pela Leiloeira.
+      </p>
+    `;
+    return;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <p class="col-span-2 text-center text-xs text-amber-200/75 py-4">
+        Nenhum nome encontrado para “${escapeHTML(quickIdentityFilter)}”.
+      </p>
+    `;
+    return;
+  }
+
+  grid.innerHTML = filtered
+    .map(p => {
+      const selected = p.id === store.currentUserId;
+      return `
+        <button type="button" onclick="selectQuickIdentity('${escapeHTML(p.id)}')"
+          class="min-h-[46px] px-3 py-2.5 rounded-xl text-left text-xs sm:text-sm font-bold border transition flex items-center justify-between gap-1.5 active:scale-[0.98] ${
+            selected
+              ? "gold-btn border-transparent text-[#240406]"
+              : "bg-black/45 hover:bg-white/10 border-white/15 text-amber-50"
+          }">
+          <span class="truncate">${escapeHTML(p.name)}</span>
+          ${selected ? `<span class="shrink-0 text-xs">✓</span>` : ""}
+        </button>
+      `;
+    })
+    .join("");
+}
+
+export function filterQuickIdentityGrid(val) {
+  renderQuickIdentityGrid(val);
+}
+
+export function syncIdentityUI(participants = store.state.participants || []) {
   if (!store.currentUserId && store.pendingLegacyUserName && participants.length > 0) {
     const matched = participants.find(
       p => p.name.toLowerCase() === store.pendingLegacyUserName.toLowerCase()
@@ -1025,18 +968,6 @@ export function syncIdentityUI(participants = store.state.participants || []) {
     }
   }
 
-  const optionsHTML =
-    `<option value="">-- Escolha seu nome --</option>` +
-    participants
-      .map(
-        p =>
-          `<option value="${escapeHTML(p.id)}" ${p.id === store.currentUserId ? "selected" : ""}>${escapeHTML(p.name)}</option>`
-      )
-      .join("");
-
-  sel.innerHTML = optionsHTML;
-  if (quickSel) quickSel.innerHTML = optionsHTML;
-
   const me = getCurrentParticipant();
   const favCount = me
     ? (store.state.lots || []).filter(
@@ -1044,32 +975,41 @@ export function syncIdentityUI(participants = store.state.participants || []) {
       ).length
     : 0;
 
-  if (me && !store.isChangingUser) {
-    const badgeNameEl = document.getElementById("badgeUserName");
-    if (badgeNameEl) badgeNameEl.textContent = me.name;
-
-    const favCountEl = document.getElementById("badgeFavoritesCount");
-    if (favCountEl) {
-      favCountEl.textContent = `• ⭐ ${favCount}/3 De Olho`;
+  // Chip compacto de identidade no cabeçalho superior
+  const headerChip = document.getElementById("headerUserChip");
+  const headerText = document.getElementById("headerUserText");
+  if (headerChip && headerText) {
+    if (me) {
+      const firstName = String(me.name || "").trim().split(/\s+/)[0] || me.name;
+      headerText.innerHTML = `${escapeHTML(firstName)}<span class="hidden sm:inline text-amber-200/75 font-semibold"> · ⭐ ${favCount}/3</span>`;
+      headerChip.title = `${me.name} · ⭐ ${favCount}/3 De Olho (toque para trocar)`;
+      headerChip.classList.remove("border-amber-400", "bg-[#e5b94c]/20");
+      headerChip.classList.add("border-[#e5b94c]/45", "bg-black/45");
+    } else {
+      headerText.textContent = "Entrar";
+      headerChip.title = "Toque para escolher seu nome";
+      headerChip.classList.add("border-amber-400", "bg-[#e5b94c]/20");
+      headerChip.classList.remove("border-[#e5b94c]/45", "bg-black/45");
     }
-
-    pickerEl.classList.add("hidden");
-    badgeEl.classList.remove("hidden");
-  } else {
-    badgeEl.classList.add("hidden");
-    pickerEl.classList.remove("hidden");
   }
 
-  if (footerUserText && footerUserPill) {
+  // Indicação do autor na aba Mural do Telão
+  const muralAuthorInfo = document.getElementById("muralAuthorInfo");
+  const muralAuthorBtn = document.getElementById("muralAuthorBtn");
+  if (muralAuthorInfo && muralAuthorBtn) {
     if (me) {
-      footerUserText.textContent = `${me.name} • ⭐ ${favCount}/3`;
-      footerUserPill.classList.remove("border-amber-400", "text-[#f5d77f]", "animate-pulse");
-      footerUserPill.classList.add("border-[#e5b94c]/45", "text-amber-100");
+      muralAuthorInfo.innerHTML = `👤 Assinando como <strong class="text-[#f5d77f]">${escapeHTML(me.name)}</strong>`;
+      muralAuthorBtn.textContent = "Trocar";
     } else {
-      footerUserText.textContent = "Escolher nome";
-      footerUserPill.classList.add("border-amber-400", "text-[#f5d77f]", "animate-pulse");
-      footerUserPill.classList.remove("border-[#e5b94c]/45", "text-amber-100");
+      muralAuthorInfo.textContent = "👤 Escolha seu nome para assinar o recado";
+      muralAuthorBtn.textContent = "Escolher nome";
     }
+  }
+
+  // Atualiza grade da folha de identidade se ela estiver aberta
+  const modal = document.getElementById("quickIdentityModal");
+  if (modal && !modal.classList.contains("hidden")) {
+    renderQuickIdentityGrid(quickIdentityFilter);
   }
 
   syncFooterDockState();
@@ -1093,58 +1033,105 @@ export function setCurrentUser(participantId, onAfterChange) {
 }
 
 export function changeCurrentUser() {
-  store.isChangingUser = true;
-  syncIdentityUI();
-  const sel = document.getElementById("currentUserSelect");
-  if (sel) sel.focus();
+  openQuickIdentityModal("Toque no seu nome para trocar de participante:");
 }
 
-export function openQuickIdentityModal(reasonText = "") {
+export function openQuickIdentityModal(reasonText = "", options = {}) {
   const modal = document.getElementById("quickIdentityModal");
+  const kickerEl = document.getElementById("quickIdentityKicker");
+  const titleEl = document.getElementById("quickIdentityTitle");
   const reasonEl = document.getElementById("quickIdentityReason");
-  const quickSel = document.getElementById("quickIdentitySelect");
+  const skipBtn = document.getElementById("quickIdentitySkipBtn");
+  const searchInput = document.getElementById("quickIdentitySearch");
   if (!modal) return;
 
-  syncIdentityUI();
+  const isWelcome = Boolean(options.welcomeMode);
+  const me = getCurrentParticipant();
+
+  if (kickerEl) {
+    kickerEl.textContent = isWelcome ? "🎄 Boas-vindas ao Leilão" : "👤 Identificação Rápida";
+  }
+  if (titleEl) {
+    titleEl.textContent = isWelcome
+      ? "Quem é você?"
+      : me
+        ? "Trocar participante"
+        : "Escolha seu nome";
+  }
   if (reasonEl) {
     reasonEl.textContent =
-      reasonText || "Selecione ou troque seu nome abaixo para participar:";
+      reasonText ||
+      (isWelcome
+        ? "Toque no seu nome para marcar favoritos, votar, dar palpites e mandar recados pro telão:"
+        : "Toque no seu nome abaixo para participar:");
   }
-  if (quickSel) {
-    quickSel.value = store.currentUserId || "";
+  if (skipBtn) {
+    skipBtn.textContent = isWelcome ? "Só espiar por enquanto" : "Fechar";
   }
+  if (searchInput) {
+    searchInput.value = "";
+  }
+
+  quickIdentityFilter = "";
+  renderQuickIdentityGrid("");
   modal.classList.remove("hidden");
-  setTimeout(() => {
-    if (quickSel) quickSel.focus();
-  }, 60);
+}
+
+export function selectQuickIdentity(participantId) {
+  if (!participantId) return;
+
+  const participants = store.state.participants || [];
+  const chosen = participants.find(p => p.id === participantId);
+  const actionToRun = pendingIdentityAction;
+  pendingIdentityAction = null;
+
+  sessionStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+  const modal = document.getElementById("quickIdentityModal");
+  if (modal) modal.classList.add("hidden");
+
+  setCurrentUser(participantId);
+
+  if (chosen && !actionToRun) {
+    showToast(`Olá, ${chosen.name}! Tudo pronto para brincar!`, "success", 2400);
+  }
+
+  if (typeof actionToRun === "function") {
+    setTimeout(() => actionToRun(), 60);
+  }
+}
+
+export function dismissWelcomeIdentity() {
+  sessionStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+  closeQuickIdentityModal();
 }
 
 export function closeQuickIdentityModal() {
   const modal = document.getElementById("quickIdentityModal");
   if (modal) modal.classList.add("hidden");
+  sessionStorage.setItem(WELCOME_DISMISSED_KEY, "1");
   pendingIdentityAction = null;
 }
 
 export function confirmQuickIdentity(e) {
-  e.preventDefault();
-  const quickSel = document.getElementById("quickIdentitySelect");
-  const chosenId = quickSel ? quickSel.value : "";
-  if (!chosenId) {
-    showToast("Selecione seu nome na lista antes de confirmar!", "warning");
-    return;
-  }
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
+  closeQuickIdentityModal();
+}
 
-  const actionToRun = pendingIdentityAction;
-  pendingIdentityAction = null;
+export function isWelcomePromptPending() {
+  if (store.currentMainView !== "public") return false;
+  if (getCurrentParticipant()) return false;
+  if (sessionStorage.getItem(WELCOME_DISMISSED_KEY)) return false;
+  return (store.state.participants || []).length > 0;
+}
 
-  const modal = document.getElementById("quickIdentityModal");
-  if (modal) modal.classList.add("hidden");
+export function checkWelcomeIdentityPrompt(suppressed = false) {
+  if (welcomePromptShownThisBoot || suppressed) return false;
+  if (!isWelcomePromptPending()) return false;
+  if (isAnyAppModalOpen()) return false;
 
-  setCurrentUser(chosenId);
-
-  if (typeof actionToRun === "function") {
-    setTimeout(() => actionToRun(), 60);
-  }
+  welcomePromptShownThisBoot = true;
+  openQuickIdentityModal("", { welcomeMode: true });
+  return true;
 }
 
 export function requireParticipant(reasonText, onConfirmed) {
@@ -1152,6 +1139,6 @@ export function requireParticipant(reasonText, onConfirmed) {
   if (me) return true;
 
   pendingIdentityAction = typeof onConfirmed === "function" ? onConfirmed : null;
-  openQuickIdentityModal(reasonText);
+  openQuickIdentityModal(reasonText, { welcomeMode: false });
   return false;
 }

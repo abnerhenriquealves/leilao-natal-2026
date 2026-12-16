@@ -4,7 +4,11 @@
 import {
   store,
   startSync,
-  getApprovedFamilyPhrases
+  getApprovedFamilyPhrases,
+  getTvRotatingPhrases,
+  PHRASE_MOODS,
+  countPhraseReactions,
+  getTopHitPhraseId
 } from "./firebase-store.js?v=20261207";
 import {
   loadMediaManifest,
@@ -22,8 +26,10 @@ import {
   nextJingleTrack,
   setBgmVolume,
   setSfxVolume,
+  setChimeVolume,
   setBgmMuted,
   setSfxMuted,
+  setChimeMuted,
   isBgmMuted,
   applyAudioScene,
   saveAudioScenePreset,
@@ -32,7 +38,8 @@ import {
   playTreasureSound,
   playTrapSound,
   playGavelSound,
-  playFanfareSound
+  playFanfareSound,
+  playPhraseChimeSound
 } from "./sounds.js?v=20261207";
 
 const TV_CHANNEL_NAME = "leilao_natal_tv_channel_v1";
@@ -65,8 +72,10 @@ let tvSettings = {
   showQrCode: true,
   bgmMuted: false,
   sfxMuted: false,
+  chimeMuted: false,
   bgmVolume: 0.30,
-  sfxVolume: 0.85
+  sfxVolume: 0.85,
+  chimeVolume: 0.55
 };
 
 let tvAudioUnlocked = false;
@@ -76,6 +85,7 @@ let phraseRotationIndex = 0;
 let phraseShowTimer = null;
 let phraseGapTimer = null;
 let isPhraseShowing = false;
+let currentDisplayedPhraseId = null;
 let knownApprovedIds = new Set();
 let initialPhrasesLoaded = false;
 
@@ -628,6 +638,10 @@ function applyTvSettings(incoming) {
     setSfxVolume(tvSettings.sfxVolume);
   }
   setSfxMuted(Boolean(tvSettings.sfxMuted));
+  if (typeof tvSettings.chimeVolume === "number") {
+    setChimeVolume(tvSettings.chimeVolume);
+  }
+  setChimeMuted(Boolean(tvSettings.chimeMuted));
 
   if (tvSettings.audioOutputMode === "controller") {
     pauseJingle();
@@ -701,6 +715,13 @@ function handleIncomingCommand(cmd) {
       }
       break;
 
+    case "chime_volume":
+      if (typeof cmd.volume === "number") {
+        tvSettings.chimeVolume = cmd.volume;
+        setChimeVolume(cmd.volume);
+      }
+      break;
+
     case "bgm_mute":
       tvSettings.bgmMuted = Boolean(cmd.muted);
       setBgmMuted(tvSettings.bgmMuted);
@@ -718,16 +739,33 @@ function handleIncomingCommand(cmd) {
       updateAudioUnlockButtonUI();
       break;
 
+    case "chime_mute":
+      tvSettings.chimeMuted = Boolean(cmd.muted);
+      setChimeMuted(tvSettings.chimeMuted);
+      break;
+
+    case "chime_test":
+      if (typeof cmd.volume === "number") {
+        tvSettings.chimeVolume = cmd.volume;
+        setChimeVolume(cmd.volume);
+      }
+      if (playOnTv && !tvSettings.chimeMuted && tvAudioUnlocked) {
+        playPhraseChimeSound({ force: true });
+      }
+      break;
+
     case "audio_scene":
       if (typeof cmd.bgmVolume === "number") tvSettings.bgmVolume = cmd.bgmVolume;
       if (typeof cmd.sfxVolume === "number") tvSettings.sfxVolume = cmd.sfxVolume;
+      if (typeof cmd.chimeVolume === "number") tvSettings.chimeVolume = cmd.chimeVolume;
       if (cmd.scene === "auction" || cmd.scene === "party") {
-        saveAudioScenePreset(cmd.scene, tvSettings.bgmVolume, tvSettings.sfxVolume);
+        saveAudioScenePreset(cmd.scene, tvSettings.bgmVolume, tvSettings.sfxVolume, tvSettings.chimeVolume);
         if (playOnTv) {
-          applyAudioScene(cmd.scene, cmd.fadeMs || 800);
+          applyAudioScene(cmd.scene, cmd.fadeMs || 950);
         } else {
           setBgmVolume(tvSettings.bgmVolume);
           setSfxVolume(tvSettings.sfxVolume);
+          setChimeVolume(tvSettings.chimeVolume);
         }
       }
       break;
@@ -757,13 +795,26 @@ function getPhraseTiming() {
 function hidePhraseCard() {
   const card = document.getElementById("tvPhraseCard");
   const tagEl = document.getElementById("tvPhraseSpotlightTag");
+  const crownEl = document.getElementById("tvPhraseCrownTag");
   if (card) {
-    card.classList.remove("is-visible", "is-spotlight");
+    card.classList.remove(
+      "is-visible",
+      "is-spotlight",
+      "is-top-hit",
+      "mood-resenha",
+      "mood-provocacao",
+      "mood-cilada",
+      "mood-natal"
+    );
   }
   if (tagEl) {
     tagEl.classList.add("hidden");
   }
+  if (crownEl) {
+    crownEl.classList.add("hidden");
+  }
   isPhraseShowing = false;
+  currentDisplayedPhraseId = null;
 }
 
 function showPhraseCard(phraseObj, isSpotlight = false) {
@@ -771,18 +822,59 @@ function showPhraseCard(phraseObj, isSpotlight = false) {
   const textEl = document.getElementById("tvPhraseText");
   const authorEl = document.getElementById("tvPhraseAuthor");
   const tagEl = document.getElementById("tvPhraseSpotlightTag");
+  const crownEl = document.getElementById("tvPhraseCrownTag");
+  const emojiEl = document.getElementById("tvPhraseMoodEmoji");
+  const rxEl = document.getElementById("tvPhraseReactionsRow");
   if (!card || !textEl || !authorEl || !phraseObj) return;
 
-  textEl.textContent = `“${phraseObj.text}”`;
-  authorEl.textContent = phraseObj.authorName ? `— ${phraseObj.authorName}` : "— Família";
+  // Enriquece com os dados mais recentes da lista (reações e clima)
+  const storedMatch = phraseObj.id
+    ? (store.state?.familyPhrases || []).find(p => p && p.id === phraseObj.id)
+    : null;
+  const fullPhrase = storedMatch ? { ...phraseObj, ...storedMatch } : phraseObj;
 
+  const moodId = PHRASE_MOODS[fullPhrase.mood] ? fullPhrase.mood : "resenha";
+  const moodMeta = PHRASE_MOODS[moodId];
+  const topHitId = getTopHitPhraseId(store.state?.familyPhrases || []);
+  const isTopHit = Boolean(topHitId && fullPhrase.id && fullPhrase.id === topHitId);
+  const rx = countPhraseReactions(fullPhrase);
+
+  textEl.textContent = `“${fullPhrase.text}”`;
+  authorEl.textContent = fullPhrase.authorName ? `— ${fullPhrase.authorName}` : "— Família";
+
+  if (emojiEl) {
+    emojiEl.textContent = moodMeta.emoji;
+  }
+
+  card.classList.remove("mood-resenha", "mood-provocacao", "mood-cilada", "mood-natal");
+  card.classList.add(`mood-${moodId}`);
   card.classList.toggle("is-spotlight", Boolean(isSpotlight));
+  card.classList.toggle("is-top-hit", isTopHit);
+
   if (tagEl) {
     tagEl.classList.toggle("hidden", !isSpotlight);
+  }
+  if (crownEl) {
+    crownEl.classList.toggle("hidden", !isTopHit);
+  }
+  if (rxEl) {
+    if (rx.total > 0) {
+      rxEl.textContent = [
+        rx.laugh ? `😂 ${rx.laugh}` : "",
+        rx.fire ? `🔥 ${rx.fire}` : "",
+        rx.heart ? `❤️ ${rx.heart}` : ""
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      rxEl.classList.remove("hidden");
+    } else {
+      rxEl.classList.add("hidden");
+    }
   }
 
   card.classList.add("is-visible");
   isPhraseShowing = true;
+  currentDisplayedPhraseId = fullPhrase.id || phraseObj.id || null;
 
   const { displayMs, gapMs } = getPhraseTiming();
 
@@ -805,16 +897,46 @@ function showPhraseImmediately(phraseObj) {
     clearTimeout(phraseGapTimer);
     phraseGapTimer = null;
   }
+  if (tvSettings.audioOutputMode === "tv" && !tvSettings.chimeMuted && tvAudioUnlocked) {
+    playPhraseChimeSound();
+  }
   showPhraseCard(phraseObj, true);
+}
+
+function syncTvQrPrompter(state) {
+  const isAuto = Boolean(state && state.autoApprovePhrases);
+  const theme = String((state && state.phrasePromptTheme) || "").trim();
+
+  const livePill = document.getElementById("tvQrLivePill");
+  const subtitleEl = document.getElementById("tvQrSubtitle");
+  const themeBox = document.getElementById("tvQrThemeBox");
+  const themeText = document.getElementById("tvQrThemeText");
+
+  if (livePill) {
+    livePill.classList.toggle("hidden", !isAuto);
+  }
+  if (subtitleEl) {
+    subtitleEl.textContent = isAuto
+      ? "Ao vivo: seu recado aparece na TV na hora!"
+      : "e mande sua frase ao vivo para o telão!";
+  }
+  if (themeBox && themeText) {
+    if (theme) {
+      themeText.textContent = theme;
+      themeBox.classList.remove("hidden");
+    } else {
+      themeBox.classList.add("hidden");
+    }
+  }
 }
 
 function scheduleNextApprovedPhrase() {
   if (isPhraseShowing) return;
-  const approved = getApprovedFamilyPhrases(store.state);
-  if (approved.length === 0) return;
+  const rotating = getTvRotatingPhrases(store.state);
+  if (rotating.length === 0) return;
 
-  const phrase = approved[phraseRotationIndex % approved.length];
-  phraseRotationIndex = (phraseRotationIndex + 1) % approved.length;
+  const phrase = rotating[phraseRotationIndex % rotating.length];
+  phraseRotationIndex = (phraseRotationIndex + 1) % rotating.length;
   showPhraseCard(phrase, false);
 }
 
@@ -822,9 +944,31 @@ function syncApprovedPhrases(state) {
   const approved = getApprovedFamilyPhrases(state);
   const currentIds = new Set(approved.map((p) => p.id));
 
+  // Remoção instantânea: se a frase atualmente na tela foi apagada pela Leiloeira, oculta imediatamente
+  if (isPhraseShowing && currentDisplayedPhraseId && !currentIds.has(currentDisplayedPhraseId)) {
+    if (phraseShowTimer) {
+      clearTimeout(phraseShowTimer);
+      phraseShowTimer = null;
+    }
+    if (phraseGapTimer) {
+      clearTimeout(phraseGapTimer);
+      phraseGapTimer = null;
+    }
+    hidePhraseCard();
+    knownApprovedIds = currentIds;
+    if (approved.length > 0) {
+      phraseGapTimer = setTimeout(() => {
+        phraseGapTimer = null;
+        scheduleNextApprovedPhrase();
+      }, 300);
+    }
+    return;
+  }
+
   const spot = state.tvSpotlightPhrase;
+  const spotStillValid = Boolean(spot && (!spot.id || currentIds.has(spot.id)));
   if (
-    spot &&
+    spotStillValid &&
     spot.triggeredAt &&
     spot.triggeredAt > lastSpotlightTimestamp &&
     spot.triggeredAt >= bootTimestamp - 5000
@@ -938,6 +1082,7 @@ function setupChannels() {
       handleIncomingCommand(state.tvCommand);
     }
     updateCountdownVisibility();
+    syncTvQrPrompter(state);
     syncApprovedPhrases(state);
     checkCrowdActivity(state);
   });

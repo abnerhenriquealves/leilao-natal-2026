@@ -1,5 +1,5 @@
-// Módulo de Áudio Estilo Videogame & Mesa de Som ao Vivo em 2 Canais (Modo TV)
-// Canais Independentes (Música + Efeitos) + Cenas Salváveis com Fade + Auto-Ducking + Playlist Dinâmica
+// Módulo de Áudio Estilo Videogame & Mesa de Som ao Vivo em 3 Canais (Modo TV)
+// Canais Independentes (Música + Efeitos do Leilão + Avisos de Mensagem) + Cenas Salváveis + Auto-Ducking Suave
 import {
   loadMediaManifest,
   getFallbackMedia
@@ -8,21 +8,31 @@ import {
 const MUTE_STORAGE_KEY = "leilao_audio_muted_v1";
 const BGM_MUTE_STORAGE_KEY = "leilao_bgm_muted_v2";
 const SFX_MUTE_STORAGE_KEY = "leilao_sfx_muted_v2";
+const CHIME_MUTE_STORAGE_KEY = "leilao_chime_muted_v1";
 const LAST_TRACK_KEY = "leilao_last_track_idx_v1";
 const BGM_VOL_STORAGE_KEY = "leilao_bgm_volume_v1";
 const SFX_VOL_STORAGE_KEY = "leilao_sfx_volume_v2";
-const AUDIO_SCENES_STORAGE_KEY = "leilao_audio_scenes_v1";
+const CHIME_VOL_STORAGE_KEY = "leilao_chime_volume_v1";
+const AUDIO_SCENES_STORAGE_KEY = "leilao_audio_scenes_v2";
 
-// Volumes padrão e proporção de recuo automático (ducking)
+// Volumes padrão e curvas de recuo automático suave (auto-ducking)
 const DEFAULT_BGM_VOLUME = 0.30;
 const DEFAULT_SFX_VOLUME = 0.85;
+const DEFAULT_CHIME_VOLUME = 0.55;
 const SFX_GAIN_MULTIPLIER = 1.85;
-const BGM_DUCK_RATIO = 0.15;
+const CHIME_GAIN_MULTIPLIER = 1.65;
+const CHIME_MIN_INTERVAL_MS = 10000; // Evita "metralhadora" de sininhos no modo automático
 
-// Cenas padrão da Mesa TV (customizáveis pela Leiloeira)
+const DUCK_PROFILES = {
+  sfx: { ratio: 0.10, attackMs: 190, releaseMs: 1450, priority: 2 },
+  chime: { ratio: 0.30, attackMs: 240, releaseMs: 1300, priority: 1 },
+  subtle: { ratio: 0.65, attackMs: 100, releaseMs: 420, priority: 0 }
+};
+
+// Cenas padrão da Mesa TV (customizáveis pela Leiloeira com os 3 canais)
 const DEFAULT_AUDIO_SCENES = {
-  auction: { bgmVolume: 0.14, sfxVolume: 0.95 }, // 🎙️ Lance / Voz
-  party: { bgmVolume: 0.65, sfxVolume: 0.75 }    // 🥂 Festa / Intervalo
+  auction: { bgmVolume: 0.14, sfxVolume: 0.95, chimeVolume: 0.15 }, // 🔨 Modo Leilão
+  party: { bgmVolume: 0.85, sfxVolume: 0.15, chimeVolume: 0.55 }    // 🎉 Modo Festa / Aquecimento
 };
 
 // Playlist dinâmica carregada da pasta musicas/ via media-loader.js
@@ -45,6 +55,7 @@ function ensurePlaylistLoaded() {
 
 let audioCtx = null;
 let sfxMasterGain = null;
+let chimeMasterGain = null;
 let noiseBufferCache = null;
 let currentJingleAudio = null;
 let currentSlotIndex = -1;
@@ -52,6 +63,9 @@ let isLoadingTrack = false;
 let awaitingUserGesture = false;
 let duckTimeout = null;
 let fadeInterval = null;
+let activeDuckPriority = 0;
+let activeDuckEndsAt = 0;
+let lastPhraseChimeAt = 0;
 let playRequestToken = 0;
 let autoUnlockHandlerRef = null;
 
@@ -90,8 +104,10 @@ function loadSavedScenes() {
         if (parsed && parsed[k]) {
           const b = parseFloat(parsed[k].bgmVolume);
           const s = parseFloat(parsed[k].sfxVolume);
+          const c = parseFloat(parsed[k].chimeVolume);
           if (!Number.isNaN(b) && b >= 0 && b <= 1) base[k].bgmVolume = b;
           if (!Number.isNaN(s) && s >= 0 && s <= 1) base[k].sfxVolume = s;
+          if (!Number.isNaN(c) && c >= 0 && c <= 1) base[k].chimeVolume = c;
         }
       });
     }
@@ -101,8 +117,10 @@ function loadSavedScenes() {
 
 let baseBgmVolume = loadSavedFloat(BGM_VOL_STORAGE_KEY, DEFAULT_BGM_VOLUME);
 let baseSfxVolume = loadSavedFloat(SFX_VOL_STORAGE_KEY, DEFAULT_SFX_VOLUME);
+let baseChimeVolume = loadSavedFloat(CHIME_VOL_STORAGE_KEY, DEFAULT_CHIME_VOLUME);
 let bgmMutedState = loadSavedBool(BGM_MUTE_STORAGE_KEY, MUTE_STORAGE_KEY);
 let sfxMutedState = loadSavedBool(SFX_MUTE_STORAGE_KEY, MUTE_STORAGE_KEY);
+let chimeMutedState = loadSavedBool(CHIME_MUTE_STORAGE_KEY, null);
 let audioScenesState = loadSavedScenes();
 let activeSceneKey = null;
 
@@ -111,7 +129,8 @@ function detectMatchingScene() {
     const preset = audioScenesState[key];
     if (
       Math.abs(preset.bgmVolume - baseBgmVolume) <= 0.015 &&
-      Math.abs(preset.sfxVolume - baseSfxVolume) <= 0.015
+      Math.abs(preset.sfxVolume - baseSfxVolume) <= 0.015 &&
+      Math.abs(preset.chimeVolume - baseChimeVolume) <= 0.015
     ) {
       return key;
     }
@@ -119,10 +138,6 @@ function detectMatchingScene() {
   return null;
 }
 activeSceneKey = detectMatchingScene();
-
-function getDuckedVolume() {
-  return Math.max(0.01, Math.min(baseBgmVolume, baseBgmVolume * BGM_DUCK_RATIO));
-}
 
 function getAudioCtx() {
   if (!audioCtx) {
@@ -139,7 +154,11 @@ function getAudioCtx() {
       sfxMasterGain = audioCtx.createGain();
       sfxMasterGain.gain.setValueAtTime(baseSfxVolume * SFX_GAIN_MULTIPLIER, audioCtx.currentTime);
 
+      chimeMasterGain = audioCtx.createGain();
+      chimeMasterGain.gain.setValueAtTime(baseChimeVolume * CHIME_GAIN_MULTIPLIER, audioCtx.currentTime);
+
       sfxMasterGain.connect(compressor);
+      chimeMasterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
     }
   }
@@ -152,6 +171,11 @@ function getAudioCtx() {
 function getSfxOutput() {
   const ctx = getAudioCtx();
   return ctx ? (sfxMasterGain || ctx.destination) : null;
+}
+
+function getChimeOutput() {
+  const ctx = getAudioCtx();
+  return ctx ? (chimeMasterGain || ctx.destination) : null;
 }
 
 function getWhiteNoiseBuffer(ctx) {
@@ -172,6 +196,7 @@ function persistMuteFlags() {
   try {
     localStorage.setItem(BGM_MUTE_STORAGE_KEY, bgmMutedState ? "1" : "0");
     localStorage.setItem(SFX_MUTE_STORAGE_KEY, sfxMutedState ? "1" : "0");
+    localStorage.setItem(CHIME_MUTE_STORAGE_KEY, chimeMutedState ? "1" : "0");
     localStorage.setItem(MUTE_STORAGE_KEY, bgmMutedState && sfxMutedState ? "1" : "0");
   } catch {}
 }
@@ -209,6 +234,15 @@ export function syncMuteButtonUI(muted = isAudioMuted()) {
       ? `<span>🔇</span><span>Efeitos Mudos</span>`
       : `<span>🔔</span><span>Efeitos Ativos</span>`;
     tvSfxMuteBtn.title = sfxMutedState ? "Ativar efeitos" : "Silenciar efeitos";
+  }
+
+  const tvChimeMuteBtn = document.getElementById("tvChimeMuteBtn");
+  if (tvChimeMuteBtn) {
+    tvChimeMuteBtn.setAttribute("aria-pressed", chimeMutedState ? "true" : "false");
+    tvChimeMuteBtn.innerHTML = chimeMutedState
+      ? `<span>🔇</span><span>Mudo</span>`
+      : `<span>💬</span><span>Ativo</span>`;
+    tvChimeMuteBtn.title = chimeMutedState ? "Ativar aviso de mensagens" : "Silenciar aviso de mensagens";
   }
 }
 
@@ -289,25 +323,45 @@ function fadeBackgroundTo(targetVol, durationMs = 300) {
   }, stepMs);
 }
 
-// Abaixa a música de fundo durante um efeito sonoro e restaura suavemente depois
-function duckBackgroundMusic(durationMs = 800) {
+// Abaixa a música de fundo com fade de descida suave, segura e retorna gradualmente
+function duckBackgroundMusic(durationMs = 850, profileOrKey = "sfx") {
   if (!currentJingleAudio || currentJingleAudio.paused || bgmMutedState || baseBgmVolume <= 0.02) {
     return;
   }
 
-  if (fadeInterval) {
-    clearInterval(fadeInterval);
-    fadeInterval = null;
+  const profile =
+    typeof profileOrKey === "string"
+      ? (DUCK_PROFILES[profileOrKey] || DUCK_PROFILES.sfx)
+      : { ...DUCK_PROFILES.sfx, ...(profileOrKey || {}) };
+
+  const now = Date.now();
+  // Se um efeito prioritário (ex: martelo/tambores) já estiver abaixando a música,
+  // um aviso mais leve (ex: sininho de mensagem) não atropela nem encurta o recuo.
+  if (now < activeDuckEndsAt && profile.priority < activeDuckPriority) {
+    return;
   }
-  currentJingleAudio.volume = getDuckedVolume();
+
+  const targetDuckVol = Math.max(0.01, Math.min(baseBgmVolume, baseBgmVolume * profile.ratio));
+  const holdDuration = Math.max(durationMs, profile.attackMs + 120);
+  const nextEndsAt = now + holdDuration;
+
+  activeDuckPriority = Math.max(activeDuckPriority, profile.priority);
+  activeDuckEndsAt = Math.max(activeDuckEndsAt, nextEndsAt);
+
+  if (currentJingleAudio.volume > targetDuckVol + 0.008) {
+    fadeBackgroundTo(targetDuckVol, profile.attackMs);
+  }
 
   if (duckTimeout) clearTimeout(duckTimeout);
+  const waitMs = Math.max(120, activeDuckEndsAt - Date.now());
   duckTimeout = setTimeout(() => {
     duckTimeout = null;
+    activeDuckPriority = 0;
+    activeDuckEndsAt = 0;
     if (currentJingleAudio && !bgmMutedState) {
-      fadeBackgroundTo(baseBgmVolume, 480);
+      fadeBackgroundTo(baseBgmVolume, profile.releaseMs);
     }
-  }, durationMs);
+  }, waitMs);
 }
 
 export function isBgmMuted() {
@@ -316,6 +370,10 @@ export function isBgmMuted() {
 
 export function isSfxMuted() {
   return sfxMutedState;
+}
+
+export function isChimeMuted() {
+  return chimeMutedState;
 }
 
 export function isAudioMuted() {
@@ -328,6 +386,10 @@ export function getBgmVolume() {
 
 export function getSfxVolume() {
   return baseSfxVolume;
+}
+
+export function getChimeVolume() {
+  return baseChimeVolume;
 }
 
 export function setBgmVolume(vol, fadeDurationMs = 0) {
@@ -344,6 +406,8 @@ export function setBgmVolume(vol, fadeDurationMs = 0) {
     clearTimeout(duckTimeout);
     duckTimeout = null;
   }
+  activeDuckPriority = 0;
+  activeDuckEndsAt = 0;
 
   if (currentJingleAudio && !bgmMutedState) {
     if (fadeDurationMs > 0 && !currentJingleAudio.paused) {
@@ -379,6 +443,26 @@ export function setSfxVolume(vol) {
   return baseSfxVolume;
 }
 
+export function setChimeVolume(vol) {
+  const numeric = parseFloat(vol);
+  if (Number.isNaN(numeric)) return baseChimeVolume;
+  baseChimeVolume = Math.max(0, Math.min(1, numeric));
+  activeSceneKey = detectMatchingScene();
+
+  try {
+    localStorage.setItem(CHIME_VOL_STORAGE_KEY, String(baseChimeVolume));
+  } catch {}
+
+  if (chimeMasterGain && audioCtx) {
+    chimeMasterGain.gain.setTargetAtTime(
+      baseChimeVolume * CHIME_GAIN_MULTIPLIER,
+      audioCtx.currentTime,
+      0.02
+    );
+  }
+  return baseChimeVolume;
+}
+
 export function getAudioScenes() {
   return {
     auction: { ...audioScenesState.auction },
@@ -387,11 +471,12 @@ export function getAudioScenes() {
   };
 }
 
-export function applyAudioScene(sceneKey, fadeDurationMs = 800) {
+export function applyAudioScene(sceneKey, fadeDurationMs = 950) {
   if (sceneKey !== "auction" && sceneKey !== "party") return getAudioState();
   const preset = audioScenesState[sceneKey] || DEFAULT_AUDIO_SCENES[sceneKey];
   setBgmVolume(preset.bgmVolume, fadeDurationMs);
   setSfxVolume(preset.sfxVolume);
+  setChimeVolume(preset.chimeVolume ?? DEFAULT_AUDIO_SCENES[sceneKey].chimeVolume);
   activeSceneKey = sceneKey;
   return getAudioState();
 }
@@ -399,12 +484,14 @@ export function applyAudioScene(sceneKey, fadeDurationMs = 800) {
 export function saveAudioScenePreset(
   sceneKey,
   bgmVol = baseBgmVolume,
-  sfxVol = baseSfxVolume
+  sfxVol = baseSfxVolume,
+  chimeVol = baseChimeVolume
 ) {
   if (sceneKey !== "auction" && sceneKey !== "party") return getAudioScenes();
   const b = Math.max(0, Math.min(1, Number(bgmVol) || 0));
   const s = Math.max(0, Math.min(1, Number(sfxVol) || 0));
-  audioScenesState[sceneKey] = { bgmVolume: b, sfxVolume: s };
+  const c = Math.max(0, Math.min(1, Number(chimeVol) || 0));
+  audioScenesState[sceneKey] = { bgmVolume: b, sfxVolume: s, chimeVolume: c };
   activeSceneKey = sceneKey;
   try {
     localStorage.setItem(AUDIO_SCENES_STORAGE_KEY, JSON.stringify(audioScenesState));
@@ -425,6 +512,8 @@ export function setBgmMuted(nextMuted) {
       clearTimeout(duckTimeout);
       duckTimeout = null;
     }
+    activeDuckPriority = 0;
+    activeDuckEndsAt = 0;
     if (fadeInterval) {
       clearInterval(fadeInterval);
       fadeInterval = null;
@@ -457,6 +546,13 @@ export function setSfxMuted(nextMuted) {
   return sfxMutedState;
 }
 
+export function setChimeMuted(nextMuted) {
+  chimeMutedState = Boolean(nextMuted);
+  persistMuteFlags();
+  syncMuteButtonUI();
+  return chimeMutedState;
+}
+
 export function toggleBgmMute() {
   return setBgmMuted(!bgmMutedState);
 }
@@ -465,7 +561,11 @@ export function toggleSfxMute() {
   return setSfxMuted(!sfxMutedState);
 }
 
-// Mudo mestre (silencia ou reativa ambos os canais de uma vez)
+export function toggleChimeMute() {
+  return setChimeMuted(!chimeMutedState);
+}
+
+// Mudo mestre (silencia ou reativa música e efeitos de uma vez)
 export function toggleMute() {
   const shouldMute = !(bgmMutedState && sfxMutedState);
   setSfxMuted(shouldMute);
@@ -479,12 +579,14 @@ export function getAudioState() {
     muted: isAudioMuted(),
     bgmMuted: bgmMutedState,
     sfxMuted: sfxMutedState,
+    chimeMuted: chimeMutedState,
     playing: Boolean(currentJingleAudio && !currentJingleAudio.paused && !bgmMutedState),
     trackIndex: currentSlotIndex,
     trackTitle: currentTrack ? currentTrack.title : "",
     totalTracks: playlistTracks.length,
     bgmVolume: baseBgmVolume,
     sfxVolume: baseSfxVolume,
+    chimeVolume: baseChimeVolume,
     scenes: getAudioScenes()
   };
 }
@@ -957,7 +1059,7 @@ export function playPopSound() {
   const ctx = getAudioCtx();
   const out = getSfxOutput();
   if (!ctx || !out) return;
-  duckBackgroundMusic(380);
+  duckBackgroundMusic(380, "subtle");
   const now = ctx.currentTime;
 
   const osc = ctx.createOscillator();
@@ -1007,6 +1109,48 @@ export function playFanfareSound() {
     osc.start(now + n.t);
     osc.stop(now + n.t + n.d + 0.03);
   });
+}
+
+function canPlayChime() {
+  return !chimeMutedState && baseChimeVolume > 0.005;
+}
+
+// Sininho natalino suave para chegada de frase nova ao vivo no telão (Canal 3 independente)
+export function playPhraseChimeSound({ force = false } = {}) {
+  if (!canPlayChime()) return false;
+  const nowMs = Date.now();
+  if (!force && nowMs - lastPhraseChimeAt < CHIME_MIN_INTERVAL_MS) {
+    return false;
+  }
+
+  const ctx = getAudioCtx();
+  const out = getChimeOutput();
+  if (!ctx || !out) return false;
+
+  lastPhraseChimeAt = nowMs;
+  duckBackgroundMusic(1050, "chime");
+  const now = ctx.currentTime;
+
+  const notes = [
+    { f: 783.99, t: 0.0, d: 0.24, vol: 0.18 },  // G5
+    { f: 1174.66, t: 0.09, d: 0.38, vol: 0.22 }, // D6
+    { f: 1567.98, t: 0.17, d: 0.48, vol: 0.14 }  // G6 brilho sutil
+  ];
+
+  notes.forEach(n => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(n.f, now + n.t);
+    gain.gain.setValueAtTime(0.0008, now + n.t);
+    gain.gain.exponentialRampToValueAtTime(n.vol, now + n.t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + n.t + n.d);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(now + n.t);
+    osc.stop(now + n.t + n.d + 0.03);
+  });
+  return true;
 }
 
 // Chuva de confetes dourados e natalinos (compatível com modo normal e Tela Cheia)

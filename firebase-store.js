@@ -74,6 +74,43 @@ export const DEFAULT_PHRASE_SUGGESTIONS = [
   "A disputa de Natal 2026 já começou antes mesmo da ceia! 🎄"
 ];
 
+export const PHRASE_MOODS = {
+  resenha: { id: "resenha", emoji: "💬", label: "Resenha" },
+  provocacao: { id: "provocacao", emoji: "🔥", label: "Provocação" },
+  cilada: { id: "cilada", emoji: "🚨", label: "Cilada" },
+  natal: { id: "natal", emoji: "🎄", label: "Natal" }
+};
+
+export const PHRASE_THEME_PRESETS = [
+  "Quem vai cair na maior cilada hoje? 💣",
+  "Quem é o mais mão-de-vaca nos lances? 😂",
+  "Qual presente você NÃO quer abrir de jeito nenhum?",
+  "Deixe um recado de Natal para a família! 🎄"
+];
+
+export const PHRASE_CHIPS_BY_MOOD = {
+  resenha: [
+    "Vim só pela resenha, mas vou levar o tesouro!",
+    "A disputa na família hoje vai pegar fogo!",
+    "Olho vivo nessa mesa, ninguém dorme no ponto!"
+  ],
+  provocacao: [
+    "Esse ano ninguém tira o meu tesouro!",
+    "Pode cobrir meu lance se tiver coragem!",
+    "Quem piscar na hora do martelo vai perder!"
+  ],
+  cilada: [
+    "Tô sentindo cheiro forte de cilada nessa caixa!",
+    "Caixa grande demais… certeza que é pegadinha!",
+    "Cuidado com a caixa leve, às vezes é ouro!"
+  ],
+  natal: [
+    "Feliz Natal, família! Melhor tradição do ano!",
+    "Que noite incrível com todo mundo reunido!",
+    "Gratidão por mais um Natal cheio de risadas!"
+  ]
+};
+
 export const defaultState = {
   fee: 50,
   passwordCanary: null,
@@ -83,7 +120,12 @@ export const defaultState = {
   auctionDateTime: "2026-12-24T22:00",
   tvStageAct: "pre",          // "pre" (Pré-Leilão) | "auction" (Palco do Leilão)
   tvLeftOffsetPct: 0,         // Compensação da borda esquerda defeituosa da TV (0 a 30%)
-  tvSpotlightPhrase: null,    // { id, authorName, text, triggeredAt } para entrada imediata no telão
+  tvSpotlightPhrase: null,    // { id, authorName, text, mood, triggeredAt } para entrada imediata no telão
+  autoApprovePhrases: false,  // true = frases vão direto ao ar na TV | false = fila de moderação
+  phrasePromptTheme: "",      // Tema/Pergunta do Momento exibido na TV e no Mural do celular
+  tvPhraseRotationLimit: 20,  // Quantas frases mais recentes rodam na TV (0 = todas) + Hit da Noite garantido
+  profanityFilterEnabled: true, // true = desvia palavras de baixo calão para moderação manual
+  customBlockedWords: [],     // Palavras extras adicionadas pela Leiloeira
   ideaCategories: structuredClone(DEFAULT_IDEA_CATEGORIES),
   encryptedIdeas: null,
   activePoll: null,
@@ -233,7 +275,180 @@ export function normalizeDocData(raw) {
     merged.tvSpotlightPhrase = null;
   }
 
+  merged.autoApprovePhrases = Boolean(merged.autoApprovePhrases);
+  merged.phrasePromptTheme =
+    typeof merged.phrasePromptTheme === "string"
+      ? merged.phrasePromptTheme.trim().slice(0, 90)
+      : "";
+
+  const rotLimit = Number(merged.tvPhraseRotationLimit);
+  merged.tvPhraseRotationLimit = [0, 15, 20, 30].includes(rotLimit) ? rotLimit : 20;
+  merged.profanityFilterEnabled = merged.profanityFilterEnabled !== false;
+  merged.customBlockedWords = Array.isArray(merged.customBlockedWords)
+    ? merged.customBlockedWords
+        .map(w => String(w || "").trim().toLowerCase().slice(0, 32))
+        .filter(Boolean)
+        .slice(0, 40)
+    : [];
+
   return merged;
+}
+
+const DEFAULT_BLOCKED_TERMS = [
+  "porra",
+  "caralho",
+  "karalho",
+  "krl",
+  "puta",
+  "putaria",
+  "putinha",
+  "putao",
+  "fdp",
+  "filhodaputa",
+  "filhadaputa",
+  "vtnc",
+  "vsf",
+  "tnc",
+  "pqp",
+  "buceta",
+  "boceta",
+  "xoxota",
+  "xereca",
+  "piroca",
+  "cacete",
+  "kct",
+  "foder",
+  "fuder",
+  "foda-se",
+  "fodase",
+  "fodido",
+  "fudido",
+  "arrombado",
+  "arrombada",
+  "desgracado",
+  "desgracada",
+  "vagabundo",
+  "vagabunda",
+  "corno",
+  "corna",
+  "viado",
+  "bicha",
+  "boiola",
+  "cuzinho",
+  "cuzao",
+  "merda",
+  "bosta",
+  "babaca",
+  "otario",
+  "otaria",
+  "imbecil",
+  "retardado",
+  "retardada",
+  "pau no cu",
+  "tomar no cu",
+  "vai se foder",
+  "vai se fuder",
+  "vai tomar no cu",
+  "filho da puta",
+  "filha da puta"
+];
+
+function normalizeForFilter(raw) {
+  return String(raw || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[0@]/g, ch => (ch === "0" ? "o" : "a"))
+    .replace(/1/g, "i")
+    .replace(/3/g, "e")
+    .replace(/4/g, "a")
+    .replace(/[5$]/g, "s")
+    .replace(/7/g, "t")
+    .replace(/([a-z])\1{2,}/g, "$1$1");
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function checkPhraseProfanity(text, customWords = []) {
+  const rawNorm = normalizeForFilter(text);
+  const spaced = rawNorm.replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  const squashedPunct = rawNorm.replace(/[._*\-]+/g, "").replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim();
+  const singleCollapsed = spaced.replace(/([a-z])\1+/g, "$1");
+
+  if (!spaced) return { flagged: false, matches: [] };
+
+  const extras = Array.isArray(customWords) ? customWords : [];
+  const allTerms = [...DEFAULT_BLOCKED_TERMS, ...extras]
+    .map(t => normalizeForFilter(t).replace(/[^a-z0-9\s]+/g, " ").replace(/\s+/g, " ").trim())
+    .filter(t => t.length >= 2);
+
+  const uniqueTerms = [...new Set(allTerms)];
+  const matches = [];
+
+  for (const term of uniqueTerms) {
+    const termCollapsed = term.replace(/([a-z])\1+/g, "$1");
+    const exactRe = new RegExp(`(^|\\s)${escapeRegExp(term)}(\\s|$)`, "i");
+    const collapsedRe =
+      termCollapsed.length >= 4
+        ? new RegExp(`(^|\\s)${escapeRegExp(termCollapsed)}(\\s|$)`, "i")
+        : null;
+
+    if (
+      exactRe.test(spaced) ||
+      exactRe.test(squashedPunct) ||
+      (collapsedRe && collapsedRe.test(singleCollapsed))
+    ) {
+      matches.push(term);
+    }
+  }
+
+  return { flagged: matches.length > 0, matches };
+}
+
+export function countPhraseReactions(phrase) {
+  const rx = phrase && phrase.reactions && typeof phrase.reactions === "object" ? phrase.reactions : {};
+  const laugh = Array.isArray(rx.laugh) ? rx.laugh.length : 0;
+  const fire = Array.isArray(rx.fire) ? rx.fire.length : 0;
+  const heart = Array.isArray(rx.heart) ? rx.heart.length : 0;
+  return { laugh, fire, heart, total: laugh + fire + heart };
+}
+
+export function getTopHitPhraseId(phrases = store.state.familyPhrases) {
+  const approved = (phrases || []).filter(p => p && p.status === "approved" && p.text);
+  let bestId = null;
+  let bestScore = 0;
+  let bestTime = 0;
+  for (const p of approved) {
+    const { total } = countPhraseReactions(p);
+    const ts = Number(p.approvedAt || p.createdAt) || 0;
+    if (total > bestScore || (total > 0 && total === bestScore && ts > bestTime)) {
+      bestId = p.id;
+      bestScore = total;
+      bestTime = ts;
+    }
+  }
+  return bestId;
+}
+
+export function getTvRotatingPhrases(sourceState = store.state) {
+  const approved = (sourceState?.familyPhrases || [])
+    .filter(p => p && p.status === "approved" && p.text)
+    .sort((a, b) => (Number(b.approvedAt || b.createdAt) || 0) - (Number(a.approvedAt || a.createdAt) || 0));
+
+  const limit = Number(sourceState?.tvPhraseRotationLimit);
+  if (!limit || limit <= 0 || approved.length <= limit) {
+    return approved;
+  }
+
+  const windowList = approved.slice(0, limit);
+  const topHitId = getTopHitPhraseId(sourceState?.familyPhrases || []);
+  if (topHitId && !windowList.some(p => p.id === topHitId)) {
+    const hitPhrase = approved.find(p => p.id === topHitId);
+    if (hitPhrase) windowList.push(hitPhrase);
+  }
+  return windowList;
 }
 
 export async function mutateState(mutatorFn) {

@@ -194,43 +194,43 @@
   <!-- Partículas douradas de fundo -->
   <div id="sparklesLayer" aria-hidden="true"></div>
 
-  <!-- Cabeçalho Superior Fixo -->
+  <!-- Cabeçalho Superior Fixo (Linha única compacta de 48px) -->
   <header id="siteTopHeader" class="sticky top-0 z-40 bg-[#1c0204]/95 backdrop-blur-md border-b border-[#e5b94c]/25 shadow-lg">
-    <div id="siteTopBar" class="max-w-6xl mx-auto px-3 sm:px-5 h-[50px] flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
+    <div id="siteTopBar" class="max-w-6xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-2">
+      <button type="button" onclick="switchTab('lots')" class="flex items-center gap-2 min-w-0 text-left">
         <span class="text-lg sm:text-xl shrink-0">🎄</span>
-        <h1 class="font-serif-gold text-base sm:text-lg font-extrabold tracking-wide truncate">
+        <h1 class="font-serif-gold text-sm sm:text-lg font-extrabold tracking-wide truncate">
           Leilão de Natal 2026
         </h1>
-      </div>
+      </button>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="headerUserChip" onclick="openQuickIdentityModal()" title="Escolher ou trocar seu nome"
+          class="inline-flex items-center gap-1.5 max-w-[132px] sm:max-w-[190px] min-h-[36px] px-2.5 py-1 rounded-xl bg-black/45 hover:bg-white/10 border border-[#e5b94c]/45 text-[11px] sm:text-xs font-bold text-[#f5d77f] transition">
+          <span class="shrink-0">👤</span>
+          <span id="headerUserText" class="truncate">Entrar</span>
+        </button>
+
         <button type="button" id="btnMuteToggle" aria-pressed="false" onclick="toggleAudioMute()" title="Som ativado (clique para silenciar)"
-          class="w-8 h-8 rounded-lg bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-sm transition">
+          class="w-9 h-9 rounded-xl bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-sm transition shrink-0">
           🔊
         </button>
 
+        <button type="button" id="btnRulesQuick" onclick="openRulesView()" title="Como funciona o leilão" aria-label="Como funciona o leilão"
+          class="w-9 h-9 rounded-xl bg-black/40 hover:bg-white/10 border border-white/15 flex items-center justify-center text-xs font-extrabold text-amber-100/85 transition shrink-0">
+          ?
+        </button>
+
         <button type="button" id="btnAdminToggle" onclick="openAdminModal()"
-          class="px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-[#e5b94c]/15 hover:bg-[#e5b94c]/25 border border-[#e5b94c]/45 text-[#f5d77f] transition">
+          class="hidden sm:inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold bg-white/5 hover:bg-white/15 border border-white/15 text-amber-200/80 transition shrink-0">
           🔒 Leiloeira
         </button>
       </div>
     </div>
-
-    <button type="button" id="latestActivityBanner" onclick="jumpToLatestGuess()"
-      class="hidden w-full border-t border-[#e5b94c]/25 bg-gradient-to-r from-amber-950/90 via-[#38090c]/95 to-amber-950/90 hover:brightness-110 transition">
-      <div class="max-w-2xl mx-auto px-3 sm:px-5 h-[34px] flex items-center justify-between gap-2 text-[11px] sm:text-xs text-amber-100">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="shrink-0 w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="latestActivityText" class="truncate"></span>
-        </div>
-        <span class="shrink-0 text-[#f5d77f] font-bold">Ver →</span>
-      </div>
-    </button>
   </header>
 
   <!-- Contêiner Principal -->
-  <main id="mainContainer" class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-32 transition-all duration-300">
+  <main id="mainContainer" class="relative z-10 max-w-2xl mx-auto px-3 sm:px-5 pt-3 pb-24 transition-all duration-300">
 
     <!-- ===================================================================== -->
     <!-- ÁREA EXCLUSIVA DA LEILOEIRA                                           -->
@@ -254,13 +254,13 @@
               class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 transition">
               👁️ Vitrine
             </button>
-            <button type="button" onclick="openTvMode(); toggleTvRemoteDrawer(true);"
+            <button type="button" onclick="openTvMode(); switchAdminTab('telao');"
               class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 transition">
               📺 Abrir TV
             </button>
-            <button type="button" id="btnToggleTvRemote" onclick="toggleTvRemoteDrawer()"
+            <button type="button" id="btnMobileRemoteFocus" onclick="toggleMobileRemoteMode(true)"
               class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/45 text-[#f5d77f] transition">
-              🎛️ Mesa TV
+              📱 Controle
             </button>
             <button type="button" onclick="lockAdmin()"
               class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200 transition">
@@ -269,234 +269,426 @@
           </div>
         </div>
 
-        <!-- 4 Abas Principais -->
-        <nav class="grid grid-cols-4 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+        <!-- 5 Abas Principais -->
+        <nav class="grid grid-cols-5 gap-1 bg-black/50 p-1 rounded-xl border border-white/10">
           <button type="button" id="admTab-caixa" onclick="switchAdminTab('caixa')"
-            class="py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold gold-btn transition truncate">
+            class="py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold gold-btn transition truncate">
             💰 Caixa
           </button>
           <button type="button" id="admTab-participantes" onclick="switchAdminTab('participantes')"
-            class="py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            class="py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
             👥 Grupo
           </button>
           <button type="button" id="admTab-ideias" onclick="switchAdminTab('ideias')"
-            class="py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            class="py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
             💡 Ideias
           </button>
           <button type="button" id="admTab-presentes" onclick="switchAdminTab('presentes')"
-            class="py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            class="py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
             🎁 Comprados
+          </button>
+          <button type="button" id="admTab-telao" onclick="switchAdminTab('telao')"
+            class="py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate">
+            📺 Telão
           </button>
         </nav>
       </div>
 
-      <!-- MESA DE CONTROLE REMOTA DO PALCO DA TV (2 ATOS + RECUO ESQUERDO + SOM 2 CANAIS) -->
-      <div id="tvRemoteControlPanel" class="hidden card-bg rounded-2xl p-4 sm:p-5 border-2 border-emerald-400/45 shadow-2xl space-y-4">
-        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="font-serif-gold text-sm sm:text-base font-extrabold">🎛️ Mesa de Controle Remota — Palco da TV</h3>
-              <span id="tvTrackLabel" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
-                Saída: Caixas da TV
-              </span>
-              <span id="tvPlayingTrackBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/55 border border-[#e5b94c]/35 text-[#f5d77f] font-semibold">
-                🎵 Pronta para tocar
-              </span>
+      <!-- ABA 5: CENTRAL DO TELÃO & CONTROLE REMOTO AO VIVO (PALCO + SOM 3 CANAIS + FRASES) -->
+      <div id="admView-telao" class="hidden space-y-3.5">
+        <!-- Barra compacta exibida apenas no Modo Controle Remoto Focado (celular / tela limpa) -->
+        <div id="remoteFocusHeader" class="hidden card-bg rounded-2xl px-3.5 py-2.5 border border-[#e5b94c]/50 shadow-xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">📱</span>
+            <div class="min-w-0">
+              <p class="font-serif-gold text-xs sm:text-sm font-extrabold truncate">Controle Remoto • Telão</p>
+              <p id="remoteWakeLockLabel" class="text-[10px] text-emerald-300/90 font-semibold truncate">⚡ Ao vivo na festa</p>
             </div>
-            <p id="tvControllerLastAction" class="text-xs text-amber-200/80 mt-0.5">
-              📸 Ato 1: Pré-Leilão ativo — aguardando comando
-            </p>
           </div>
-
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="openTvMode()"
-              class="px-3 py-1.5 rounded-lg text-xs font-extrabold gold-btn transition">
-              📺 Abrir / Focar Aba da TV
-            </button>
-            <button type="button" onclick="toggleTvRemoteDrawer(false)" title="Recolher Mesa da TV"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-amber-100 transition">
-              ▲ Recolher
-            </button>
-          </div>
+          <button type="button" onclick="toggleMobileRemoteMode(false)"
+            class="shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 transition">
+            ✕ Voltar ao Painel
+          </button>
         </div>
 
-        <!-- Linha 1: Dois Atos do Telão + Faixa de Proteção Esquerda -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎭 Ato Atual do Telão</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="tvActPreBtn" onclick="setTvStageAct('pre')"
-                class="py-2.5 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition text-center">
-                📸 Ato 1: Pré-Leilão
-              </button>
-              <button type="button" id="tvActAuctionBtn" onclick="setTvStageAct('auction')"
-                class="py-2.5 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition text-center">
-                🔨 Ato 2: Palco do Leilão
-              </button>
-            </div>
-            <p class="text-[11px] text-amber-200/70 leading-snug">
-              <strong>Pré-Leilão:</strong> fotos da família nítidas + frases + contagem. <strong>Palco:</strong> lances, tambores e martelo.
-            </p>
-          </div>
-
-          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🖥️ Borda Esquerda da TV (Recuo)</p>
-              <span id="tvLeftOffsetPct" class="text-xs font-extrabold text-[#f5d77f] bg-black/60 px-2 py-0.5 rounded-md border border-[#e5b94c]/35">
-                0%
-              </span>
-            </div>
-
-            <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" data-offset="0" onclick="setTvLeftOffset(0)"
-                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-extrabold gold-btn transition">
-                0%
-              </button>
-              <button type="button" data-offset="15" onclick="setTvLeftOffset(15)"
-                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
-                15%
-              </button>
-              <button type="button" data-offset="18" onclick="setTvLeftOffset(18)"
-                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
-                18%
-              </button>
-              <button type="button" data-offset="20" onclick="setTvLeftOffset(20)"
-                class="tv-offset-preset py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">
-                20%
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2.5 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10">
-              <span class="text-[11px] text-amber-200/75 shrink-0">Ajuste fino:</span>
-              <input id="tvLeftOffsetSlider" type="range" min="0" max="35" value="0" oninput="setTvLeftOffset(this.value)"
-                class="flex-1 accent-[#e5b94c] cursor-pointer" />
-            </div>
-          </div>
+        <!-- Sub-abas no celular (no PC ficam as 2 colunas abertas lado a lado!) -->
+        <div id="telaoMobileSubNav" class="lg:hidden grid grid-cols-2 gap-1.5 bg-black/55 p-1 rounded-xl border border-white/10">
+          <button type="button" id="telaoSubBtn-palco" onclick="switchTelaoMobileSubTab('palco')"
+            class="min-h-[42px] py-2 px-2 rounded-lg text-xs font-extrabold gold-btn transition">
+            🎬 Palco &amp; Som
+          </button>
+          <button type="button" id="telaoSubBtn-frases" onclick="switchTelaoMobileSubTab('frases')"
+            class="min-h-[42px] py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/85 hover:bg-white/5 transition flex items-center justify-center gap-1.5">
+            <span>💬 Frases</span>
+            <span id="telaoSubFrasesBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
+          </button>
         </div>
 
-        <!-- Linha 2: Saída de Áudio, QR Code & Cenas Sonoras -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔊 Saída de Áudio & QR Code</p>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="tvAudioModeTvBtn" onclick="setTvAudioOutputMode('tv')"
-                class="flex-1 py-2 px-2.5 rounded-lg text-xs font-extrabold gold-btn transition">
-                📺 Som na TV
-              </button>
-              <button type="button" id="tvAudioModeControllerBtn" onclick="setTvAudioOutputMode('controller')"
-                class="flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition">
-                📱 Som neste aparelho
-              </button>
+        <!-- Grid 2 Colunas no PC: Esquerda (Palco & Som) + Direita (Frases & Moderação) -->
+        <div class="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:space-y-0 lg:items-start">
+
+          <!-- COLUNA ESQUERDA: OPERAÇÃO AO VIVO DO PALCO + CALIBRAGEM TÉCNICA -->
+          <div id="telaoCol-palco" class="lg:col-span-7 space-y-3.5">
+
+            <!-- CARD 1: OPERAÇÃO AO VIVO EM 1 TOQUE (O QUE SE USA NA MÃO DURANTE O LEILÃO) -->
+            <div class="card-bg rounded-2xl p-3.5 sm:p-5 border-2 border-emerald-400/40 shadow-2xl space-y-3.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 class="font-serif-gold text-sm sm:text-base font-extrabold">🎛️ Operação Ao Vivo</h3>
+                    <span id="tvTrackLabel" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">
+                      Saída: Caixas da TV
+                    </span>
+                    <span id="tvPlayingTrackBadge" class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-black/55 border border-[#e5b94c]/35 text-[#f5d77f] font-semibold">
+                      🎵 Pronta para tocar
+                    </span>
+                  </div>
+                  <p id="tvControllerLastAction" class="text-xs text-amber-200/80 mt-0.5 truncate">
+                    📸 Pré-Leilão ativo — pronto para comandos
+                  </p>
+                </div>
+
+                <button type="button" onclick="openTvMode()"
+                  class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold gold-btn transition shrink-0">
+                  📺 Abrir / Focar TV
+                </button>
+              </div>
+
+              <!-- Atos do Telão & Cenas de Som (independentes, lado a lado) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-1.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/75">🎭 Ato do Telão</p>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="tvActPreBtn" onclick="setTvStageAct('pre')"
+                      class="min-h-[44px] py-2 px-2 rounded-xl text-xs font-extrabold gold-btn transition flex items-center justify-center gap-1">
+                      📸 Pré-Leilão
+                    </button>
+                    <button type="button" id="tvActAuctionBtn" onclick="setTvStageAct('auction')"
+                      class="min-h-[44px] py-2 px-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition flex items-center justify-center gap-1">
+                      🔨 Palco
+                    </button>
+                  </div>
+                </div>
+
+                <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-1.5">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/75">🎚️ Cena de Som (Fade Suave)</p>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="tvSceneAuctionBtn" onclick="tvApplyAudioScene('auction')"
+                      class="min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-extrabold gold-btn transition text-left">
+                      <span class="block leading-tight">🔨 Leilão</span>
+                      <span id="tvSceneAuctionMeta" class="block text-[9px] opacity-85 font-semibold mt-0.5 truncate">🎵 14% • 🔔 95% • 💬 15%</span>
+                    </button>
+                    <button type="button" id="tvScenePartyBtn" onclick="tvApplyAudioScene('party')"
+                      class="min-h-[44px] py-1.5 px-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition text-left">
+                      <span class="block leading-tight">🎉 Festa</span>
+                      <span id="tvScenePartyMeta" class="block text-[9px] opacity-85 font-semibold mt-0.5 truncate">🎵 85% • 🔔 15% • 💬 55%</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Barra Rápida de Música & Mudo -->
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()"
+                  class="min-h-[44px] py-2 px-1.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                  <span>▶️</span><span>Tocar</span>
+                </button>
+                <button type="button" onclick="tvNextTrack()"
+                  class="min-h-[44px] py-2 px-1.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                  <span>⏭️</span><span>Faixa</span>
+                </button>
+                <button type="button" id="tvBgmMuteBtn" aria-pressed="false" onclick="tvToggleBgmMute()"
+                  class="min-h-[44px] py-2 px-1.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                  <span>🔊</span><span>Música</span>
+                </button>
+                <button type="button" id="tvSfxMuteBtn" aria-pressed="false" onclick="tvToggleSfxMute()"
+                  class="min-h-[44px] py-2 px-1.5 rounded-xl bg-black/55 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+                  <span>🔔</span><span>Efeitos</span>
+                </button>
+              </div>
+
+              <!-- Pad Grande dos 6 Efeitos ao Vivo -->
+              <div class="space-y-1.5 pt-0.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão</p>
+                  <p class="hidden sm:block text-[10px] text-amber-200/60">
+                    Teclado: <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">1–6</kbd> · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">Espaço</kbd> · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">N</kbd> · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">M</kbd>
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button type="button" onclick="tvTriggerEffect('drumroll')" title="Atalho: tecla 1"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/45 text-sm font-extrabold text-amber-100 transition active:scale-[0.97]">
+                    🥁 Tambores
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-amber-200/50">1</span>
+                  </button>
+                  <button type="button" onclick="tvTriggerEffect('gavel')" title="Atalho: tecla 2"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/45 text-sm font-extrabold text-amber-100 transition active:scale-[0.97]">
+                    🔨 Martelo
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-amber-200/50">2</span>
+                  </button>
+                  <button type="button" onclick="tvTriggerEffect('sold')" title="Atalho: tecla 3"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl gold-btn text-sm font-extrabold transition active:scale-[0.97]">
+                    🎉 VENDIDO!
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-[#240406]/60">3</span>
+                  </button>
+                  <button type="button" onclick="tvTriggerEffect('coin')" title="Atalho: tecla 4"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-sm font-extrabold text-amber-100 transition active:scale-[0.97]">
+                    🔥 Subiu!
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-amber-200/50">4</span>
+                  </button>
+                  <button type="button" onclick="tvTriggerEffect('treasure')" title="Atalho: tecla 5"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/45 text-sm font-extrabold text-cyan-200 transition active:scale-[0.97]">
+                    💎 Tesouro
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-cyan-200/55">5</span>
+                  </button>
+                  <button type="button" onclick="tvTriggerEffect('trap')" title="Atalho: tecla 6"
+                    class="relative min-h-[58px] py-3 px-2.5 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/45 text-sm font-extrabold text-rose-200 transition active:scale-[0.97]">
+                    💣 Cilada
+                    <span class="hidden sm:inline-block absolute top-1.5 right-2 text-[9px] font-mono text-rose-200/55">6</span>
+                  </button>
+                </div>
+              </div>
             </div>
-            <button type="button" id="tvQrToggleBtn" onclick="toggleTvQrCode()"
-              class="w-full py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5">
-              <span>📱</span><span>QR Code: Visível na TV</span>
-            </button>
+
+            <!-- CARD 2: CALIBRAGEM & AJUSTES TÉCNICOS (ABERTO NO PC, RECOLHIDO POR PADRÃO NO CELULAR) -->
+            <div class="card-bg rounded-2xl p-3.5 sm:p-4 gold-border shadow-lg space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-[#f5d77f]">⚙️ Calibragem &amp; Mesa de 3 Canais</p>
+                <button type="button" id="telaoCalibrationToggleBtn" onclick="toggleTelaoCalibration()"
+                  class="lg:hidden min-h-[34px] px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold text-amber-100 transition">
+                  ▼ Abrir ajustes
+                </button>
+              </div>
+
+              <div id="telaoCalibrationBody" class="hidden lg:block space-y-3 pt-1 border-t border-white/10">
+                <!-- Mesa de 3 Canais (Sliders Finos + Salvar 3 Volumes) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-2">
+                    <p class="text-[11px] font-bold text-amber-200/85">🎵 Canal 1 — Música</p>
+                    <div class="flex items-center gap-2 bg-black/40 px-2 py-1.5 rounded-lg border border-white/10">
+                      <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeBgmVolume(this.value)"
+                        class="flex-1 min-w-0 accent-[#e5b94c] cursor-pointer" />
+                      <span id="tvBgmVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right tabular-nums">30%</span>
+                    </div>
+                  </div>
+
+                  <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-2">
+                    <p class="text-[11px] font-bold text-amber-200/85">🔔 Canal 2 — Efeitos</p>
+                    <div class="flex items-center gap-2 bg-black/40 px-2 py-1.5 rounded-lg border border-white/10">
+                      <input id="tvSfxVolumeSlider" type="range" min="0" max="100" value="85" oninput="tvChangeSfxVolume(this.value)"
+                        class="flex-1 min-w-0 accent-[#e5b94c] cursor-pointer" />
+                      <span id="tvSfxVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right tabular-nums">85%</span>
+                    </div>
+                  </div>
+
+                  <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-1">
+                      <p class="text-[11px] font-bold text-amber-200/85">💬 Canal 3 — Avisos</p>
+                      <div class="flex items-center gap-1">
+                        <button type="button" id="tvChimeMuteBtn" aria-pressed="false" onclick="tvToggleChimeMute()"
+                          class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-amber-100 transition">
+                          <span>💬</span><span>Ativo</span>
+                        </button>
+                        <button type="button" onclick="tvTestPhraseChime()" title="Ouvir volume atual do aviso de mensagem"
+                          class="px-1.5 py-0.5 rounded bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/45 text-[10px] font-bold text-[#f5d77f] transition">
+                          🔔
+                        </button>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-black/40 px-2 py-1.5 rounded-lg border border-white/10">
+                      <input id="tvChimeVolumeSlider" type="range" min="0" max="100" value="55" oninput="tvChangeChimeVolume(this.value)"
+                        class="flex-1 min-w-0 accent-[#e5b94c] cursor-pointer" />
+                      <span id="tvChimeVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right tabular-nums">55%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="button" onclick="tvSaveAudioScene()"
+                  class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-amber-100 transition">
+                  💾 Memorizar os 3 volumes na cena selecionada
+                </button>
+
+                <!-- Saída de Áudio, QR Code & Recuo Esquerdo da TV -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-2">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/75">🔊 Saída de Áudio &amp; QR Code</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" id="tvAudioModeTvBtn" onclick="setTvAudioOutputMode('tv')"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold gold-btn transition">
+                        📺 Som na TV
+                      </button>
+                      <button type="button" id="tvAudioModeControllerBtn" onclick="setTvAudioOutputMode('controller')"
+                        class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition">
+                        📱 Este aparelho
+                      </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      <button type="button" id="tvQrToggleBtn" onclick="toggleTvQrCode()"
+                        class="w-full py-1.5 px-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-[11px] font-bold text-emerald-200 transition flex items-center justify-center gap-1">
+                        <span>📱</span><span>QR Code: Visível</span>
+                      </button>
+                      <button type="button" id="tvAutoApproveBtn" onclick="toggleAutoApprovePhrases()"
+                        class="w-full py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-100 transition flex items-center justify-center gap-1">
+                        <span>🛡️</span><span>Frases: Moderação</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="bg-black/45 p-2.5 rounded-xl border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <p class="text-[10px] font-bold uppercase tracking-wider text-amber-200/75">🖥️ Borda Esquerda (Recuo)</p>
+                      <span id="tvLeftOffsetPct" class="text-[11px] font-extrabold text-[#f5d77f] bg-black/60 px-2 py-0.5 rounded border border-[#e5b94c]/35 tabular-nums">
+                        0%
+                      </span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1">
+                      <button type="button" data-offset="0" onclick="setTvLeftOffset(0)"
+                        class="tv-offset-preset py-1 rounded-lg text-[11px] font-extrabold gold-btn transition">0%</button>
+                      <button type="button" data-offset="15" onclick="setTvLeftOffset(15)"
+                        class="tv-offset-preset py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">15%</button>
+                      <button type="button" data-offset="18" onclick="setTvLeftOffset(18)"
+                        class="tv-offset-preset py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">18%</button>
+                      <button type="button" data-offset="20" onclick="setTvLeftOffset(20)"
+                        class="tv-offset-preset py-1 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition">20%</button>
+                    </div>
+                    <input id="tvLeftOffsetSlider" type="range" min="0" max="35" value="0" oninput="setTvLeftOffset(this.value)"
+                      class="w-full accent-[#e5b94c] cursor-pointer" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="lg:col-span-6 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2 flex flex-col justify-between">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎚️ Cenas Sonoras (Fade Suave)</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="tvSceneAuctionBtn" onclick="tvApplyAudioScene('auction')"
-                class="py-2 px-2.5 rounded-xl text-xs font-extrabold gold-btn transition text-left">
-                <span class="block">🔨 Modo Leilão</span>
-                <span id="tvSceneAuctionMeta" class="block text-[10px] opacity-80 font-semibold mt-0.5">🎵 14% • 🔔 95%</span>
-              </button>
-              <button type="button" id="tvScenePartyBtn" onclick="tvApplyAudioScene('party')"
-                class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/85 border border-white/15 transition text-left">
-                <span class="block">🎉 Modo Festa</span>
-                <span id="tvScenePartyMeta" class="block text-[10px] opacity-80 font-semibold mt-0.5">🎵 65% • 🔔 75%</span>
-              </button>
+          <!-- COLUNA DIREITA: FRASES NO TELÃO, MODERAÇÃO, FILTRO DE PALAVRÕES, ROTAÇÃO & TEMA -->
+          <div id="telaoCol-frases" class="hidden lg:block lg:col-span-5 space-y-3.5">
+            <div id="admPhrasesCard" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-xl space-y-3.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
+                <h3 class="text-sm font-bold text-[#f5d77f]">💬 Frases &amp; Moderação no Telão</h3>
+                <span id="admPhrasesStatusBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold shrink-0">
+                  ✅ 0 frase(s) no ar
+                </span>
+              </div>
+
+              <!-- Interruptor: Liberação Automática vs Moderação Manual -->
+              <div id="admAutoApproveBox" class="bg-black/45 rounded-xl p-3 border border-white/15 flex items-center justify-between gap-2.5 flex-wrap transition">
+                <div class="min-w-0 flex-1">
+                  <p id="admAutoApproveTitle" class="text-xs font-bold text-amber-100">🛡️ Moderação Manual Ativa</p>
+                  <p id="admAutoApproveDesc" class="text-[11px] text-amber-200/70 mt-0.5 leading-snug">
+                    Frases enviadas aguardam sua aprovação antes de aparecer na TV.
+                  </p>
+                </div>
+                <button type="button" id="admAutoApproveBtn" onclick="toggleAutoApprovePhrases()"
+                  class="shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 transition">
+                  ⚡ Ativar Automático
+                </button>
+              </div>
+
+              <!-- Segurança (Filtro de Palavrões) + Janela de Rotação na TV -->
+              <div class="bg-black/40 rounded-xl p-3 border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-amber-100">🧼 Filtro de Baixo Calão</p>
+                    <p class="text-[10px] text-amber-200/65">Desvia palavras impróprias para revisão manual</p>
+                  </div>
+                  <button type="button" id="admProfanityToggleBtn" onclick="toggleProfanityFilter()"
+                    class="shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600/25 border border-emerald-400/50 text-emerald-200 transition">
+                    ✅ Filtro Ativo
+                  </button>
+                </div>
+
+                <details class="bg-black/35 rounded-lg border border-white/10 px-2.5 py-1.5">
+                  <summary class="cursor-pointer text-[11px] text-amber-200/80 font-semibold select-none">
+                    ➕ Palavras extras bloqueadas (<span id="admCustomBlockedCount">0</span>)
+                  </summary>
+                  <div class="pt-2 space-y-2">
+                    <form onsubmit="addCustomBlockedWord(event)" class="flex gap-1.5">
+                      <input id="admCustomBlockedInput" type="text" maxlength="32" placeholder="Adicionar palavra..."
+                        class="flex-1 min-w-0 bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                      <button type="submit" class="px-2.5 py-1.5 rounded-lg text-xs font-bold gold-btn shrink-0">+ Add</button>
+                    </form>
+                    <div id="admCustomBlockedList" class="flex flex-wrap gap-1"></div>
+                  </div>
+                </details>
+
+                <div class="pt-1 border-t border-white/10 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[11px] font-bold text-amber-100">🔄 Rotação na TV</p>
+                    <span class="text-[10px] text-[#f5d77f]/85 font-semibold">👑 Hit sempre incluso</span>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-rot-limit="15" onclick="setTvPhraseRotationLimit(15)"
+                      class="tv-rot-btn py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-amber-100/85 transition">Últ. 15</button>
+                    <button type="button" data-rot-limit="20" onclick="setTvPhraseRotationLimit(20)"
+                      class="tv-rot-btn py-1.5 rounded-lg text-[11px] font-extrabold gold-btn transition">Últ. 20</button>
+                    <button type="button" data-rot-limit="30" onclick="setTvPhraseRotationLimit(30)"
+                      class="tv-rot-btn py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-amber-100/85 transition">Últ. 30</button>
+                    <button type="button" data-rot-limit="0" onclick="setTvPhraseRotationLimit(0)"
+                      class="tv-rot-btn py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-amber-100/85 transition">Todas</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tema / Pergunta do Momento (aparece na TV e no topo do Mural) -->
+              <div class="bg-black/40 rounded-xl p-3 border border-white/10 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-[#f5d77f]">🎯 Tema / Pergunta do Momento</p>
+                  <button type="button" id="admClearPhraseThemeBtn" onclick="clearPhrasePromptTheme()"
+                    class="hidden text-[11px] px-2 py-0.5 rounded-lg bg-rose-950/75 hover:bg-rose-900 border border-rose-500/35 text-rose-200 font-semibold transition">
+                    Remover
+                  </button>
+                </div>
+                <form onsubmit="savePhrasePromptTheme(event)" class="flex gap-2">
+                  <input id="admPhraseThemeInput" type="text" maxlength="90"
+                    placeholder="Ex: Quem vai cair na maior cilada hoje?"
+                    class="flex-1 min-w-0 bg-black/55 border border-white/15 focus:border-[#e5b94c] focus:outline-none rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                  <button type="submit" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold gold-btn">
+                    Ativar
+                  </button>
+                </form>
+                <div id="admPhraseThemePresets" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Publicar frase oficial -->
+              <form onsubmit="addAdminApprovedPhrase(event)" class="flex gap-2">
+                <input id="admDirectPhraseInput" type="text" maxlength="100" required
+                  placeholder="Publicar aviso oficial direto no telão..."
+                  class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
+                <button type="submit" class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold gold-btn">
+                  📣 Enviar
+                </button>
+              </form>
+
+              <!-- Fila de Pendentes (com alerta se retida pelo filtro) -->
+              <div id="admPhrasesPendingList" class="space-y-2"></div>
+
+              <!-- Frases Aprovadas no Ar com Filtro por Pessoa + Busca + Apagar Todas da Pessoa -->
+              <div class="bg-black/35 rounded-xl border border-white/10 p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-bold text-emerald-300">✅ Frases no Ar</p>
+                  <span id="admPhrasesFilteredSummary" class="text-[10px] text-amber-200/65 tabular-nums">0 exibidas</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <select id="admPhraseAuthorFilter" onchange="setAdminPhraseAuthorFilter(this.value)"
+                    class="bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-amber-100">
+                    <option value="all">👤 Todos os autores</option>
+                  </select>
+                  <input id="admPhraseSearchInput" type="search" oninput="setAdminPhraseSearch(this.value)"
+                    placeholder="🔍 Buscar palavra na frase..."
+                    class="bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-amber-200/40" />
+                </div>
+
+                <div id="admPhraseBulkDeleteBar" class="hidden flex items-center justify-between gap-2 bg-rose-950/65 border border-rose-500/45 rounded-xl px-2.5 py-2">
+                  <p id="admPhraseBulkDeleteText" class="text-[11px] font-semibold text-rose-200 truncate"></p>
+                  <button type="button" onclick="deleteAllPhrasesByFilteredAuthor()"
+                    class="shrink-0 px-2.5 py-1 rounded-lg bg-rose-600/35 hover:bg-rose-600/55 border border-rose-400/50 text-[11px] font-extrabold text-rose-100 transition">
+                    🗑️ Apagar todas
+                  </button>
+                </div>
+
+                <div id="admPhrasesApprovedList" class="space-y-2 max-h-[380px] overflow-y-auto pr-0.5"></div>
+              </div>
             </div>
-            <button type="button" onclick="tvSaveAudioScene()"
-              class="w-full py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-semibold text-amber-100 transition">
-              💾 Memorizar volumes atuais na cena selecionada
-            </button>
-          </div>
-        </div>
-
-        <!-- Linha 3: Mesa de Som em 2 Canais Independentes (Música + Efeitos) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-          <div class="lg:col-span-7 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎵 Canal 1 — Música de Fundo (BGM)</p>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" id="tvPlayPauseBtn" onclick="tvTogglePlayPause()"
-                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>▶️</span><span>Tocar</span>
-              </button>
-              <button type="button" onclick="tvNextTrack()"
-                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>⏭️</span><span>Faixa</span>
-              </button>
-              <button type="button" id="tvBgmMuteBtn" aria-pressed="false" onclick="tvToggleBgmMute()"
-                class="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-                <span>🔊</span><span>Música</span>
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
-              <span class="text-xs shrink-0">🔉 Vol. Música:</span>
-              <input id="tvBgmVolumeSlider" type="range" min="0" max="100" value="30" oninput="tvChangeBgmVolume(this.value)"
-                class="flex-1 accent-[#e5b94c] cursor-pointer" />
-              <span id="tvBgmVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right">30%</span>
-            </div>
-          </div>
-
-          <div class="lg:col-span-5 bg-black/45 p-3 rounded-xl border border-white/10 space-y-2.5 flex flex-col justify-between">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🔔 Canal 2 — Efeitos Sonoros (SFX)</p>
-            <button type="button" id="tvSfxMuteBtn" aria-pressed="false" onclick="tvToggleSfxMute()"
-              class="w-full py-2 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-amber-100 flex items-center justify-center gap-1.5 transition">
-              <span>🔔</span><span>Efeitos Ativos</span>
-            </button>
-
-            <div class="flex items-center gap-2.5 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
-              <span class="text-xs shrink-0">🔊 Vol. Efeitos:</span>
-              <input id="tvSfxVolumeSlider" type="range" min="0" max="100" value="85" oninput="tvChangeSfxVolume(this.value)"
-                class="flex-1 accent-[#e5b94c] cursor-pointer" />
-              <span id="tvSfxVolumePct" class="text-xs font-extrabold text-[#f5d77f] w-9 text-right">85%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Linha 4: Efeitos ao Vivo no Telão -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-amber-200/80">🎬 Efeitos ao Vivo no Telão (100% às Cegas)</p>
-            <p class="hidden sm:block text-[10px] text-amber-200/65">
-              Teclado: <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">1–6</kbd> efeitos · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">Espaço</kbd> tocar/pausar · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">N</kbd> faixa · <kbd class="px-1 py-0.5 rounded bg-white/10 text-[#f5d77f] font-mono">M</kbd> mudo
-            </p>
-          </div>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            <button type="button" onclick="tvTriggerEffect('drumroll')" title="Atalho: tecla 1"
-              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
-              🥁 Tambores
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">1</span>
-            </button>
-            <button type="button" onclick="tvTriggerEffect('gavel')" title="Atalho: tecla 2"
-              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-[#e5b94c]/40 text-xs font-bold text-amber-100 transition">
-              🔨 Martelo
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">2</span>
-            </button>
-            <button type="button" onclick="tvTriggerEffect('sold')" title="Atalho: tecla 3"
-              class="relative py-2.5 px-2 rounded-xl gold-btn text-xs font-extrabold transition">
-              🎉 VENDIDO!
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-[#240406]/60">3</span>
-            </button>
-            <button type="button" onclick="tvTriggerEffect('coin')" title="Atalho: tecla 4"
-              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-white/20 text-xs font-bold text-amber-100 transition">
-              🔥 Subiu!
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-amber-200/50">4</span>
-            </button>
-            <button type="button" onclick="tvTriggerEffect('treasure')" title="Atalho: tecla 5"
-              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition">
-              💎 Tesouro
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-cyan-200/55">5</span>
-            </button>
-            <button type="button" onclick="tvTriggerEffect('trap')" title="Atalho: tecla 6"
-              class="relative py-2.5 px-2 rounded-xl bg-black/65 hover:bg-white/15 border border-rose-400/40 text-xs font-bold text-rose-200 transition">
-              💣 Cilada
-              <span class="hidden sm:inline-block absolute top-1 right-1.5 text-[9px] font-mono text-rose-200/55">6</span>
-            </button>
           </div>
         </div>
       </div>
@@ -661,36 +853,6 @@
           </div>
 
           <div class="lg:col-span-7 space-y-4">
-            <div id="admPhrasesCard" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
-              <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
-                <div class="flex items-center gap-2">
-                  <h3 class="text-sm font-bold text-[#f5d77f]">💬 Mural de Frases & Moderação</h3>
-                </div>
-                <span id="admPhrasesStatusBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-100 font-bold shrink-0">
-                  ✅ 0 frase(s) no ar
-                </span>
-              </div>
-
-              <form onsubmit="addAdminApprovedPhrase(event)" class="flex gap-2">
-                <input id="admDirectPhraseInput" type="text" maxlength="100" required
-                  placeholder="Publicar frase oficial direto no telão (máx. 100 caracteres)..."
-                  class="flex-1 min-w-0 bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white placeholder-amber-200/40" />
-                <button type="submit"
-                  class="shrink-0 px-3 py-2 rounded-lg text-xs font-bold gold-btn">
-                  📣 Publicar
-                </button>
-              </form>
-
-              <div id="admPhrasesPendingList" class="space-y-2"></div>
-
-              <details class="bg-black/35 rounded-xl border border-white/10 p-2.5">
-                <summary class="cursor-pointer text-xs font-semibold text-emerald-300 select-none flex items-center justify-between">
-                  <span>✅ Frases aprovadas no ar</span>
-                  <span class="text-[10px] text-amber-200/60">Toque para destacar ou remover</span>
-                </summary>
-                <div id="admPhrasesApprovedList" class="space-y-2 pt-2.5 mt-2 border-t border-white/10"></div>
-              </details>
-            </div>
 
             <div class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2.5">
@@ -1035,193 +1197,166 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- ÁREA PÚBLICA DOS CONVIDADOS (VITRINE INTERATIVA)                      -->
+    <!-- ÁREA PÚBLICA DOS CONVIDADOS (VITRINE, TELÃO & GRUPO)                  -->
     <!-- ===================================================================== -->
     <div id="publicMainView" class="space-y-3">
-      <div id="heroOuterSlot" class="relative h-48 sm:h-60">
-        <div id="heroCarousel"
-          class="group relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
-          <img id="heroSlideA" src="fotos/capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
-          <img id="heroSlideB" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
-          <div id="heroOverlayGradient" class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/40 to-black/25 transition-opacity"></div>
 
-          <button type="button" id="heroPrevBtn" onclick="stepHeroSlide(-1)" aria-label="Foto anterior"
-            class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
-            ‹
-          </button>
-          <button type="button" id="heroNextBtn" onclick="stepHeroSlide(1)" aria-label="Próxima foto"
-            class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
-            ›
-          </button>
-
-          <div id="heroExpandedTopBar" class="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-end gap-2">
-            <button type="button" onclick="openPhraseModal()"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[11px] font-semibold text-amber-100 shadow transition">
-              <span>✍️</span>
-              <span>Mandar frase pro telão</span>
-            </button>
-          </div>
-
-          <div id="heroExpandedBottom" class="absolute inset-x-0 bottom-0 z-10 p-3.5 sm:p-4 space-y-1.5">
-            <div id="heroPhraseBox"
-              class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm border border-white/15 text-[11px] text-amber-100/95">
-              <span class="shrink-0">💬</span>
-              <p id="heroPhraseText" class="phrase-fade truncate">
-                Envie sua frase para aparecer aqui e no telão do leilão!
-              </p>
-            </div>
-
-            <div class="flex items-end justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#f5d77f] font-bold">✨ Tradição & Mistério</p>
-                <h2 class="font-serif-gold text-lg sm:text-2xl font-extrabold leading-tight truncate">
-                  Quem dá mais pela caixa surpresa?
-                </h2>
-              </div>
-              <div id="heroDots" class="flex items-center gap-1.5 pb-1 shrink-0"></div>
-            </div>
-          </div>
-
-          <div id="heroDockedBar" class="hidden relative z-10 h-full px-3 flex items-center justify-between gap-2 bg-gradient-to-r from-[#1c0204]/80 via-[#1c0204]/35 to-[#1c0204]/80">
-            <div class="flex items-center gap-2 min-w-0 flex-1 bg-black/45 backdrop-blur-[2px] px-2.5 py-1 rounded-full border border-white/15">
-              <span class="shrink-0 text-xs">💬</span>
-              <p id="heroDockedPhraseText" class="phrase-fade text-[11px] sm:text-xs text-amber-50 truncate font-medium drop-shadow">
-                Leilão de Natal 2026 • Quem dá mais?
-              </p>
-            </div>
-            <button type="button" onclick="openPhraseModal()" title="Mandar frase pro telão"
-              class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 hover:bg-black/85 border border-[#e5b94c]/55 text-[11px] font-bold text-[#f5d77f] shadow">
-              <span>✍️</span>
-              <span class="hidden sm:inline">Frase</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div id="countdownCard" class="hidden card-bg rounded-2xl px-3.5 py-2.5 gold-border shadow-lg">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-base shrink-0">⏳</span>
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase tracking-wider text-[#f5d77f] font-bold leading-none">Contagem Regressiva</p>
-              <p id="countdownSubtitle" class="text-[11px] text-amber-200/75 truncate mt-0.5">Para o primeiro martelo</p>
-            </div>
-          </div>
-
-          <div id="countdownBoxes" class="grid grid-cols-4 gap-1.5 text-center shrink-0">
-            <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
-              <p id="cdDays" class="text-xs sm:text-sm font-extrabold text-[#f5d77f] leading-tight">00</p>
-              <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Dias</p>
-            </div>
-            <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
-              <p id="cdHours" class="text-xs sm:text-sm font-extrabold text-white leading-tight">00</p>
-              <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Horas</p>
-            </div>
-            <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
-              <p id="cdMins" class="text-xs sm:text-sm font-extrabold text-white leading-tight">00</p>
-              <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Min</p>
-            </div>
-            <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
-              <p id="cdSecs" class="text-xs sm:text-sm font-extrabold text-emerald-300 leading-tight">00</p>
-              <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Seg</p>
-            </div>
-          </div>
-
-          <div id="countdownLiveBadge" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-extrabold text-emerald-300">
-            🔨 Lances Abertos!
-          </div>
-        </div>
-      </div>
-
-      <div id="identityCard" class="card-bg rounded-2xl px-3.5 py-2.5 gold-border shadow-md">
-        <div id="identityPicker" class="flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-xs font-semibold text-amber-100">👤 Quem é você?</span>
-          <select id="currentUserSelect" onchange="setCurrentUser(this.value)"
-            class="flex-1 min-w-[170px] bg-black/50 border border-[#e5b94c]/40 rounded-xl px-3 py-1.5 text-xs text-white font-semibold">
-            <option value="">-- Escolha seu nome --</option>
-          </select>
-        </div>
-
-        <div id="identityBadge" class="hidden flex items-center justify-between gap-2">
-          <p class="text-xs text-amber-100 truncate">
-            👤 Olá, <strong id="badgeUserName" class="text-[#f5d77f]"></strong>!
-            <span id="badgeFavoritesCount" class="text-[11px] text-amber-200/75 ml-1">• ⭐ 0/3 De Olho</span>
-          </p>
-          <button type="button" onclick="changeCurrentUser()"
-            class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-semibold">
-            Trocar
-          </button>
-        </div>
-      </div>
-
-      <div id="revealedBanner" class="hidden card-bg rounded-2xl p-4 border-2 border-emerald-400/70 space-y-3">
-        <h3 class="font-serif-gold text-lg font-extrabold text-center">🎉 Prestação de Contas Oficial</h3>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-black/45 p-2 rounded-xl">
-            <p class="text-[10px] text-amber-200/70">Arrecadado</p>
-            <p id="revCollected" class="text-xs sm:text-sm font-bold text-emerald-300">R$ 0,00</p>
-          </div>
-          <div class="bg-black/45 p-2 rounded-xl">
-            <p class="text-[10px] text-amber-200/70">Investido</p>
-            <p id="revSpent" class="text-xs sm:text-sm font-bold text-amber-200">R$ 0,00</p>
-          </div>
-          <div class="bg-black/45 p-2 rounded-xl">
-            <p class="text-[10px] text-amber-200/70">Saldo Final</p>
-            <p id="revBalance" class="text-xs sm:text-sm font-bold text-[#f5d77f]">R$ 0,00</p>
-          </div>
-        </div>
-        <div id="revDonationsBox" class="hidden bg-black/35 p-2.5 rounded-xl border border-emerald-500/30 space-y-1 text-xs">
-          <p class="font-bold text-emerald-300">💝 Patrocínios & Doações:</p>
-          <div id="revDonationsList" class="space-y-1"></div>
-        </div>
-      </div>
-
+      <!-- ABA 1: VITRINE DE CAIXAS -->
       <div id="view-lots" class="space-y-3">
-        <div id="vitrineFilterSticky" class="sticky vitrine-filter-sticky z-20 bg-[#230406]/95 backdrop-blur-md py-1.5 -mx-1 px-1 rounded-xl space-y-1.5 border-b border-white/10 shadow-md">
+        <!-- Capa Fotográfica em Fluxo Natural (sem fixar no topo ao rolar) -->
+        <div id="heroOuterSlot" class="relative h-48 sm:h-60">
+          <div id="heroCarousel"
+            class="group relative h-full w-full rounded-2xl overflow-hidden gold-border shadow-2xl bg-[#1a0204]">
+            <img id="heroSlideA" src="fotos/capa1.jpeg" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide active" />
+            <img id="heroSlideB" alt="Natal em Família" onerror="handleSlideError(this)" class="hero-slide" />
+            <div id="heroOverlayGradient" class="absolute inset-0 bg-gradient-to-t from-[#240406] via-[#240406]/45 to-black/15 transition-opacity"></div>
+
+            <button type="button" id="heroPrevBtn" onclick="stepHeroSlide(-1)" aria-label="Foto anterior"
+              class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
+              ‹
+            </button>
+            <button type="button" id="heroNextBtn" onclick="stepHeroSlide(1)" aria-label="Próxima foto"
+              class="hidden sm:flex opacity-0 group-hover:opacity-100 focus:opacity-100 absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-[#e5b94c]/45 text-[#f5d77f] text-lg items-center justify-center shadow-lg transition">
+              ›
+            </button>
+
+            <div id="heroExpandedBottom" class="absolute inset-x-0 bottom-0 z-10 p-3.5 sm:p-4 space-y-2">
+              <button type="button" id="heroPhraseBox" onclick="openPhraseModal()" title="Abrir Mural do Telão"
+                class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1.5 rounded-xl bg-black/65 hover:bg-black/85 backdrop-blur-sm border border-[#e5b94c]/35 text-[11px] sm:text-xs text-amber-100/95 transition text-left">
+                <span class="shrink-0">📺</span>
+                <span id="heroPhraseText" class="phrase-fade truncate">
+                  Toque aqui ou em Telão para mandar seu recado!
+                </span>
+                <span class="shrink-0 text-[#f5d77f] font-bold pl-1">›</span>
+              </button>
+
+              <div class="flex items-end justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#f5d77f] font-bold">Tradição &amp; Mistério</p>
+                  <h2 class="font-serif-gold text-lg sm:text-2xl font-extrabold leading-tight truncate">
+                    Quem dá mais pela caixa surpresa?
+                  </h2>
+                </div>
+                <div id="heroDots" class="flex items-center gap-1.5 pb-1 shrink-0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contagem Regressiva -->
+        <div id="countdownCard" class="hidden card-bg rounded-2xl px-3.5 py-2.5 gold-border shadow-lg">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-base shrink-0">⏳</span>
+              <div class="min-w-0">
+                <p class="text-[10px] uppercase tracking-wider text-[#f5d77f] font-bold leading-none">Contagem Regressiva</p>
+                <p id="countdownSubtitle" class="text-[11px] text-amber-200/75 truncate mt-0.5">Para o primeiro martelo</p>
+              </div>
+            </div>
+
+            <div id="countdownBoxes" class="grid grid-cols-4 gap-1.5 text-center shrink-0 tabular-nums">
+              <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
+                <p id="cdDays" class="text-xs sm:text-sm font-extrabold text-[#f5d77f] leading-tight">00</p>
+                <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Dias</p>
+              </div>
+              <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
+                <p id="cdHours" class="text-xs sm:text-sm font-extrabold text-white leading-tight">00</p>
+                <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Horas</p>
+              </div>
+              <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
+                <p id="cdMins" class="text-xs sm:text-sm font-extrabold text-white leading-tight">00</p>
+                <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Min</p>
+              </div>
+              <div class="bg-black/50 border border-[#e5b94c]/35 rounded-xl px-2 py-1 min-w-[44px]">
+                <p id="cdSecs" class="text-xs sm:text-sm font-extrabold text-emerald-300 leading-tight">00</p>
+                <p class="text-[9px] uppercase text-amber-200/65 leading-none mt-0.5">Seg</p>
+              </div>
+            </div>
+
+            <div id="countdownLiveBadge" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-extrabold text-emerald-300">
+              🔨 Lances Abertos!
+            </div>
+          </div>
+        </div>
+
+        <!-- Prestação de Contas (quando revelado) -->
+        <div id="revealedBanner" class="hidden card-bg rounded-2xl p-4 border-2 border-emerald-400/70 space-y-3">
+          <h3 class="font-serif-gold text-lg font-extrabold text-center">🎉 Prestação de Contas Oficial</h3>
+          <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+            <div class="bg-black/45 p-2 rounded-xl">
+              <p class="text-[10px] text-amber-200/70">Arrecadado</p>
+              <p id="revCollected" class="text-xs sm:text-sm font-bold text-emerald-300">R$ 0,00</p>
+            </div>
+            <div class="bg-black/45 p-2 rounded-xl">
+              <p class="text-[10px] text-amber-200/70">Investido</p>
+              <p id="revSpent" class="text-xs sm:text-sm font-bold text-amber-200">R$ 0,00</p>
+            </div>
+            <div class="bg-black/45 p-2 rounded-xl">
+              <p class="text-[10px] text-amber-200/70">Saldo Final</p>
+              <p id="revBalance" class="text-xs sm:text-sm font-bold text-[#f5d77f]">R$ 0,00</p>
+            </div>
+          </div>
+          <div id="revDonationsBox" class="hidden bg-black/35 p-2.5 rounded-xl border border-emerald-500/30 space-y-1 text-xs">
+            <p class="font-bold text-emerald-300">💝 Patrocínios &amp; Doações:</p>
+            <div id="revDonationsList" class="space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Última Atividade da Resenha (em fluxo natural, sem ocupar altura fixa) -->
+        <button type="button" id="latestActivityBanner" onclick="jumpToLatestGuess()"
+          class="hidden w-full card-bg rounded-xl px-3 py-2.5 border border-[#e5b94c]/30 hover:border-[#e5b94c]/60 transition text-left">
+          <div class="flex items-center justify-between gap-2 text-xs text-amber-100">
+            <span id="latestActivityText" class="truncate"></span>
+            <span class="shrink-0 text-[#f5d77f] font-bold">Ver →</span>
+          </div>
+        </button>
+
+        <!-- Barra de Busca & Filtros em Fluxo Natural -->
+        <div id="vitrineFilterSticky" class="bg-[#230406]/80 py-1.5 px-1.5 rounded-2xl space-y-1.5 border border-white/10">
           <div class="flex items-center gap-1.5">
-            <button type="button" id="btnToggleSearch" onclick="toggleSearchBox()" title="Pesquisar caixa ou pista"
-              class="relative shrink-0 w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 border border-white/15 text-xs flex items-center justify-center text-amber-100 transition">
+            <button type="button" id="btnToggleSearch" onclick="toggleSearchBox()" title="Pesquisar caixa ou pista" aria-label="Pesquisar caixa ou pista"
+              class="relative shrink-0 w-10 h-10 rounded-xl bg-black/45 hover:bg-white/10 border border-white/15 text-sm flex items-center justify-center text-amber-100 transition">
               <span>🔍</span>
-              <span id="searchActiveDot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#e5b94c]"></span>
+              <span id="searchActiveDot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-[#e5b94c]"></span>
             </button>
 
             <div class="relative flex items-center flex-1 min-w-0">
               <div id="filterFadeLeft" class="hidden pointer-events-none absolute left-0 inset-y-0 w-6 bg-gradient-to-r from-[#230406] to-transparent z-10"></div>
-              <button type="button" id="filterArrowLeft" onclick="scrollFilters(-140)"
-                class="hidden absolute left-0 z-20 w-6 h-6 rounded-full bg-[#240406]/95 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
+              <button type="button" id="filterArrowLeft" onclick="scrollFilters(-140)" aria-label="Rolar filtros à esquerda"
+                class="hidden absolute left-0 z-20 w-7 h-7 rounded-full bg-[#240406]/95 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
                 ‹
               </button>
 
               <div id="filterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full">
                 <button type="button" data-filter="recent" onclick="setFilterMode('recent')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold gold-btn transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold gold-btn transition whitespace-nowrap">
                   🆕 Recentes
                 </button>
                 <button type="button" data-filter="coveted" onclick="setFilterMode('coveted')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap">
                   🔥 Mais Cobiçados
                 </button>
                 <button type="button" data-filter="discussed" onclick="setFilterMode('discussed')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap">
                   💬 Mais Comentados
                 </button>
                 <button type="button" data-filter="favorites" onclick="setFilterMode('favorites')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap">
                   ⭐ Meus De Olho
                 </button>
                 <button type="button" data-filter="forgotten" onclick="setFilterMode('forgotten')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap">
                   👻 Esquecidos
                 </button>
                 <button type="button" data-filter="traps" onclick="setFilterMode('traps')"
-                  class="filter-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition">
+                  class="filter-pill shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/40 border border-white/15 text-amber-100/85 hover:bg-white/10 transition whitespace-nowrap">
                   💣 Suspeitos de Cilada
                 </button>
               </div>
 
               <div id="filterFadeRight" class="hidden pointer-events-none absolute right-0 inset-y-0 w-6 bg-gradient-to-l from-[#230406] to-transparent z-10"></div>
-              <button type="button" id="filterArrowRight" onclick="scrollFilters(140)"
-                class="hidden absolute right-0 z-20 w-6 h-6 rounded-full bg-[#240406]/95 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
+              <button type="button" id="filterArrowRight" onclick="scrollFilters(140)" aria-label="Rolar filtros à direita"
+                class="hidden absolute right-0 z-20 w-7 h-7 rounded-full bg-[#240406]/95 border border-[#e5b94c]/50 text-[#f5d77f] text-xs flex items-center justify-center">
                 ›
               </button>
             </div>
@@ -1230,9 +1365,9 @@
           <div id="searchBoxWrap" class="hidden flex items-center gap-1.5 pt-0.5">
             <input id="searchInput" type="search" oninput="setSearchQuery(this.value)"
               placeholder="Buscar caixa, faixa ($, $$, $$$) ou pista..."
-              class="flex-1 min-w-0 bg-black/55 border border-[#e5b94c]/35 rounded-xl px-3 py-1.5 text-xs text-white placeholder-amber-200/40 focus:outline-none" />
+              class="flex-1 min-w-0 min-h-[42px] bg-black/55 border border-[#e5b94c]/35 rounded-xl px-3 py-2 text-sm text-white placeholder-amber-200/40 focus:outline-none focus:border-[#e5b94c]" />
             <button type="button" onclick="toggleSearchBox(false)"
-              class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] text-amber-200 font-semibold">
+              class="shrink-0 min-h-[42px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-amber-200 font-semibold">
               Fechar
             </button>
           </div>
@@ -1241,113 +1376,224 @@
         <div id="lotsContainer" class="space-y-3"></div>
       </div>
 
-      <div id="view-participants" class="hidden card-bg rounded-2xl p-4 gold-border space-y-2">
-        <h3 class="font-serif-gold text-base font-bold">👥 Participantes Confirmados</h3>
-        <div id="publicParticipantsList" class="divide-y divide-white/10"></div>
+      <!-- ABA 2: MURAL DO TELÃO (ENVIAR RECADO + LER FRASES APROVADAS) -->
+      <div id="view-mural" class="hidden space-y-4">
+        <!-- Tema / Pergunta do Momento (quando ativado pela Leiloeira) -->
+        <div id="muralThemeBanner" class="hidden card-bg rounded-2xl p-4 border-2 border-[#e5b94c]/65 shadow-lg space-y-1">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-[#f5d77f]">🎯 Pergunta do Momento no Telão</p>
+          <p id="muralThemeText" class="text-sm sm:text-base font-extrabold text-white leading-snug"></p>
+        </div>
+
+        <form id="muralPhraseForm" onsubmit="submitFamilyPhrase(event)" class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-xl space-y-3.5">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="font-serif-gold text-lg sm:text-xl font-extrabold">📺 Mural do Telão</h2>
+              <span id="muralLiveStatusTag" class="hidden text-[11px] font-extrabold text-emerald-300">
+                ⚡ Ao vivo na TV
+              </span>
+            </div>
+            <p id="muralSubtitleText" class="text-xs sm:text-sm text-amber-100/80 leading-relaxed">
+              Mande um recado curto ou uma provocação divertida para aparecer no telão ao vivo e na capa do leilão!
+            </p>
+          </div>
+
+          <!-- Autor da frase -->
+          <div class="flex items-center justify-between gap-2 bg-black/45 px-3 py-2 rounded-xl border border-white/10">
+            <p id="muralAuthorInfo" class="text-xs text-amber-100 truncate">
+              👤 Escolha seu nome para assinar o recado
+            </p>
+            <button type="button" id="muralAuthorBtn" onclick="openQuickIdentityModal('Escolha seu nome para assinar seu recado no telão:')"
+              class="shrink-0 min-h-[34px] px-3 py-1 rounded-lg bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/45 text-xs font-bold text-[#f5d77f] transition">
+              Escolher nome
+            </button>
+          </div>
+
+          <!-- Seletor de Clima do Recado -->
+          <div class="space-y-1.5">
+            <p class="text-xs font-semibold text-amber-100/90">Clima do recado na TV:</p>
+            <div id="muralMoodPicker" class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-mood="resenha" onclick="selectMuralMood('resenha')"
+                class="mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-extrabold gold-btn transition flex flex-col items-center justify-center gap-0.5">
+                <span class="text-sm leading-none">💬</span>
+                <span class="leading-none">Resenha</span>
+              </button>
+              <button type="button" data-mood="provocacao" onclick="selectMuralMood('provocacao')"
+                class="mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-black/45 border border-white/15 text-amber-100 hover:bg-white/10 transition flex flex-col items-center justify-center gap-0.5">
+                <span class="text-sm leading-none">🔥</span>
+                <span class="leading-none">Provocação</span>
+              </button>
+              <button type="button" data-mood="cilada" onclick="selectMuralMood('cilada')"
+                class="mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-black/45 border border-white/15 text-amber-100 hover:bg-white/10 transition flex flex-col items-center justify-center gap-0.5">
+                <span class="text-sm leading-none">🚨</span>
+                <span class="leading-none">Cilada</span>
+              </button>
+              <button type="button" data-mood="natal" onclick="selectMuralMood('natal')"
+                class="mural-mood-btn min-h-[42px] py-1.5 px-1 rounded-xl text-[11px] font-semibold bg-black/45 border border-white/15 text-amber-100 hover:bg-white/10 transition flex flex-col items-center justify-center gap-0.5">
+                <span class="text-sm leading-none">🎄</span>
+                <span class="leading-none">Natal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="muralPhraseInput" class="text-xs font-semibold text-amber-100">Seu recado curto:</label>
+              <button type="button" onclick="fillRandomPhraseSuggestion()"
+                class="min-h-[32px] text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#f5d77f] font-semibold transition">
+                💡 Outra ideia
+              </button>
+            </div>
+
+            <textarea id="muralPhraseInput" rows="3" maxlength="100" required oninput="updatePhraseCharCount()"
+              placeholder="Ex: Esse ano ninguém tira o meu tesouro!"
+              class="w-full bg-black/55 border border-white/20 focus:border-[#e5b94c] focus:outline-none rounded-xl px-3.5 py-2.5 text-[15px] text-white placeholder-amber-200/40 resize-none leading-snug"></textarea>
+
+            <!-- Chips de preenchimento em 1 toque -->
+            <div id="muralQuickChips" class="flex flex-wrap gap-1.5"></div>
+
+            <div class="flex items-center justify-between text-[11px] text-amber-200/70">
+              <span id="muralSubmitHint">Passa pela aprovação rápida da Leiloeira antes de ir ao ar.</span>
+              <span id="muralPhraseCharCount" class="font-bold text-[#f5d77f] tabular-nums shrink-0 ml-2">0/100</span>
+            </div>
+          </div>
+
+          <button type="submit" id="muralSubmitBtn" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl text-sm font-extrabold gold-btn transition active:scale-[0.99]">
+            🚀 Mandar Recado pro Telão
+          </button>
+        </form>
+
+        <!-- Recados do próprio participante aguardando moderação -->
+        <div id="muralPendingSection" class="hidden card-bg rounded-2xl p-4 border border-amber-400/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-bold text-amber-200">⏳ Seus recados aguardando aprovação</h3>
+            <span id="muralPendingCount" class="text-xs font-semibold text-amber-200/70 tabular-nums"></span>
+          </div>
+          <div id="muralPendingList" class="space-y-2"></div>
+        </div>
+
+        <!-- Mural de Frases Aprovadas no Ar -->
+        <section class="card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+            <h3 class="font-serif-gold text-base sm:text-lg font-extrabold">💬 Frases no Ar</h3>
+            <span id="muralApprovedCount" class="text-xs text-amber-200/70 tabular-nums">0 recados</span>
+          </div>
+          <div id="muralApprovedList" class="space-y-2.5"></div>
+        </section>
       </div>
 
-      <div id="view-rules" class="hidden card-bg rounded-2xl p-4 gold-border space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-        <h3 class="font-serif-gold text-base sm:text-lg font-bold">📜 Como Funciona o Leilão</h3>
-        <ul class="space-y-2 list-disc pl-5">
-          <li><strong>100% às Cegas:</strong> Ninguém sabe o que há dentro das caixas — apenas o apelido, pistas físicas e a faixa de valor (<code>$</code>, <code>$$</code> ou <code>$$$</code>).</li>
-          <li><strong>De Olho (Top 3):</strong> Cada participante pode marcar até 3 caixas favoritas na vitrine para aquecer a disputa.</li>
-          <li><strong>Radar Tesouro ou Cilada:</strong> Dê seu palpite nos comentários e vote se acha que a caixa guarda uma joia ou uma pegadinha.</li>
-          <li><strong>Mural no Telão:</strong> Envie frases curtas pelo botão <code>✍️</code>; após aprovação da Leiloeira, elas passam na vitrine e no telão ao vivo!</li>
-          <li><strong>Na Hora do Martelo:</strong> A Leiloeira conduz os lances ao vivo; quem der o maior lance leva o pacote e abre na frente de todos!</li>
-        </ul>
+      <!-- ABA 5: GRUPO & REGRAS (UNIFICADOS + ACESSO DISCRETO DA LEILOEIRA) -->
+      <div id="view-participants" class="hidden card-bg rounded-2xl p-4 sm:p-5 gold-border shadow-lg space-y-4">
+        <div class="grid grid-cols-2 gap-1.5 bg-black/50 p-1 rounded-xl border border-white/10">
+          <button type="button" id="groupSubTab-members" onclick="switchGroupSubTab('members')"
+            class="min-h-[40px] py-2 px-2 rounded-lg text-xs font-extrabold gold-btn transition whitespace-nowrap">
+            👥 Participantes
+          </button>
+          <button type="button" id="groupSubTab-rules" onclick="switchGroupSubTab('rules')"
+            class="min-h-[40px] py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition whitespace-nowrap">
+            📜 Como Funciona
+          </button>
+        </div>
+
+        <div id="groupSubView-members" class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-serif-gold text-base font-bold">Participantes Confirmados</h3>
+            <span id="publicParticipantsCount" class="text-xs text-amber-200/70 tabular-nums"></span>
+          </div>
+          <div id="publicParticipantsList" class="divide-y divide-white/10"></div>
+        </div>
+
+        <div id="groupSubView-rules" class="hidden space-y-3 text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+          <h3 class="font-serif-gold text-base sm:text-lg font-bold">Como Funciona o Leilão</h3>
+          <ul class="space-y-2.5 list-disc pl-5">
+            <li><strong>100% às Cegas:</strong> Ninguém sabe o que há dentro das caixas — apenas o apelido, pistas físicas e a faixa de valor (<code>$</code>, <code>$$</code> ou <code>$$$</code>).</li>
+            <li><strong>De Olho (Top 3):</strong> Toque em <strong>🔥 De olho</strong> em até 3 caixas favoritas para aquecer a disputa.</li>
+            <li><strong>Tesouro ou Cilada:</strong> Vote se acha que a caixa guarda uma joia (💎) ou uma pegadinha (💣) e deixe seu chute nos palpites (💬).</li>
+            <li><strong>Mural no Telão:</strong> Abra a aba <strong>📺 Telão</strong> no rodapé para ler as frases da família e enviar o seu recado para aparecer no telão ao vivo!</li>
+            <li><strong>Na Hora do Martelo:</strong> A Leiloeira conduz os lances ao vivo; quem der o maior lance leva o pacote e abre na frente de todos!</li>
+          </ul>
+        </div>
+
+        <!-- Acesso discreto da Leiloeira no celular -->
+        <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+          <span class="text-[11px] text-amber-200/50">Organização do evento</span>
+          <button type="button" id="groupAdminLinkBtn" onclick="openAdminModal()"
+            class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-amber-200/70 hover:text-[#f5d77f] transition">
+            🔒 Acesso restrito da Leiloeira
+          </button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- RODAPÉ FIXO EM 2 LINHAS -->
-  <footer id="publicBottomFooter" aria-label="Barra inferior do participante"
-    class="fixed bottom-0 inset-x-0 z-30 bg-[#1a0204]/95 backdrop-blur-md border-t border-[#e5b94c]/35 px-2 pt-1.5 pb-[calc(0.45rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
-    <div class="max-w-2xl mx-auto space-y-1.5">
-      <div id="footerDockRow" class="hidden flex items-center justify-between gap-1.5">
-        <div id="footerCountdownPill"
-          class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-[#e5b94c]/40 text-[11px] font-bold text-[#f5d77f] shrink-0">
-          <span>⏳</span>
-          <span id="footerCountdownText">--d --h --m --s</span>
-        </div>
+  <!-- RODAPÉ FIXO ÚNICO (ZONA DO POLEGAR — 5 DESTINOS CLAROS) -->
+  <footer id="publicBottomFooter" aria-label="Navegação principal do participante"
+    class="fixed bottom-0 inset-x-0 z-30 bg-[#1a0204]/95 backdrop-blur-md border-t border-[#e5b94c]/35 px-2 pt-1.5 pb-[calc(0.4rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]">
+    <nav aria-label="Navegação principal" class="max-w-2xl mx-auto grid grid-cols-5 gap-1">
+      <button type="button" id="mNav-lots" onclick="switchTab('lots')"
+        class="flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-xl text-[#240406] gold-btn font-extrabold transition">
+        <span class="text-base leading-none">🎁</span>
+        <span class="text-[11px] mt-1 leading-none whitespace-nowrap">Vitrine</span>
+      </button>
 
-        <button type="button" id="footerUserPill" onclick="openQuickIdentityModal()"
-          class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 hover:bg-white/10 border border-white/20 text-[11px] font-semibold text-amber-100 min-w-0 ml-auto transition">
-          <span class="shrink-0">👤</span>
-          <span id="footerUserText" class="truncate">Escolher nome</span>
-          <span class="shrink-0 text-[#f5d77f] text-[10px]">⇄</span>
-        </button>
+      <button type="button" id="mNav-mural" onclick="switchTab('mural')"
+        class="flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-xl text-amber-100/85 hover:bg-white/5 font-semibold transition">
+        <span class="text-base leading-none">📺</span>
+        <span class="text-[11px] mt-1 leading-none whitespace-nowrap">Telão</span>
+      </button>
 
-        <button type="button" id="footerPhraseBtn" onclick="openPhraseModal()" title="Mandar frase pro telão"
-          class="shrink-0 w-7 h-7 rounded-full bg-[#e5b94c]/20 hover:bg-[#e5b94c]/35 border border-[#e5b94c]/45 text-xs flex items-center justify-center text-[#f5d77f] transition">
-          ✍️
-        </button>
-      </div>
+      <button type="button" id="mNav-podium" onclick="openPodiumModal()"
+        class="flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-xl text-amber-100/85 hover:bg-white/5 font-semibold transition">
+        <span class="text-base leading-none">🏆</span>
+        <span class="text-[11px] mt-1 leading-none whitespace-nowrap">Pódio</span>
+      </button>
 
-      <nav aria-label="Navegação principal" class="grid grid-cols-5 gap-1">
-        <button type="button" id="mNav-lots" onclick="switchTab('lots')"
-          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[#240406] gold-btn font-extrabold transition">
-          <span class="text-base leading-none">🎁</span>
-          <span class="text-[10px] mt-1 leading-none">Vitrine</span>
-        </button>
+      <button type="button" id="mNav-poll" onclick="openPollModal()"
+        class="relative flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-xl text-amber-100/85 hover:bg-white/5 font-semibold transition">
+        <span id="mobilePollDot" class="hidden absolute top-1.5 right-3 sm:right-7 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#1a0204]"></span>
+        <span class="text-base leading-none">📊</span>
+        <span class="text-[11px] mt-1 leading-none whitespace-nowrap">Enquete</span>
+      </button>
 
-        <button type="button" id="mNav-podium" onclick="openPodiumModal()"
-          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-100/80 hover:bg-white/5 font-semibold transition">
-          <span class="text-base leading-none">🏆</span>
-          <span class="text-[10px] mt-1 leading-none">Pódio</span>
-        </button>
-
-        <button type="button" id="mNav-poll" onclick="openPollModal()"
-          class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-100/80 hover:bg-white/5 font-semibold transition">
-          <span id="mobilePollDot" class="hidden absolute top-1 right-4 sm:right-8 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#1a0204] animate-bounce"></span>
-          <span class="text-base leading-none">📊</span>
-          <span class="text-[10px] mt-1 leading-none">Enquete</span>
-        </button>
-
-        <button type="button" id="mNav-participants" onclick="switchTab('participants')"
-          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-100/80 hover:bg-white/5 font-semibold transition">
-          <span class="text-base leading-none">👥</span>
-          <span class="text-[10px] mt-1 leading-none">Grupo</span>
-        </button>
-
-        <button type="button" id="mNav-rules" onclick="switchTab('rules')"
-          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-amber-100/80 hover:bg-white/5 font-semibold transition">
-          <span class="text-base leading-none">📜</span>
-          <span class="text-[10px] mt-1 leading-none">Regras</span>
-        </button>
-      </nav>
-    </div>
+      <button type="button" id="mNav-participants" onclick="switchTab('participants')"
+        class="flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 rounded-xl text-amber-100/85 hover:bg-white/5 font-semibold transition">
+        <span class="text-base leading-none">👥</span>
+        <span class="text-[11px] mt-1 leading-none whitespace-nowrap">Grupo</span>
+      </button>
+    </nav>
   </footer>
 
-  <!-- Modal Rápido de Identificação -->
-  <div id="quickIdentityModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
-    <form onsubmit="confirmQuickIdentity(event)" class="card-bg w-full max-w-sm rounded-2xl p-4 sm:p-5 gold-border shadow-2xl space-y-3.5">
-      <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
-        <div>
-          <p class="text-[10px] uppercase tracking-wider text-[#f5d77f] font-bold">👤 Identificação Rápida</p>
-          <h3 class="font-serif-gold text-base font-extrabold">Quem está participando?</h3>
+  <!-- Folha de Boas-Vindas & Escolha de Nome em 1 Toque -->
+  <div id="quickIdentityModal" role="dialog" aria-modal="true" aria-labelledby="quickIdentityTitle"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card-bg w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-5 gold-border shadow-2xl space-y-3.5 max-h-[85vh] flex flex-col app-dialog-enter">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto sm:hidden shrink-0"></div>
+
+      <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5 shrink-0">
+        <div class="min-w-0">
+          <p id="quickIdentityKicker" class="text-[11px] font-bold text-[#f5d77f]">🎄 Boas-vindas ao Leilão</p>
+          <h3 id="quickIdentityTitle" class="font-serif-gold text-lg font-extrabold leading-snug">Quem é você?</h3>
         </div>
-        <button type="button" onclick="closeQuickIdentityModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center">✕</button>
+        <button type="button" onclick="closeQuickIdentityModal()" aria-label="Fechar"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center shrink-0">✕</button>
       </div>
 
-      <p id="quickIdentityReason" class="text-xs text-amber-100/85">
-        Escolha seu nome abaixo para marcar favoritos, votar e enviar palpites:
+      <p id="quickIdentityReason" class="text-xs sm:text-sm text-amber-100/85 leading-snug shrink-0">
+        Toque no seu nome para marcar favoritos, votar, dar palpites e mandar recados pro telão:
       </p>
 
-      <select id="quickIdentitySelect" required
-        class="w-full bg-black/60 border border-[#e5b94c]/45 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white font-semibold">
-        <option value="">-- Escolha seu nome --</option>
-      </select>
+      <input id="quickIdentitySearch" type="search" oninput="filterQuickIdentityGrid(this.value)"
+        placeholder="Filtrar seu nome..."
+        class="hidden w-full min-h-[42px] bg-black/55 border border-white/20 focus:border-[#e5b94c] focus:outline-none rounded-xl px-3.5 py-2 text-sm text-white placeholder-amber-200/40 shrink-0" />
 
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="closeQuickIdentityModal()"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 text-amber-100 hover:bg-white/20">
-          Cancelar
-        </button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold gold-btn">
-          ✅ Confirmar
+      <div id="quickIdentityGrid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 flex-1 min-h-[96px]"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/10 shrink-0">
+        <button type="button" id="quickIdentitySkipBtn" onclick="dismissWelcomeIdentity()"
+          class="w-full min-h-[42px] px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 text-amber-100/90 hover:bg-white/20 transition">
+          Só espiar por enquanto
         </button>
       </div>
-    </form>
+    </div>
   </div>
 
   <!-- Modal Interativo do Pódio -->
@@ -1381,51 +1627,7 @@
     </div>
   </div>
 
-  <!-- Modal de Envio de Frase para o Telão -->
-  <div id="phraseModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4">
-    <form onsubmit="submitFamilyPhrase(event)" class="card-bg w-full max-w-md rounded-2xl p-4 sm:p-5 gold-border shadow-2xl space-y-3.5">
-      <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
-        <div>
-          <p class="text-[10px] uppercase tracking-wider text-[#f5d77f] font-bold">💬 Recado da Família</p>
-          <h3 class="font-serif-gold text-base font-extrabold">✍️ Mandar Frase pro Telão</h3>
-        </div>
-        <button type="button" onclick="closePhraseModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center">✕</button>
-      </div>
-
-      <div id="phraseUserQuickPick" class="hidden bg-black/45 p-2.5 rounded-xl border border-amber-400/40 space-y-1">
-        <label class="block text-[11px] text-amber-200">Selecione seu nome para assinar a frase:</label>
-        <select id="phraseModalUserSelect" onchange="setCurrentUser(this.value)"
-          class="w-full bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white"></select>
-      </div>
-
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <label for="phraseTextInput" class="text-xs font-semibold text-amber-100">Sua frase curta:</label>
-          <button type="button" onclick="fillRandomPhraseSuggestion()"
-            class="text-[11px] px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#f5d77f] font-semibold">
-            💡 Ideia aleatória
-          </button>
-        </div>
-        <textarea id="phraseTextInput" rows="2" maxlength="100" required oninput="updatePhraseCharCount()"
-          placeholder="Ex: Esse ano ninguém tira o meu tesouro!"
-          class="w-full bg-black/55 border border-white/20 rounded-xl px-3 py-2 text-xs text-white placeholder-amber-200/40 resize-none"></textarea>
-        <div class="flex items-center justify-between text-[11px] text-amber-200/70">
-          <span>Passa pela aprovação da Leiloeira antes de ir ao ar.</span>
-          <span id="phraseCharCount" class="font-bold text-[#f5d77f]">0/100</span>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="closePhraseModal()"
-          class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 text-amber-100 hover:bg-white/20">
-          Cancelar
-        </button>
-        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold gold-btn">
-          🚀 Enviar para Moderação
-        </button>
-      </div>
-    </form>
-  </div>
+  <!-- (Envio de frases agora integrado na aba dedicada 📺 Telão) -->
 
   <!-- Modal de Votação da Enquete -->
   <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1515,36 +1717,19 @@
     </div>
   </div>
 
-  <script>
-    function toggleTvRemoteDrawer(forceOpen) {
-      const panel = document.getElementById("tvRemoteControlPanel");
-      const btn = document.getElementById("btnToggleTvRemote");
-      if (!panel) return;
-      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", !shouldOpen);
-      if (btn) {
-        btn.textContent = shouldOpen ? "🎛️ Ocultar Mesa" : "🎛️ Mesa TV";
-      }
-    }
-  </script>
 
   <script>
     (function syncStickyOffsets() {
-      const topHeader = document.getElementById("siteTopHeader");
       const topBar = document.getElementById("siteTopBar");
       const adminHeader = document.getElementById("adminMasterHeader");
-      if (!topHeader || !topBar) return;
+      if (!topBar) return;
       const update = () => {
-        const hTopBar = topBar.offsetHeight || 50;
-        const hHeader = topHeader.offsetHeight || hTopBar;
+        const hTopBar = topBar.offsetHeight || 48;
         const hAdmin = (adminHeader && adminHeader.offsetHeight) || 104;
-        const dockedHeroH = document.body.dataset.heroDocked === "1" ? 52 : 0;
         document.documentElement.style.setProperty("--admin-sticky-top", `${hTopBar + hAdmin + 16}px`);
-        document.documentElement.style.setProperty("--vitrine-filter-top", `${hHeader + dockedHeroH}px`);
       };
       if (window.ResizeObserver) {
         const ro = new ResizeObserver(update);
-        ro.observe(topHeader);
         ro.observe(topBar);
         if (adminHeader) ro.observe(adminHeader);
       }

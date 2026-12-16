@@ -42,8 +42,21 @@ import {
   spotlightApprovedPhrase,
   rejectFamilyPhrase,
   addAdminApprovedPhrase,
+  toggleAutoApprovePhrases,
+  savePhrasePromptTheme,
+  setPhrasePromptTheme,
+  clearPhrasePromptTheme,
+  setAdminPhraseAuthorFilter,
+  setAdminPhraseSearch,
+  setTvPhraseRotationLimit,
+  toggleProfanityFilter,
+  addCustomBlockedWord,
+  removeCustomBlockedWord,
+  deleteAllPhrasesByFilteredAuthor,
+  renderAdminPhrasesSection,
   renderAdminParticipantsTab
 } from "./admin-participants.js?v=20261207";
+import { syncTvControllerUI } from "./tv-mode.js?v=20261207";
 import {
   switchIdeasSubSection,
   renderIdeaSimulator,
@@ -82,17 +95,144 @@ import {
 // =========================================================================
 // 1. NAVEGAÇÃO PRINCIPAL & ABAS DO PAINEL
 // =========================================================================
+let mobileTelaoSubTab = "palco";
+let telaoCalibrationOpen = false;
+let mobileRemoteFocusMode = false;
+let remoteWakeLock = null;
+let remoteWakeLockListenerBound = false;
+
+async function acquireRemoteWakeLock() {
+  const labelEl = document.getElementById("remoteWakeLockLabel");
+  if (!("wakeLock" in navigator) || document.visibilityState !== "visible") {
+    if (labelEl) labelEl.textContent = "⚡ Modo Controle Ativo";
+    return;
+  }
+  if (remoteWakeLock && !remoteWakeLock.released) {
+    if (labelEl) labelEl.textContent = "🔒 Tela sempre acesa";
+    return;
+  }
+  try {
+    remoteWakeLock = await navigator.wakeLock.request("screen");
+    if (labelEl) labelEl.textContent = "🔒 Tela sempre acesa";
+    remoteWakeLock.addEventListener("release", () => {
+      remoteWakeLock = null;
+    });
+  } catch {
+    if (labelEl) labelEl.textContent = "⚡ Modo Controle Ativo";
+  }
+}
+
+async function releaseRemoteWakeLock() {
+  if (remoteWakeLock) {
+    try {
+      await remoteWakeLock.release();
+    } catch {}
+    remoteWakeLock = null;
+  }
+}
+
+export function switchTelaoMobileSubTab(subTab = "palco") {
+  mobileTelaoSubTab = subTab === "frases" ? "frases" : "palco";
+  const palcoCol = document.getElementById("telaoCol-palco");
+  const frasesCol = document.getElementById("telaoCol-frases");
+  const palcoBtn = document.getElementById("telaoSubBtn-palco");
+  const frasesBtn = document.getElementById("telaoSubBtn-frases");
+
+  if (palcoCol) {
+    palcoCol.classList.toggle("hidden", mobileTelaoSubTab !== "palco");
+    palcoCol.classList.add("lg:block");
+  }
+  if (frasesCol) {
+    frasesCol.classList.toggle("hidden", mobileTelaoSubTab !== "frases");
+    frasesCol.classList.add("lg:block");
+  }
+  if (palcoBtn) {
+    palcoBtn.className =
+      mobileTelaoSubTab === "palco"
+        ? "min-h-[42px] py-2 px-2 rounded-lg text-xs font-extrabold gold-btn transition"
+        : "min-h-[42px] py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/85 hover:bg-white/5 transition";
+  }
+  if (frasesBtn) {
+    frasesBtn.className =
+      mobileTelaoSubTab === "frases"
+        ? "min-h-[42px] py-2 px-2 rounded-lg text-xs font-extrabold gold-btn transition flex items-center justify-center gap-1.5"
+        : "min-h-[42px] py-2 px-2 rounded-lg text-xs font-semibold text-amber-100/85 hover:bg-white/5 transition flex items-center justify-center gap-1.5";
+  }
+}
+
+export function toggleTelaoCalibration(forceOpen) {
+  telaoCalibrationOpen = typeof forceOpen === "boolean" ? forceOpen : !telaoCalibrationOpen;
+  const body = document.getElementById("telaoCalibrationBody");
+  const btn = document.getElementById("telaoCalibrationToggleBtn");
+  if (body) {
+    body.classList.toggle("hidden", !telaoCalibrationOpen);
+    body.classList.add("lg:block");
+  }
+  if (btn) {
+    btn.textContent = telaoCalibrationOpen ? "▲ Recolher ajustes" : "▼ Abrir ajustes";
+  }
+}
+
+export function toggleMobileRemoteMode(enable) {
+  const next = typeof enable === "boolean" ? enable : !mobileRemoteFocusMode;
+  if (next && !store.adminPassword) return;
+  mobileRemoteFocusMode = next;
+
+  const topHeader = document.getElementById("siteTopHeader");
+  const adminHeader = document.getElementById("adminMasterHeader");
+  const remoteHeader = document.getElementById("remoteFocusHeader");
+
+  if (next) {
+    if (store.currentMainView !== "admin") {
+      switchMainView("admin");
+    }
+    switchAdminTab("telao");
+    if (topHeader) topHeader.classList.add("hidden");
+    if (adminHeader) adminHeader.classList.add("hidden");
+    if (remoteHeader) remoteHeader.classList.remove("hidden");
+
+    if (!remoteWakeLockListenerBound) {
+      remoteWakeLockListenerBound = true;
+      document.addEventListener("visibilitychange", () => {
+        if (mobileRemoteFocusMode && document.visibilityState === "visible") {
+          acquireRemoteWakeLock();
+        }
+      });
+    }
+    acquireRemoteWakeLock();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    if (topHeader) topHeader.classList.remove("hidden");
+    if (adminHeader) adminHeader.classList.remove("hidden");
+    if (remoteHeader) remoteHeader.classList.add("hidden");
+    releaseRemoteWakeLock();
+  }
+}
+
 export function switchMainView(view) {
-  store.currentMainView = view === "admin" && store.adminPassword ? "admin" : "public";
+  const nextView = view === "admin" && store.adminPassword ? "admin" : "public";
+  if (nextView !== "admin" && mobileRemoteFocusMode) {
+    toggleMobileRemoteMode(false);
+  }
+  store.currentMainView = nextView;
   const adminPanel = document.getElementById("adminPanel");
   const publicView = document.getElementById("publicMainView");
   const adminBtn = document.getElementById("btnAdminToggle");
+  const headerUserChip = document.getElementById("headerUserChip");
+  const btnRulesQuick = document.getElementById("btnRulesQuick");
+  const groupAdminLinkBtn = document.getElementById("groupAdminLinkBtn");
   const mainContainer = document.getElementById("mainContainer");
 
   if (store.currentMainView === "admin") {
     if (adminPanel) adminPanel.classList.remove("hidden");
     if (publicView) publicView.classList.add("hidden");
-    if (adminBtn) adminBtn.textContent = "👑 Painel Ativo";
+    if (headerUserChip) headerUserChip.classList.add("hidden");
+    if (btnRulesQuick) btnRulesQuick.classList.add("hidden");
+    if (adminBtn) {
+      adminBtn.textContent = "👑 Painel Ativo";
+      adminBtn.className =
+        "inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/55 text-[#f5d77f] transition shrink-0";
+    }
     if (mainContainer) {
       mainContainer.classList.remove("max-w-2xl");
       mainContainer.classList.add("max-w-6xl");
@@ -102,8 +242,23 @@ export function switchMainView(view) {
   } else {
     if (adminPanel) adminPanel.classList.add("hidden");
     if (publicView) publicView.classList.remove("hidden");
+    if (headerUserChip) headerUserChip.classList.remove("hidden");
+    if (btnRulesQuick) btnRulesQuick.classList.remove("hidden");
     if (adminBtn) {
-      adminBtn.textContent = store.adminPassword ? "👑 Painel" : "🔒 Leiloeira";
+      if (store.adminPassword) {
+        adminBtn.textContent = "👑 Painel";
+        adminBtn.className =
+          "inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#e5b94c]/20 hover:bg-[#e5b94c]/30 border border-[#e5b94c]/55 text-[#f5d77f] transition shrink-0";
+      } else {
+        adminBtn.textContent = "🔒 Leiloeira";
+        adminBtn.className =
+          "hidden sm:inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold bg-white/5 hover:bg-white/15 border border-white/15 text-amber-200/80 transition shrink-0";
+      }
+    }
+    if (groupAdminLinkBtn) {
+      groupAdminLinkBtn.textContent = store.adminPassword
+        ? "👑 Voltar ao Painel da Leiloeira"
+        : "🔒 Acesso restrito da Leiloeira";
     }
     if (mainContainer) {
       mainContainer.classList.remove("max-w-6xl");
@@ -115,23 +270,30 @@ export function switchMainView(view) {
 }
 
 export function switchAdminTab(tab) {
-  store.activeAdminTab = tab;
-  ["caixa", "participantes", "ideias", "presentes"].forEach(t => {
+  const validTabs = ["caixa", "participantes", "ideias", "presentes", "telao"];
+  const normalized = validTabs.includes(tab) ? tab : "caixa";
+  store.activeAdminTab = normalized;
+  validTabs.forEach(t => {
     const viewEl = document.getElementById("admView-" + t);
     const btn = document.getElementById("admTab-" + t);
-    if (viewEl) viewEl.classList.toggle("hidden", t !== tab);
+    if (viewEl) viewEl.classList.toggle("hidden", t !== normalized);
     if (btn) {
       btn.className =
-        t === tab
-          ? "py-1.5 px-1.5 rounded-lg text-xs font-bold gold-btn transition truncate"
-          : "py-1.5 px-1.5 rounded-lg text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate";
+        t === normalized
+          ? "py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold gold-btn transition truncate"
+          : "py-1.5 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-100/80 hover:bg-white/5 transition truncate";
     }
   });
-  if (tab === "ideias") {
+  if (normalized === "ideias") {
     renderIdeaSimulator();
   }
-  if (tab === "presentes") {
+  if (normalized === "presentes") {
     syncBuyFormCollapseUI();
+  }
+  if (normalized === "telao") {
+    switchTelaoMobileSubTab(mobileTelaoSubTab);
+    renderAdminPhrasesSection();
+    syncTvControllerUI();
   }
 }
 
@@ -228,6 +390,9 @@ export async function handleAdminAuth(e) {
 }
 
 export function lockAdmin() {
+  if (mobileRemoteFocusMode) {
+    toggleMobileRemoteMode(false);
+  }
   clearDerivedKeyCache();
   store.adminPassword = null;
   store.decryptedCache = {};
@@ -280,6 +445,17 @@ export {
   spotlightApprovedPhrase,
   rejectFamilyPhrase,
   addAdminApprovedPhrase,
+  toggleAutoApprovePhrases,
+  savePhrasePromptTheme,
+  setPhrasePromptTheme,
+  clearPhrasePromptTheme,
+  setAdminPhraseAuthorFilter,
+  setAdminPhraseSearch,
+  setTvPhraseRotationLimit,
+  toggleProfanityFilter,
+  addCustomBlockedWord,
+  removeCustomBlockedWord,
+  deleteAllPhrasesByFilteredAuthor,
   renderIdeaSimulator,
   toggleIdeaSimulation,
   clearIdeaSimulation,

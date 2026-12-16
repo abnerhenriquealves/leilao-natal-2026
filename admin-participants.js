@@ -6,7 +6,10 @@ import {
   mutateState,
   computeAudienceDistribution,
   getApprovedFamilyPhrases,
-  getPendingFamilyPhrases
+  getPendingFamilyPhrases,
+  PHRASE_MOODS,
+  PHRASE_THEME_PRESETS,
+  countPhraseReactions
 } from "./firebase-store.js?v=20261207";
 import {
   evaluateGenderBalance,
@@ -28,6 +31,25 @@ import { triggerFullRender, setAlertVisuals } from "./admin-context.js?v=2026120
 
 let lastThermometerLevel = "neutral";
 let pendingRemovalParticipantId = null;
+let adminPhraseAuthorFilter = "all";
+let adminPhraseSearchQuery = "";
+
+function getPhraseAuthorKey(p) {
+  if (!p) return "anon";
+  if (p.authorId) return `id:${p.authorId}`;
+  const name = String(p.authorName || "família").trim().toLowerCase();
+  return `name:${name}`;
+}
+
+function formatPhraseTime(ts) {
+  const num = Number(ts);
+  if (!Number.isFinite(num) || num <= 0) return "";
+  try {
+    return new Date(num).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
 
 export async function addParticipant(e) {
   e.preventDefault();
@@ -264,6 +286,125 @@ export async function removeParticipant(id) {
   modal.classList.remove("hidden");
 }
 
+function getMoodMeta(moodId) {
+  return PHRASE_MOODS[moodId] || PHRASE_MOODS.resenha;
+}
+
+export async function toggleAutoApprovePhrases() {
+  if (!store.adminPassword) return;
+  const nextAuto = !Boolean(store.state.autoApprovePhrases);
+  const pending = getPendingFamilyPhrases();
+
+  let approvePendingNow = false;
+  if (nextAuto && pending.length > 0) {
+    approvePendingNow = await showAppConfirm({
+      icon: "⚡",
+      kicker: "Liberação Automática",
+      title: `Liberar ${pending.length} recado(s) na fila também?`,
+      message:
+        `Há ${pending.length} recado(s) aguardando moderação.\n` +
+        `Você pode aprovar todos agora para já aparecerem no telão ou liberar apenas os próximos.`,
+      confirmText: "Liberar pendentes agora",
+      cancelText: "Só os próximos",
+      tone: "warning"
+    });
+  }
+
+  try {
+    let spotlightItem = null;
+    await mutateState(docState => {
+      docState.autoApprovePhrases = nextAuto;
+      if (nextAuto && approvePendingNow && Array.isArray(docState.familyPhrases)) {
+        const now = Date.now();
+        let newest = null;
+        docState.familyPhrases.forEach(item => {
+          if (item && item.status === "pending") {
+            item.status = "approved";
+            item.approvedAt = now;
+            newest = item;
+          }
+        });
+        if (newest) {
+          spotlightItem = {
+            id: newest.id,
+            text: newest.text,
+            authorName: newest.authorName,
+            mood: newest.mood || "resenha",
+            triggeredAt: now
+          };
+          docState.tvSpotlightPhrase = spotlightItem;
+        }
+      }
+    });
+
+    if (spotlightItem) {
+      tvSpotlightPhrase(spotlightItem);
+    }
+    updatePhraseDisplay(false);
+    playPopSound();
+    showToast(
+      nextAuto
+        ? approvePendingNow
+          ? "⚡ Liberação Automática ativada e fila liberada no telão!"
+          : "⚡ Liberação Automática ativada! Os novos recados vão direto pro telão."
+        : "🛡️ Moderação Manual ativada! Novos recados aguardam sua aprovação.",
+      nextAuto ? "success" : "info",
+      3200
+    );
+  } catch {
+    showToast("Erro ao alternar modo de liberação das frases.", "error");
+  }
+}
+
+export async function setPhrasePromptTheme(themeOrIdx) {
+  if (!store.adminPassword) return;
+  const raw =
+    typeof themeOrIdx === "number"
+      ? PHRASE_THEME_PRESETS[themeOrIdx] || ""
+      : String(themeOrIdx || "");
+  const clean = raw.trim().slice(0, 90);
+  if (!clean) return;
+
+  try {
+    await mutateState(docState => {
+      docState.phrasePromptTheme = clean;
+    });
+    const input = document.getElementById("admPhraseThemeInput");
+    if (input) input.value = clean;
+    playPopSound();
+    showToast("🎯 Tema do Momento ativado na TV e no celular dos convidados!", "success", 2600);
+  } catch {
+    showToast("Erro ao ativar Tema do Momento.", "error");
+  }
+}
+
+export async function savePhrasePromptTheme(e) {
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
+  if (!store.adminPassword) return;
+  const input = document.getElementById("admPhraseThemeInput");
+  if (!input) return;
+  const clean = input.value.trim().slice(0, 90);
+  if (!clean) {
+    await clearPhrasePromptTheme();
+    return;
+  }
+  await setPhrasePromptTheme(clean);
+}
+
+export async function clearPhrasePromptTheme() {
+  if (!store.adminPassword) return;
+  try {
+    await mutateState(docState => {
+      docState.phrasePromptTheme = "";
+    });
+    const input = document.getElementById("admPhraseThemeInput");
+    if (input) input.value = "";
+    showToast("Tema do Momento removido da TV e do mural.", "info", 2200);
+  } catch {
+    showToast("Erro ao remover Tema do Momento.", "error");
+  }
+}
+
 export async function approveFamilyPhrase(phraseId) {
   if (!store.adminPassword) return;
   try {
@@ -278,6 +419,7 @@ export async function approveFamilyPhrase(phraseId) {
         id: item.id,
         text: item.text,
         authorName: item.authorName,
+        mood: item.mood || "resenha",
         triggeredAt: now
       };
       docState.tvSpotlightPhrase = approvedItem;
@@ -309,11 +451,155 @@ export async function rejectFamilyPhrase(phraseId) {
   try {
     await mutateState(docState => {
       docState.familyPhrases = (docState.familyPhrases || []).filter(p => p.id !== phraseId);
+      if (docState.tvSpotlightPhrase && docState.tvSpotlightPhrase.id === phraseId) {
+        docState.tvSpotlightPhrase = null;
+      }
     });
     updatePhraseDisplay(false);
-    showToast("Frase removida.", "info", 2000);
+    showToast("Frase removida do mural e do telão.", "info", 2200);
   } catch {
     showToast("Erro ao remover frase.", "error");
+  }
+}
+
+export function setAdminPhraseAuthorFilter(val) {
+  adminPhraseAuthorFilter = String(val || "all");
+  renderAdminPhrasesSection();
+}
+
+export function setAdminPhraseSearch(val) {
+  adminPhraseSearchQuery = String(val || "");
+  renderAdminPhrasesSection();
+}
+
+export async function setTvPhraseRotationLimit(limit) {
+  if (!store.adminPassword) return;
+  const parsed = Number(limit);
+  const cleanLimit = [0, 15, 20, 30].includes(parsed) ? parsed : 20;
+  try {
+    await mutateState(docState => {
+      docState.tvPhraseRotationLimit = cleanLimit;
+    });
+    playPopSound();
+    showToast(
+      cleanLimit === 0
+        ? "🔄 Telão configurado para girar todas as frases aprovadas."
+        : `🔄 Telão configurado para girar as últimas ${cleanLimit} frases (+ 👑 Hit).`,
+      "success",
+      2400
+    );
+  } catch {
+    showToast("Erro ao atualizar janela de rotação da TV.", "error");
+  }
+}
+
+export async function toggleProfanityFilter() {
+  if (!store.adminPassword) return;
+  const currentlyEnabled = store.state.profanityFilterEnabled !== false;
+  const nextEnabled = !currentlyEnabled;
+  try {
+    await mutateState(docState => {
+      docState.profanityFilterEnabled = nextEnabled;
+    });
+    playPopSound();
+    showToast(
+      nextEnabled
+        ? "🧼 Filtro de baixo calão ativado! Recados suspeitos vão para revisão."
+        : "⚠️ Filtro de baixo calão pausado.",
+      nextEnabled ? "success" : "warning",
+      2600
+    );
+  } catch {
+    showToast("Erro ao alternar filtro de palavras.", "error");
+  }
+}
+
+export async function addCustomBlockedWord(e) {
+  if (e && typeof e.preventDefault === "function") e.preventDefault();
+  if (!store.adminPassword) return;
+  const input = document.getElementById("admCustomBlockedInput");
+  if (!input) return;
+  const word = input.value.trim().slice(0, 32);
+  if (word.length < 2) {
+    showToast("Digite uma palavra com pelo menos 2 letras.", "warning", 2000);
+    return;
+  }
+
+  try {
+    let added = false;
+    await mutateState(docState => {
+      if (!Array.isArray(docState.customBlockedWords)) docState.customBlockedWords = [];
+      const lower = word.toLowerCase();
+      const exists = docState.customBlockedWords.some(w => String(w || "").toLowerCase() === lower);
+      if (exists) return false;
+      docState.customBlockedWords.push(word);
+      added = true;
+    });
+    input.value = "";
+    if (added) {
+      playPopSound();
+      showToast(`"${word}" adicionada à lista bloqueada.`, "success", 2200);
+    } else {
+      showToast("Essa palavra já está bloqueada.", "info", 2000);
+    }
+  } catch {
+    showToast("Erro ao adicionar palavra bloqueada.", "error");
+  }
+}
+
+export async function removeCustomBlockedWord(idx) {
+  if (!store.adminPassword) return;
+  const numIdx = Number(idx);
+  if (!Number.isInteger(numIdx) || numIdx < 0) return;
+
+  try {
+    await mutateState(docState => {
+      if (!Array.isArray(docState.customBlockedWords)) return false;
+      if (numIdx >= docState.customBlockedWords.length) return false;
+      docState.customBlockedWords.splice(numIdx, 1);
+    });
+    showToast("Palavra removida da lista extra.", "info", 1800);
+  } catch {
+    showToast("Erro ao remover palavra.", "error");
+  }
+}
+
+export async function deleteAllPhrasesByFilteredAuthor() {
+  if (!store.adminPassword) return;
+  if (!adminPhraseAuthorFilter || adminPhraseAuthorFilter === "all") return;
+
+  const approved = getApprovedFamilyPhrases();
+  const targets = approved.filter(p => getPhraseAuthorKey(p) === adminPhraseAuthorFilter);
+  if (targets.length === 0) return;
+
+  const authorName = targets[0].authorName || "esta pessoa";
+  const ok = await showAppConfirm({
+    icon: "🗑️",
+    kicker: "Moderação Rápida",
+    title: `Apagar todas as ${targets.length} frase(s) de ${authorName}?`,
+    message:
+      `Todas as frases aprovadas de ${authorName} serão removidas imediatamente do mural e do telão.\n` +
+      `Esta ação não pode ser desfeita.`,
+    confirmText: `Apagar ${targets.length} frase(s)`,
+    cancelText: "Cancelar",
+    tone: "danger"
+  });
+  if (!ok) return;
+
+  const targetIds = new Set(targets.map(p => p.id));
+  try {
+    await mutateState(docState => {
+      docState.familyPhrases = (docState.familyPhrases || []).filter(p => !targetIds.has(p.id));
+      if (docState.tvSpotlightPhrase && targetIds.has(docState.tvSpotlightPhrase.id)) {
+        docState.tvSpotlightPhrase = null;
+      }
+    });
+    adminPhraseAuthorFilter = "all";
+    updatePhraseDisplay(false);
+    playPopSound();
+    showToast(`${targets.length} frase(s) de ${authorName} removidas do mural e da TV.`, "info", 2800);
+  } catch {
+    showToast("Erro ao apagar frases em lote.", "error");
   }
 }
 
@@ -338,6 +624,8 @@ export async function addAdminApprovedPhrase(e) {
         authorId: auctioneer ? auctioneer.id : "admin",
         authorName,
         text,
+        mood: "resenha",
+        reactions: { laugh: [], fire: [], heart: [] },
         status: "approved",
         createdAt: now,
         approvedAt: now
@@ -347,6 +635,7 @@ export async function addAdminApprovedPhrase(e) {
         id: newObj.id,
         text: newObj.text,
         authorName: newObj.authorName,
+        mood: newObj.mood,
         triggeredAt: now
       };
       docState.tvSpotlightPhrase = publishedItem;
@@ -363,16 +652,40 @@ export async function addAdminApprovedPhrase(e) {
   }
 }
 
-function renderAdminPhrasesSection() {
-  const pending = getPendingFamilyPhrases();
-  const approved = getApprovedFamilyPhrases();
+export function renderAdminPhrasesSection() {
+  const pending = [...getPendingFamilyPhrases()].sort(
+    (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
+  );
+  const approved = [...getApprovedFamilyPhrases()].sort(
+    (a, b) => (Number(b.approvedAt || b.createdAt) || 0) - (Number(a.approvedAt || a.createdAt) || 0)
+  );
+  const isAutoApprove = Boolean(store.state.autoApprovePhrases);
+  const profanityEnabled = store.state.profanityFilterEnabled !== false;
+  const customBlockedWords = Array.isArray(store.state.customBlockedWords)
+    ? store.state.customBlockedWords
+    : [];
+  const rawLimit = Number(store.state.tvPhraseRotationLimit);
+  const rotationLimit = Number.isFinite(rawLimit) && rawLimit >= 0 ? rawLimit : 20;
+  const currentTheme = String(store.state.phrasePromptTheme || "").trim();
 
+  // Garante aba Grupo limpa e move o badge de pendentes para a aba Telão + sub-aba mobile
   const groupTabBtn = document.getElementById("admTab-participantes");
   if (groupTabBtn) {
-    groupTabBtn.innerHTML =
+    groupTabBtn.textContent = "👥 Grupo";
+  }
+
+  const telaoTabBtn = document.getElementById("admTab-telao");
+  if (telaoTabBtn) {
+    telaoTabBtn.innerHTML =
       pending.length > 0
-        ? `👥 Grupo <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">${pending.length}</span>`
-        : "👥 Grupo";
+        ? `📺 Telão <span class="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">${pending.length}</span>`
+        : "📺 Telão";
+  }
+
+  const mobileSubBadge = document.getElementById("telaoSubFrasesBadge");
+  if (mobileSubBadge) {
+    mobileSubBadge.textContent = String(pending.length);
+    mobileSubBadge.classList.toggle("hidden", pending.length === 0);
   }
 
   const badgeEl = document.getElementById("admPhrasesStatusBadge");
@@ -381,6 +694,10 @@ function renderAdminPhrasesSection() {
       badgeEl.textContent = `⏳ ${pending.length} pendente(s) • ${approved.length} no ar`;
       badgeEl.className =
         "text-[10px] px-2.5 py-0.5 rounded-full bg-amber-400 text-[#240406] font-extrabold shrink-0";
+    } else if (isAutoApprove) {
+      badgeEl.textContent = `⚡ Direto no ar • ${approved.length} frase(s)`;
+      badgeEl.className =
+        "text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-extrabold shrink-0";
     } else {
       badgeEl.textContent = `✅ ${approved.length} frase(s) no ar`;
       badgeEl.className =
@@ -388,61 +705,288 @@ function renderAdminPhrasesSection() {
     }
   }
 
+  // Sincroniza interruptor de Liberação Automática (card de moderação + Calibragem)
+  const autoBox = document.getElementById("admAutoApproveBox");
+  const autoTitle = document.getElementById("admAutoApproveTitle");
+  const autoDesc = document.getElementById("admAutoApproveDesc");
+  const autoBtn = document.getElementById("admAutoApproveBtn");
+
+  if (autoBox) {
+    autoBox.className = isAutoApprove
+      ? "bg-emerald-950/55 rounded-xl p-3 border border-emerald-400/55 flex items-center justify-between gap-2.5 flex-wrap transition"
+      : "bg-black/45 rounded-xl p-3 border border-white/15 flex items-center justify-between gap-2.5 flex-wrap transition";
+  }
+  if (autoTitle) {
+    autoTitle.textContent = isAutoApprove
+      ? "⚡ Liberação Automática Ativa"
+      : "🛡️ Moderação Manual Ativa";
+    autoTitle.className = isAutoApprove
+      ? "text-xs font-extrabold text-emerald-300"
+      : "text-xs font-bold text-amber-100";
+  }
+  if (autoDesc) {
+    autoDesc.textContent = isAutoApprove
+      ? profanityEnabled
+        ? "Recados limpos vão direto pra TV na hora; palavras impróprias ficam retidas na fila."
+        : "Recados dos convidados vão direto para a TV na hora (você ainda pode excluir qualquer um)."
+      : "Frases enviadas aguardam sua aprovação antes de aparecer na TV.";
+  }
+  if (autoBtn) {
+    autoBtn.textContent = isAutoApprove
+      ? "🛡️ Voltar para Moderação"
+      : "⚡ Ativar Automático";
+    autoBtn.className = isAutoApprove
+      ? "shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/55 text-amber-200 transition"
+      : "shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-200 transition";
+  }
+
+  const tvAutoBtn = document.getElementById("tvAutoApproveBtn");
+  if (tvAutoBtn) {
+    tvAutoBtn.innerHTML = isAutoApprove
+      ? `<span>⚡</span><span>Frases: Automáticas</span>`
+      : `<span>🛡️</span><span>Frases: Moderação</span>`;
+    tvAutoBtn.className = isAutoApprove
+      ? "w-full py-1.5 px-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-[11px] font-bold text-emerald-200 transition flex items-center justify-center gap-1"
+      : "w-full py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-100 transition flex items-center justify-center gap-1";
+  }
+
+  // Sincroniza Filtro de Baixo Calão + Palavras Extras
+  const profanityBtn = document.getElementById("admProfanityToggleBtn");
+  if (profanityBtn) {
+    profanityBtn.textContent = profanityEnabled ? "✅ Filtro Ativo" : "⚠️ Filtro Pausado";
+    profanityBtn.className = profanityEnabled
+      ? "shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 transition"
+      : "shrink-0 min-h-[34px] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 transition";
+  }
+
+  const customCountEl = document.getElementById("admCustomBlockedCount");
+  if (customCountEl) customCountEl.textContent = String(customBlockedWords.length);
+
+  const customListEl = document.getElementById("admCustomBlockedList");
+  if (customListEl) {
+    customListEl.innerHTML = customBlockedWords.length
+      ? customBlockedWords
+          .map(
+            (w, idx) => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-950/75 border border-rose-500/40 text-[11px] text-rose-100">
+                <span>${escapeHTML(w)}</span>
+                <button type="button" onclick="removeCustomBlockedWord(${idx})" title="Remover palavra"
+                  class="text-rose-300 hover:text-white font-bold leading-none">✕</button>
+              </span>
+            `
+          )
+          .join("")
+      : `<span class="text-[10px] text-amber-200/55">Nenhuma palavra extra adicionada (o filtro padrão já protege contra palavrões).</span>`;
+  }
+
+  // Sincroniza Janela de Rotação na TV (15 / 20 / 30 / Todas)
+  document.querySelectorAll(".tv-rot-btn[data-rot-limit]").forEach(btn => {
+    const val = Number(btn.getAttribute("data-rot-limit"));
+    const isActive = val === rotationLimit;
+    btn.className = isActive
+      ? "tv-rot-btn py-1.5 rounded-lg text-[11px] font-extrabold gold-btn transition"
+      : "tv-rot-btn py-1.5 rounded-lg text-[11px] font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-amber-100/85 transition";
+  });
+
+  // Sincroniza Tema / Pergunta do Momento
+  const themeInput = document.getElementById("admPhraseThemeInput");
+  if (themeInput && document.activeElement !== themeInput) {
+    themeInput.value = currentTheme;
+  }
+  const clearThemeBtn = document.getElementById("admClearPhraseThemeBtn");
+  if (clearThemeBtn) {
+    clearThemeBtn.classList.toggle("hidden", !currentTheme);
+  }
+  const presetsEl = document.getElementById("admPhraseThemePresets");
+  if (presetsEl) {
+    presetsEl.innerHTML = PHRASE_THEME_PRESETS.map((preset, idx) => {
+      const isActive = currentTheme === preset;
+      return `
+        <button type="button" onclick="setPhrasePromptTheme(${idx})"
+          class="text-left text-[11px] px-2.5 py-1 rounded-lg border transition ${
+            isActive
+              ? "bg-[#e5b94c]/25 border-[#e5b94c] text-[#fff3c4] font-bold"
+              : "bg-black/45 hover:bg-white/10 border-white/15 text-amber-100/85"
+          }">
+          ${escapeHTML(preset)}
+        </button>
+      `;
+    }).join("");
+  }
+
+  // Fila de Pendentes (com alerta visual quando retida pelo filtro automático)
   const pendingEl = document.getElementById("admPhrasesPendingList");
   if (pendingEl) {
     pendingEl.innerHTML = pending.length
       ? pending
-          .map(
-            p => `
-            <div class="bg-amber-950/50 border border-amber-400/50 rounded-xl p-2.5 text-xs space-y-2">
+          .map(p => {
+            const mood = getMoodMeta(p.mood);
+            const timeLabel = formatPhraseTime(p.createdAt);
+            const flaggedBadge = p.flaggedByFilter
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600/35 border border-rose-400/60 text-rose-100 text-[10px] font-extrabold shrink-0">⚠️ Retida pelo filtro</span>`
+              : "";
+            const cardBorder = p.flaggedByFilter
+              ? "bg-rose-950/45 border-rose-400/65"
+              : "bg-amber-950/50 border-amber-400/50";
+            return `
+            <div class="${cardBorder} border rounded-xl p-2.5 text-xs space-y-2">
               <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-[11px] font-bold text-amber-300">✍️ ${escapeHTML(p.authorName)}</p>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="text-[11px] font-bold text-amber-300">${mood.emoji} ${escapeHTML(p.authorName)}</p>
+                    ${timeLabel ? `<span class="text-[10px] text-amber-200/55 tabular-nums">${timeLabel}</span>` : ""}
+                    ${flaggedBadge}
+                  </div>
                   <p class="text-white italic mt-0.5 break-words">“${escapeHTML(p.text)}”</p>
                 </div>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="approveFamilyPhrase('${escapeHTML(p.id)}')"
-                  class="flex-1 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 font-bold transition">
+                  class="flex-1 min-h-[36px] py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/50 text-emerald-200 font-bold transition">
                   ✅ Aprovar e Jogar na TV
                 </button>
                 <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')"
-                  class="flex-1 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold transition">
+                  class="flex-1 min-h-[36px] py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 font-bold transition">
                   🗑️ Recusar
                 </button>
               </div>
             </div>
-          `
-          )
+          `;
+          })
           .join("")
-      : `<p class="text-[11px] text-amber-200/55">Nenhuma frase aguardando aprovação no momento.</p>`;
+      : `<p class="text-[11px] text-amber-200/55">${
+          isAutoApprove
+            ? "Liberação automática ativa — nenhum recado retido na fila."
+            : "Nenhuma frase aguardando aprovação no momento."
+        }</p>`;
+  }
+
+  // Dropdown de autores (com contagem) + busca por texto nas frases aprovadas
+  const authorMap = new Map();
+  approved.forEach(p => {
+    const key = getPhraseAuthorKey(p);
+    const prev = authorMap.get(key);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      authorMap.set(key, {
+        key,
+        name: p.authorName || "Família",
+        count: 1
+      });
+    }
+  });
+
+  if (adminPhraseAuthorFilter !== "all" && !authorMap.has(adminPhraseAuthorFilter)) {
+    adminPhraseAuthorFilter = "all";
+  }
+
+  const authorSelect = document.getElementById("admPhraseAuthorFilter");
+  if (authorSelect) {
+    const sortedAuthors = [...authorMap.values()].sort((a, b) =>
+      a.name.localeCompare(b.name, "pt-BR")
+    );
+    authorSelect.innerHTML =
+      `<option value="all">👤 Todos os autores (${approved.length})</option>` +
+      sortedAuthors
+        .map(
+          a =>
+            `<option value="${escapeHTML(a.key)}">${escapeHTML(a.name)} (${a.count})</option>`
+        )
+        .join("");
+    authorSelect.value = adminPhraseAuthorFilter;
+  }
+
+  const searchInput = document.getElementById("admPhraseSearchInput");
+  if (searchInput && document.activeElement !== searchInput) {
+    searchInput.value = adminPhraseSearchQuery;
+  }
+
+  const cleanSearch = adminPhraseSearchQuery.trim().toLowerCase();
+  const filteredApproved = approved.filter(p => {
+    if (adminPhraseAuthorFilter !== "all" && getPhraseAuthorKey(p) !== adminPhraseAuthorFilter) {
+      return false;
+    }
+    if (cleanSearch) {
+      const hay = `${p.authorName || ""} ${p.text || ""}`.toLowerCase();
+      if (!hay.includes(cleanSearch)) return false;
+    }
+    return true;
+  });
+
+  const summaryEl = document.getElementById("admPhrasesFilteredSummary");
+  if (summaryEl) {
+    summaryEl.textContent =
+      filteredApproved.length === approved.length
+        ? `${approved.length} no ar`
+        : `${filteredApproved.length} de ${approved.length}`;
+  }
+
+  const bulkBar = document.getElementById("admPhraseBulkDeleteBar");
+  const bulkText = document.getElementById("admPhraseBulkDeleteText");
+  if (bulkBar && bulkText) {
+    const selectedAuthor =
+      adminPhraseAuthorFilter !== "all" ? authorMap.get(adminPhraseAuthorFilter) : null;
+    if (selectedAuthor && selectedAuthor.count > 0) {
+      bulkText.textContent = `👤 ${selectedAuthor.name}: ${selectedAuthor.count} frase(s) no ar`;
+      bulkBar.classList.remove("hidden");
+    } else {
+      bulkBar.classList.add("hidden");
+    }
   }
 
   const approvedEl = document.getElementById("admPhrasesApprovedList");
   if (approvedEl) {
-    approvedEl.innerHTML = approved.length
-      ? approved
-          .map(
-            p => `
+    approvedEl.innerHTML = filteredApproved.length
+      ? filteredApproved
+          .map(p => {
+            const mood = getMoodMeta(p.mood);
+            const timeLabel = formatPhraseTime(p.approvedAt || p.createdAt);
+            const rx = countPhraseReactions(p);
+            const rxText =
+              rx.total > 0
+                ? `<span class="inline-flex items-center gap-1 ml-1 text-[10px] text-amber-200/80 font-semibold">(${
+                    [
+                      rx.laugh ? `😂${rx.laugh}` : "",
+                      rx.fire ? `🔥${rx.fire}` : "",
+                      rx.heart ? `❤️${rx.heart}` : ""
+                    ]
+                      .filter(Boolean)
+                      .join(" ")
+                  })</span>`
+                : "";
+            return `
             <div class="flex items-center justify-between gap-2 bg-black/40 px-2.5 py-2 rounded-lg border border-white/10 text-xs">
-              <p class="min-w-0 text-amber-100/90 break-words">
-                <strong class="text-[#f5d77f]">${escapeHTML(p.authorName)}:</strong> “${escapeHTML(p.text)}”
-              </p>
+              <div class="min-w-0 flex-1">
+                <p class="text-amber-100/90 break-words leading-snug">
+                  <span>${mood.emoji}</span>
+                  <strong class="text-[#f5d77f]">${escapeHTML(p.authorName)}:</strong> “${escapeHTML(p.text)}”${rxText}
+                </p>
+                ${
+                  timeLabel
+                    ? `<p class="text-[10px] text-amber-200/45 mt-0.5 tabular-nums">${timeLabel}</p>`
+                    : ""
+                }
+              </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="spotlightApprovedPhrase('${escapeHTML(p.id)}')" title="Destacar agora no telão"
-                  class="px-2 py-1 rounded bg-[#e5b94c]/20 hover:bg-[#e5b94c]/35 border border-[#e5b94c]/45 text-[#f5d77f] text-[11px] font-bold">
+                  class="min-h-[32px] px-2 py-1 rounded bg-[#e5b94c]/20 hover:bg-[#e5b94c]/35 border border-[#e5b94c]/45 text-[#f5d77f] text-[11px] font-bold">
                   📺 Destacar
                 </button>
-                <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')" title="Remover do telão"
-                  class="text-rose-400 hover:text-rose-300 px-1.5 py-1">
+                <button type="button" onclick="rejectFamilyPhrase('${escapeHTML(p.id)}')" title="Remover do telão agora"
+                  class="min-h-[32px] px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/30 text-rose-300 hover:text-rose-100">
                   🗑️
                 </button>
               </div>
             </div>
-          `
-          )
+          `;
+          })
           .join("")
-      : `<p class="text-[11px] text-amber-200/45">Nenhuma frase aprovada ainda.</p>`;
+      : `<p class="text-[11px] text-amber-200/45">${
+          approved.length === 0
+            ? "Nenhuma frase aprovada ainda."
+            : "Nenhuma frase encontrada com este filtro."
+        }</p>`;
   }
 }
 

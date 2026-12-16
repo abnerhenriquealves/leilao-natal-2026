@@ -12,17 +12,22 @@ import {
   playTrapSound,
   playGavelSound,
   playFanfareSound,
+  playPhraseChimeSound,
   isAudioMuted,
   isBgmMuted,
   isSfxMuted,
+  isChimeMuted,
   toggleMute,
   toggleBgmMute,
   toggleSfxMute,
+  toggleChimeMute,
   syncMuteButtonUI,
   getBgmVolume,
   setBgmVolume,
   getSfxVolume,
   setSfxVolume,
+  getChimeVolume,
+  setChimeVolume,
   getAudioScenes,
   applyAudioScene,
   saveAudioScenePreset,
@@ -34,7 +39,7 @@ import { showToast, isAnyAppModalOpen } from "./ui-helpers.js?v=20261207";
 // MESA DE CONTROLE REMOTA DO PALCO DA TV (ENVIA COMANDOS PARA tv.html)
 // =========================================================================
 const TV_CHANNEL_NAME = "leilao_natal_tv_channel_v1";
-const TV_SETTINGS_STORAGE_KEY = "leilao_tv_settings_v2";
+const TV_SETTINGS_STORAGE_KEY = "leilao_tv_settings_v3";
 
 let broadcastChannel = null;
 let tvWindowRef = null;
@@ -52,11 +57,13 @@ function loadSavedTvSettings() {
   const mergedScenes = {
     auction: {
       bgmVolume: saved.scenes?.auction?.bgmVolume ?? soundScenes.auction.bgmVolume,
-      sfxVolume: saved.scenes?.auction?.sfxVolume ?? soundScenes.auction.sfxVolume
+      sfxVolume: saved.scenes?.auction?.sfxVolume ?? soundScenes.auction.sfxVolume,
+      chimeVolume: saved.scenes?.auction?.chimeVolume ?? soundScenes.auction.chimeVolume
     },
     party: {
       bgmVolume: saved.scenes?.party?.bgmVolume ?? soundScenes.party.bgmVolume,
-      sfxVolume: saved.scenes?.party?.sfxVolume ?? soundScenes.party.sfxVolume
+      sfxVolume: saved.scenes?.party?.sfxVolume ?? soundScenes.party.sfxVolume,
+      chimeVolume: saved.scenes?.party?.chimeVolume ?? soundScenes.party.chimeVolume
     }
   };
 
@@ -71,8 +78,10 @@ function loadSavedTvSettings() {
     showQrCode: saved.showQrCode !== false,
     bgmMuted: typeof saved.bgmMuted === "boolean" ? saved.bgmMuted : isBgmMuted(),
     sfxMuted: typeof saved.sfxMuted === "boolean" ? saved.sfxMuted : isSfxMuted(),
+    chimeMuted: typeof saved.chimeMuted === "boolean" ? saved.chimeMuted : isChimeMuted(),
     bgmVolume: typeof saved.bgmVolume === "number" ? saved.bgmVolume : getBgmVolume(),
     sfxVolume: typeof saved.sfxVolume === "number" ? saved.sfxVolume : getSfxVolume(),
+    chimeVolume: typeof saved.chimeVolume === "number" ? saved.chimeVolume : getChimeVolume(),
     activeScene: saved.activeScene === "auction" || saved.activeScene === "party"
       ? saved.activeScene
       : soundScenes.activeScene,
@@ -159,8 +168,10 @@ export function syncTvControllerUI() {
   const isQrVisible = controllerTvSettings.showQrCode !== false;
   const bgmMuted = Boolean(controllerTvSettings.bgmMuted);
   const sfxMuted = Boolean(controllerTvSettings.sfxMuted);
+  const chimeMuted = Boolean(controllerTvSettings.chimeMuted);
   const bgmPct = Math.round((controllerTvSettings.bgmVolume ?? 0.30) * 100);
   const sfxPct = Math.round((controllerTvSettings.sfxVolume ?? 0.85) * 100);
+  const chimePct = Math.round((controllerTvSettings.chimeVolume ?? 0.55) * 100);
 
   // 1. Seletor dos Dois Atos ("📸 Pré-Leilão" vs "🔨 Palco do Leilão")
   const btnActPre = document.getElementById("tvActPreBtn");
@@ -210,18 +221,29 @@ export function syncTvControllerUI() {
       : "flex-1 py-2 px-2.5 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-100/80 border border-white/15 transition";
   }
 
-  // 4. Botão Mostrar / Ocultar QR Code na TV
+  // 4. Botão Mostrar / Ocultar QR Code na TV + atalho Liberação Automática
   const qrBtn = document.getElementById("tvQrToggleBtn");
   if (qrBtn) {
     qrBtn.innerHTML = isQrVisible
-      ? `<span>📱</span><span>QR Code Frases: Visível na TV</span>`
-      : `<span>🙈</span><span>QR Code Frases: Oculto na TV</span>`;
+      ? `<span>📱</span><span>QR Code: Visível</span>`
+      : `<span>🙈</span><span>QR Code: Oculto</span>`;
     qrBtn.className = isQrVisible
-      ? "w-full py-2 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5"
-      : "w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-semibold text-amber-100/80 transition flex items-center justify-center gap-1.5";
+      ? "w-full py-2 px-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/45 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5"
+      : "w-full py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-semibold text-amber-100/80 transition flex items-center justify-center gap-1.5";
   }
 
-  // 5. Sliders e botões independentes de Música e Efeitos
+  const autoApproveBtn = document.getElementById("tvAutoApproveBtn");
+  if (autoApproveBtn && store.state) {
+    const isAuto = Boolean(store.state.autoApprovePhrases);
+    autoApproveBtn.innerHTML = isAuto
+      ? `<span>⚡</span><span>Frases: Automáticas</span>`
+      : `<span>🛡️</span><span>Frases: Moderação</span>`;
+    autoApproveBtn.className = isAuto
+      ? "w-full py-2 px-2.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-xs font-bold text-emerald-200 transition flex items-center justify-center gap-1.5"
+      : "w-full py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-amber-100 transition flex items-center justify-center gap-1.5";
+  }
+
+  // 5. Sliders e botões independentes de Música, Efeitos do Leilão e Avisos do Telão
   const bgmSlider = document.getElementById("tvBgmVolumeSlider");
   const bgmPctLabel = document.getElementById("tvBgmVolumePct");
   if (bgmSlider) bgmSlider.value = String(bgmPct);
@@ -231,6 +253,11 @@ export function syncTvControllerUI() {
   const sfxPctLabel = document.getElementById("tvSfxVolumePct");
   if (sfxSlider) sfxSlider.value = String(sfxPct);
   if (sfxPctLabel) sfxPctLabel.textContent = `${sfxPct}%`;
+
+  const chimeSlider = document.getElementById("tvChimeVolumeSlider");
+  const chimePctLabel = document.getElementById("tvChimeVolumePct");
+  if (chimeSlider) chimeSlider.value = String(chimePct);
+  if (chimePctLabel) chimePctLabel.textContent = `${chimePct}%`;
 
   const bgmMuteBtn = document.getElementById("tvBgmMuteBtn");
   if (bgmMuteBtn) {
@@ -250,6 +277,15 @@ export function syncTvControllerUI() {
     sfxMuteBtn.title = sfxMuted ? "Ativar efeitos" : "Silenciar efeitos";
   }
 
+  const chimeMuteBtn = document.getElementById("tvChimeMuteBtn");
+  if (chimeMuteBtn) {
+    chimeMuteBtn.setAttribute("aria-pressed", chimeMuted ? "true" : "false");
+    chimeMuteBtn.innerHTML = chimeMuted
+      ? `<span>🔇</span><span>Mudo</span>`
+      : `<span>💬</span><span>Ativo</span>`;
+    chimeMuteBtn.title = chimeMuted ? "Ativar aviso de mensagens" : "Silenciar aviso de mensagens";
+  }
+
   const muteBtn = document.getElementById("tvMuteToggleBtn");
   if (muteBtn) {
     muteBtn.setAttribute("aria-pressed", bgmMuted ? "true" : "false");
@@ -267,8 +303,9 @@ export function syncTvControllerUI() {
       : `<span>▶️</span><span>Tocar</span>`;
   }
 
-  // 6. Cenas Sonoras Salváveis ("Lance / Voz" e "Festa / Intervalo")
-  const scenes = controllerTvSettings.scenes || getAudioScenes();
+  // 6. Cenas Sonoras Salváveis em 3 canais ("Modo Leilão" e "Modo Festa")
+  const defaultScenes = getAudioScenes();
+  const scenes = controllerTvSettings.scenes || defaultScenes;
   const activeScene = controllerTvSettings.activeScene;
 
   ["auction", "party"].forEach((sceneKey) => {
@@ -278,12 +315,14 @@ export function syncTvControllerUI() {
     const metaEl = document.getElementById(
       sceneKey === "auction" ? "tvSceneAuctionMeta" : "tvScenePartyMeta"
     );
-    const preset = scenes[sceneKey] || { bgmVolume: 0.3, sfxVolume: 0.85 };
-    const bPct = Math.round(preset.bgmVolume * 100);
-    const sPct = Math.round(preset.sfxVolume * 100);
+    const fallback = defaultScenes[sceneKey];
+    const preset = scenes[sceneKey] || fallback;
+    const bPct = Math.round((preset.bgmVolume ?? fallback.bgmVolume) * 100);
+    const sPct = Math.round((preset.sfxVolume ?? fallback.sfxVolume) * 100);
+    const cPct = Math.round((preset.chimeVolume ?? fallback.chimeVolume) * 100);
 
     if (metaEl) {
-      metaEl.textContent = `🎵 ${bPct}% • 🔔 ${sPct}%`;
+      metaEl.textContent = `🎵 ${bPct}% • 🔔 ${sPct}% • 💬 ${cPct}%`;
     }
     if (applyBtn) {
       const isSelected = activeScene === sceneKey;
@@ -311,13 +350,28 @@ export function syncTvControllerUI() {
 export function syncTvAudioControls() {
   if (store.state) {
     if (store.state.tvSettings && !volumeSyncDebounce) {
+      const cloud = store.state.tvSettings;
+      const cloudHasChimeScenes =
+        typeof cloud.scenes?.auction?.chimeVolume === "number" &&
+        typeof cloud.scenes?.party?.chimeVolume === "number";
+
       controllerTvSettings = {
         ...controllerTvSettings,
-        ...store.state.tvSettings,
-        scenes: {
-          ...controllerTvSettings.scenes,
-          ...(store.state.tvSettings.scenes || {})
-        }
+        ...cloud,
+        chimeVolume:
+          typeof cloud.chimeVolume === "number"
+            ? cloud.chimeVolume
+            : controllerTvSettings.chimeVolume,
+        chimeMuted:
+          typeof cloud.chimeMuted === "boolean"
+            ? cloud.chimeMuted
+            : controllerTvSettings.chimeMuted,
+        scenes: cloudHasChimeScenes
+          ? {
+              auction: { ...controllerTvSettings.scenes.auction, ...cloud.scenes.auction },
+              party: { ...controllerTvSettings.scenes.party, ...cloud.scenes.party }
+            }
+          : controllerTvSettings.scenes
       };
     }
     if (store.state.tvStageAct === "pre" || store.state.tvStageAct === "auction") {
@@ -385,8 +439,8 @@ function handleTvRemoteKeydown(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (isAnyAppModalOpen() || isTypingElement(document.activeElement)) return;
 
-  const panel = document.getElementById("tvRemoteControlPanel");
-  if (!panel || panel.classList.contains("hidden")) return;
+  const telaoView = document.getElementById("admView-telao");
+  if (!telaoView || telaoView.classList.contains("hidden")) return;
 
   const effectByKey = {
     "1": "drumroll",
@@ -478,6 +532,7 @@ export function setTvAudioOutputMode(mode) {
   } else {
     setBgmVolume(controllerTvSettings.bgmVolume);
     setSfxVolume(controllerTvSettings.sfxVolume);
+    setChimeVolume(controllerTvSettings.chimeVolume);
     if (!controllerTvSettings.bgmMuted) {
       resumeJingle();
     }
@@ -529,6 +584,19 @@ export function tvToggleSfxMute() {
   saveTvSettingsLocally();
   syncTvControllerUI();
   dispatchTvCommand("sfx_mute", { muted: controllerTvSettings.sfxMuted }, true);
+}
+
+export function tvToggleChimeMute() {
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    const nextMuted = toggleChimeMute();
+    controllerTvSettings.chimeMuted = nextMuted;
+  } else {
+    controllerTvSettings.chimeMuted = !controllerTvSettings.chimeMuted;
+  }
+
+  saveTvSettingsLocally();
+  syncTvControllerUI();
+  dispatchTvCommand("chime_mute", { muted: controllerTvSettings.chimeMuted }, true);
 }
 
 export function tvToggleMute() {
@@ -627,20 +695,61 @@ export function tvChangeSfxVolume(sliderVal) {
   }, 350);
 }
 
+export function tvChangeChimeVolume(sliderVal) {
+  const normalized = Math.max(0, Math.min(100, parseFloat(sliderVal) || 0)) / 100;
+  controllerTvSettings.chimeVolume = normalized;
+  controllerTvSettings.activeScene = null;
+  saveTvSettingsLocally();
+
+  const pctLabel = document.getElementById("tvChimeVolumePct");
+  if (pctLabel) pctLabel.textContent = `${Math.round(normalized * 100)}%`;
+
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    setChimeVolume(normalized);
+  }
+
+  syncTvControllerUI();
+  dispatchTvCommand("chime_volume", { volume: normalized }, false);
+  if (volumeSyncDebounce) clearTimeout(volumeSyncDebounce);
+  volumeSyncDebounce = setTimeout(() => {
+    volumeSyncDebounce = null;
+    dispatchTvCommand("chime_volume", { volume: normalized }, true);
+  }, 350);
+}
+
+export function tvTestPhraseChime() {
+  if (controllerTvSettings.chimeMuted || (controllerTvSettings.chimeVolume ?? 0) <= 0.005) {
+    showToast("O Canal 3 (Avisos do Telão) está mudo ou em 0%. Aumente o volume para testar.", "warning", 2800);
+    return;
+  }
+
+  if (controllerTvSettings.audioOutputMode === "controller") {
+    setChimeVolume(controllerTvSettings.chimeVolume);
+    playPhraseChimeSound({ force: true });
+    setControllerStageFeedback("🔔 Testando sininho de mensagem neste aparelho...", 2600);
+  } else {
+    setControllerStageFeedback("🔔 Disparando sininho de teste na TV...", 2600);
+    dispatchTvCommand("chime_test", { volume: controllerTvSettings.chimeVolume }, true);
+  }
+}
+
 export function tvApplyAudioScene(sceneKey) {
   if (sceneKey !== "auction" && sceneKey !== "party") return;
-  const preset = controllerTvSettings.scenes?.[sceneKey] || getAudioScenes()[sceneKey];
+  const fallback = getAudioScenes()[sceneKey];
+  const preset = controllerTvSettings.scenes?.[sceneKey] || fallback;
   if (!preset) return;
 
+  const chimeVol = preset.chimeVolume ?? fallback.chimeVolume;
   controllerTvSettings.bgmVolume = preset.bgmVolume;
   controllerTvSettings.sfxVolume = preset.sfxVolume;
+  controllerTvSettings.chimeVolume = chimeVol;
   controllerTvSettings.activeScene = sceneKey;
   lastSelectedScene = sceneKey;
   saveTvSettingsLocally();
 
   if (controllerTvSettings.audioOutputMode === "controller") {
-    saveAudioScenePreset(sceneKey, preset.bgmVolume, preset.sfxVolume);
-    applyAudioScene(sceneKey, 800);
+    saveAudioScenePreset(sceneKey, preset.bgmVolume, preset.sfxVolume, chimeVol);
+    applyAudioScene(sceneKey, 950);
   }
 
   syncTvControllerUI();
@@ -650,16 +759,17 @@ export function tvApplyAudioScene(sceneKey) {
       scene: sceneKey,
       bgmVolume: preset.bgmVolume,
       sfxVolume: preset.sfxVolume,
-      fadeMs: 800
+      chimeVolume: chimeVol,
+      fadeMs: 950
     },
     true
   );
 
-  const label = sceneKey === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
+  const label = sceneKey === "auction" ? "🔨 Modo Leilão" : "🎉 Modo Festa";
   showToast(
-    `Cena ${label} ativada (Música ${Math.round(preset.bgmVolume * 100)}% • Efeitos ${Math.round(preset.sfxVolume * 100)}%)`,
+    `${label}: 🎵 ${Math.round(preset.bgmVolume * 100)}% • 🔔 ${Math.round(preset.sfxVolume * 100)}% • 💬 ${Math.round(chimeVol * 100)}%`,
     "success",
-    2400
+    2600
   );
 }
 
@@ -673,24 +783,29 @@ export function tvSaveAudioScene(sceneKey) {
 
   const bgmVol = controllerTvSettings.bgmVolume;
   const sfxVol = controllerTvSettings.sfxVolume;
+  const chimeVol = controllerTvSettings.chimeVolume ?? 0.55;
 
   if (!controllerTvSettings.scenes) {
     controllerTvSettings.scenes = getAudioScenes();
   }
-  controllerTvSettings.scenes[targetScene] = { bgmVolume: bgmVol, sfxVolume: sfxVol };
+  controllerTvSettings.scenes[targetScene] = {
+    bgmVolume: bgmVol,
+    sfxVolume: sfxVol,
+    chimeVolume: chimeVol
+  };
   controllerTvSettings.activeScene = targetScene;
   lastSelectedScene = targetScene;
-  saveAudioScenePreset(targetScene, bgmVol, sfxVol);
+  saveAudioScenePreset(targetScene, bgmVol, sfxVol, chimeVol);
   saveTvSettingsLocally();
   syncTvControllerUI();
 
   dispatchTvCommand("settings", { settings: structuredClone(controllerTvSettings) }, true);
 
-  const label = targetScene === "auction" ? "🎙️ Lance / Voz" : "🥂 Festa / Intervalo";
+  const label = targetScene === "auction" ? "🔨 Modo Leilão" : "🎉 Modo Festa";
   showToast(
-    `Níveis salvos na cena ${label}: Música ${Math.round(bgmVol * 100)}% e Efeitos ${Math.round(sfxVol * 100)}% 💾`,
+    `Os 3 volumes salvos em ${label}: 🎵 ${Math.round(bgmVol * 100)}% • 🔔 ${Math.round(sfxVol * 100)}% • 💬 ${Math.round(chimeVol * 100)}% 💾`,
     "success",
-    2800
+    3000
   );
 }
 
@@ -742,6 +857,7 @@ export async function tvSpotlightPhrase(phraseObj) {
     id: phraseObj.id || "spot_" + Date.now(),
     authorName: phraseObj.authorName || "Família Reunida",
     text: String(phraseObj.text).trim(),
+    mood: phraseObj.mood || "resenha",
     triggeredAt: Date.now()
   };
 
