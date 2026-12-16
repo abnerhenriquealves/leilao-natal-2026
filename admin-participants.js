@@ -632,7 +632,7 @@ export async function clearAllCustomBlockedWords() {
     icon: "🗑️",
     kicker: "Filtro de Palavras",
     title: `Limpar todas as ${extras.length} palavra(s) extras?`,
-    message: "As 56 palavras da lista padrão continuarão protegendo o telão normalmente.",
+    message: `As ${DEFAULT_BLOCKED_TERMS.length} palavras da lista padrão continuarão protegendo o telão normalmente.`,
     confirmText: "Limpar extras",
     cancelText: "Cancelar",
     tone: "danger"
@@ -797,6 +797,8 @@ export function renderProfanityManagerModal() {
   if (extrasCountEl) extrasCountEl.textContent = String(extras.length);
   const defCountEl = document.getElementById("pmDefaultActiveCount");
   if (defCountEl) defCountEl.textContent = String(activeDefaultCount);
+  const defTotalEl = document.getElementById("pmDefaultTotalCount");
+  if (defTotalEl) defTotalEl.textContent = String(totalDefault);
 
   const tabExtras = document.getElementById("pmTab-extras");
   const tabDefault = document.getElementById("pmTab-default");
