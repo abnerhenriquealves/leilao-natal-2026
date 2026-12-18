@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T13:18:46.387Z",
+  "updatedAt": "2026-12-18T14:25:56.125Z",
   "photos": [
     "fotos/capa1.jpeg",
     "fotos/capa2.jpeg",
@@ -31,6 +31,10 @@
     {
       "file": "musicas/Leilão_do_Candeu.mp3",
       "title": "Leilão do Candeu"
+    },
+    {
+      "file": "musicas/Valentão_do_Estoril.mp3",
+      "title": "Valentão do Estoril"
     }
   ]
 }
