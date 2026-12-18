@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T17:13:19.400Z",
+  "updatedAt": "2026-12-18T13:18:46.387Z",
   "photos": [
     "fotos/capa1.jpeg",
     "fotos/capa2.jpeg",
@@ -23,6 +23,14 @@
     {
       "file": "musicas/jingle3.mp3",
       "title": "Trilha Natalina 3"
+    },
+    {
+      "file": "musicas/Leilão_do_Candeu_2.mp3",
+      "title": "Leilão do Candeu 2"
+    },
+    {
+      "file": "musicas/Leilão_do_Candeu.mp3",
+      "title": "Leilão do Candeu"
     }
   ]
 }

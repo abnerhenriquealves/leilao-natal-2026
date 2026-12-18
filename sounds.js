@@ -712,7 +712,7 @@ function playSlot(startSlot, token, slotsTried = 0) {
     return;
   }
 
-  const audio = new Audio(src);
+  const audio = new Audio(encodeURI(src));
   audio.volume = baseBgmVolume;
   audio.preload = "auto";
 
